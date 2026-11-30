@@ -2047,5 +2047,31 @@ window.PROJECTS = [
       "1672x941"
     ],
     "folder": "rameshwaram-vatika"
+  },
+  {
+    "title": "2BHK Residence, Lower Parel",
+    "category": "interior",
+    "sector": "Residential",
+    "client": "Private",
+    "type": "2BHK Residential",
+    "year": "2026",
+    "area": "1100 Sq.Ft.",
+    "location": "Lower Parel, Mumbai",
+    "region": "Mumbai",
+    "status": "Completed",
+    "scope": "Design & Build",
+    "images": [
+      "../../project-photos/2bhk-residence-Lower-Parel/01.jpg?v=4ec9c9de",
+      "../../project-photos/2bhk-residence-Lower-Parel/02.jpg?v=055324b2",
+      "../../project-photos/2bhk-residence-Lower-Parel/03.jpg?v=6ce644ac",
+      "../../project-photos/2bhk-residence-Lower-Parel/05.jpg?v=906d730b"
+    ],
+    "sizes": [
+      "1672x941",
+      "1671x941",
+      "1672x941",
+      "1672x941"
+    ],
+    "folder": "2bhk-residence-Lower-Parel"
   }
 ];
