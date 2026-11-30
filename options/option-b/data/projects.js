@@ -2023,5 +2023,29 @@ window.PROJECTS = [
       "2400x1695"
     ],
     "folder": "triveni-garden"
+  },
+  {
+    "title": "Rameshwaram Vatika",
+    "category": "architecture",
+    "sector": "Residential",
+    "client": "Rameshwaram Industries",
+    "type": "Plotted Development",
+    "year": "2026 - Ongoing",
+    "area": "45,238.95 Sq.Mt. (11.17 Acres)",
+    "location": "Rameshwaram Vatika, Kalamati, Khunti",
+    "region": "Rest of Jharkhand",
+    "status": "Ongoing",
+    "scope": "Design Consultancy",
+    "images": [
+      "../../project-photos/rameshwaram-vatika/01.jpg?v=5c189989",
+      "../../project-photos/rameshwaram-vatika/02.jpg?v=29f0bfe4",
+      "../../project-photos/rameshwaram-vatika/03.jpg?v=fe1861f9"
+    ],
+    "sizes": [
+      "1672x941",
+      "1672x941",
+      "1672x941"
+    ],
+    "folder": "rameshwaram-vatika"
   }
 ];
