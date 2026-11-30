@@ -2061,17 +2061,45 @@ window.PROJECTS = [
     "status": "Completed",
     "scope": "Design & Build",
     "images": [
-      "../../project-photos/2bhk-residence-lower-parel/01.jpg?v=4ec9c9de",
-      "../../project-photos/2bhk-residence-lower-parel/02.jpg?v=055324b2",
-      "../../project-photos/2bhk-residence-lower-parel/03.jpg?v=6ce644ac",
-      "../../project-photos/2bhk-residence-lower-parel/05.jpg?v=906d730b"
+      "../../project-photos/2bhk-residence-lower-parel/01.jpg?v=906d730b",
+      "../../project-photos/2bhk-residence-lower-parel/02.jpg?v=e0a6fce6",
+      "../../project-photos/2bhk-residence-lower-parel/03.jpg?v=43109663",
+      "../../project-photos/2bhk-residence-lower-parel/04.jpg?v=4ec9c9de",
+      "../../project-photos/2bhk-residence-lower-parel/05.jpg?v=055324b2",
+      "../../project-photos/2bhk-residence-lower-parel/06.jpg?v=6ce644ac",
+      "../../project-photos/2bhk-residence-lower-parel/07.jpg?v=b0038f2c"
     ],
     "sizes": [
       "1672x941",
+      "1672x941",
       "1671x941",
       "1672x941",
-      "1672x941"
+      "1671x941",
+      "1672x941",
+      "1087x1447"
     ],
     "folder": "2bhk-residence-lower-parel"
+  },
+  {
+    "title": "3BHK Residence, Thane",
+    "category": "interior",
+    "sector": "Residential",
+    "client": "Private",
+    "type": "3BHK Residential",
+    "year": "2026 - Ongoing",
+    "area": "1,200 Sq.Ft.",
+    "location": "Thane",
+    "region": "Mumbai",
+    "status": "Ongoing",
+    "scope": "Design & Build",
+    "images": [
+      "../../project-photos/3bhk-residence-thane/01.jpg?v=33778a53",
+      "../../project-photos/3bhk-residence-thane/02.jpg?v=9ef6e4b5"
+    ],
+    "sizes": [
+      "1536x1024",
+      "1516x1038"
+    ],
+    "folder": "3bhk-residence-thane"
   }
 ];

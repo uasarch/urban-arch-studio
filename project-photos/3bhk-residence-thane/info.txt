@@ -1,0 +1,25 @@
+# Project details for the Urban Arch Studio website.
+# Change the text after each colon, then upload. Lines starting with # are ignored.
+#   Category: Architecture | Interior Design | Landscape | Urban Design & Planning
+#   Sector:   Residential | Commercial | Public & Institutional
+#   Region:   Ranchi | Mumbai | Rest of Jharkhand | Rest of India | International
+#   Status:   Completed | Ongoing | Proposed | Architecture Competition
+#   Year:     e.g. 2021, 2018 - 2021, or 2024 - Ongoing
+#   Featured: yes = show it in "Selected work" on the home page
+#   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
+#   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+
+Title: 3BHK Residence, Thane
+Category: Interior Design
+Sector: Residential
+Client: Private
+Type: 3BHK Residential
+Year: 2026 - Ongoing
+Area: 1,200 Sq.Ft.
+Location: Thane
+Region: Mumbai
+Status: Ongoing
+Scope: Design & Build
+Featured: no
+Pin:
+Text photos:
