@@ -125,7 +125,7 @@ if (hero) {
 /* ---------- Projects page: newest first; a project opens in place below its row ---------- */
 const grid = document.getElementById('projectGrid');
 if (grid && window.PROJECTS) {
-  const LABELS = { architecture: 'Architecture', interior: 'Interior Design', landscape: 'Landscape' };
+  const LABELS = { architecture: 'Architecture', interior: 'Interior Design', landscape: 'Landscape', urban: 'Urban Design & Planning' };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const slug = s => String(s).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const startYear = p => (String(p.year).match(/\d{4}/) || [''])[0];

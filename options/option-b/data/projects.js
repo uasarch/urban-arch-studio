@@ -1,6 +1,6 @@
 // Project list for the Option B pages. It is built from the folders in project-photos/
 // by tools/update_project_photos.py, so change project-photos/<project>/info.txt instead of this file.
-// category: architecture | interior | landscape
+// category: architecture | interior | landscape | urban
 // sector:   Residential | Commercial | Public & Institutional
 // region:   Ranchi | Mumbai | Rest of Jharkhand | Rest of India | International
 // status:   Completed | Ongoing | Proposed | Architecture Competition
@@ -472,7 +472,7 @@ window.PROJECTS = [
   },
   {
     "title": "Rameshwaram Village",
-    "category": "architecture",
+    "category": "urban",
     "sector": "Residential",
     "client": "Rameshwaram Industries",
     "type": "Plotted Development",
@@ -684,10 +684,10 @@ window.PROJECTS = [
   },
   {
     "title": "Rameshwaram Gardens",
-    "category": "architecture",
+    "category": "urban",
     "sector": "Residential",
     "client": "Rameshwaram Industries",
-    "type": "Plotted Developement",
+    "type": "Plotted Development",
     "year": "2023 - Ongoing",
     "area": "10,615.28 Sq.Mt. (5.25 Acres)",
     "location": "Khunti",
@@ -2026,7 +2026,7 @@ window.PROJECTS = [
   },
   {
     "title": "Rameshwaram Vatika",
-    "category": "architecture",
+    "category": "urban",
     "sector": "Residential",
     "client": "Rameshwaram Industries",
     "type": "Plotted Development",

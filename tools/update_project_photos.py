@@ -40,7 +40,8 @@ FIELDS = [
     ("Region", "region"), ("Status", "status"), ("Scope", "scope"), ("Featured", "featured"),
     ("Pin", "pin"), ("Text photos", "text"),
 ]
-CATEGORIES = {"architecture": "Architecture", "interior": "Interior Design", "landscape": "Landscape"}
+CATEGORIES = {"architecture": "Architecture", "interior": "Interior Design", "landscape": "Landscape",
+              "urban": "Urban Design & Planning"}
 ALLOWED = {
     "sector": ["Residential", "Commercial", "Public & Institutional"],
     "region": ["Ranchi", "Mumbai", "Rest of Jharkhand", "Rest of India", "International"],
@@ -48,7 +49,7 @@ ALLOWED = {
 }
 HEADER = """# Project details for the Urban Arch Studio website.
 # Change the text after each colon, then upload. Lines starting with # are ignored.
-#   Category: Architecture | Interior Design | Landscape
+#   Category: Architecture | Interior Design | Landscape | Urban Design & Planning
 #   Sector:   Residential | Commercial | Public & Institutional
 #   Region:   Ranchi | Mumbai | Rest of Jharkhand | Rest of India | International
 #   Status:   Completed | Ongoing | Proposed | Architecture Competition
@@ -60,7 +61,7 @@ HEADER = """# Project details for the Urban Arch Studio website.
 """
 DATA_HEADER = """// Project list for the Option B pages. It is built from the folders in project-photos/
 // by tools/update_project_photos.py, so change project-photos/<project>/info.txt instead of this file.
-// category: architecture | interior | landscape
+// category: architecture | interior | landscape | urban
 // sector:   Residential | Commercial | Public & Institutional
 // region:   Ranchi | Mumbai | Rest of Jharkhand | Rest of India | International
 // status:   Completed | Ongoing | Proposed | Architecture Competition
@@ -147,7 +148,7 @@ def read_info(path, problems):
         if cat:
             info["category"] = cat
         else:
-            problems.append(f"{path.parent.name}: Category '{info['category']}' should be Architecture, Interior Design or Landscape")
+            problems.append(f"{path.parent.name}: Category '{info['category']}' should be Architecture, Interior Design, Landscape or Urban Design & Planning")
     for key, allowed in ALLOWED.items():
         if info.get(key):
             match = next((a for a in allowed if a.lower() == info[key].lower()), None)
