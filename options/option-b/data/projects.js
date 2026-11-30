@@ -2061,10 +2061,10 @@ window.PROJECTS = [
     "status": "Completed",
     "scope": "Design & Build",
     "images": [
-      "../../project-photos/2bhk-residence-Lower-Parel/01.jpg?v=4ec9c9de",
-      "../../project-photos/2bhk-residence-Lower-Parel/02.jpg?v=055324b2",
-      "../../project-photos/2bhk-residence-Lower-Parel/03.jpg?v=6ce644ac",
-      "../../project-photos/2bhk-residence-Lower-Parel/05.jpg?v=906d730b"
+      "../../project-photos/2bhk-residence-lower-parel/01.jpg?v=4ec9c9de",
+      "../../project-photos/2bhk-residence-lower-parel/02.jpg?v=055324b2",
+      "../../project-photos/2bhk-residence-lower-parel/03.jpg?v=6ce644ac",
+      "../../project-photos/2bhk-residence-lower-parel/05.jpg?v=906d730b"
     ],
     "sizes": [
       "1672x941",
@@ -2072,6 +2072,6 @@ window.PROJECTS = [
       "1672x941",
       "1672x941"
     ],
-    "folder": "2bhk-residence-Lower-Parel"
+    "folder": "2bhk-residence-lower-parel"
   }
 ];
