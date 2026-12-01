@@ -623,6 +623,9 @@ a, button, input, select, textarea, label { -webkit-tap-highlight-color: transpa
   .footer-list { gap: .2rem; }
   .footer-list a { display: inline-block; padding: .55rem 0; overflow-wrap: anywhere; }
   .crumbs a { display: inline-block; padding: .4rem 0; }
+  /* footer "Follow us": all icons on one line (they shrink a little on very narrow phones) */
+  .socials { width: 100%; flex-wrap: nowrap; justify-content: flex-start; gap: 8px; }
+  .socials a { width: min(44px, calc((100% - 48px) / 7)); height: auto; aspect-ratio: 1; }
   /* "Browse by" tabs scroll sideways: fade the right edge so it's clear there is more */
   .dims { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 32px; }
   /* founders' text: normal left-aligned lines (justified text leaves big gaps on a narrow screen) */
@@ -635,6 +638,16 @@ a, button, input, select, textarea, label { -webkit-tap-highlight-color: transpa
   .disc-t { overflow-wrap: anywhere; }
   /* no sideways wobble from wide decorative pieces */
   body { overflow-x: clip; }
+  /* opened project: photo first, then a row with the photo arrows + close button right under it,
+     then the title and details (so changing photos doesn't need scrolling past the text) */
+  .pd { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 0; }
+  .pd-info { display: contents; }
+  .pd-strip { grid-column: 1 / -1; grid-row: 1; }
+  .pd-nav { grid-column: 1; grid-row: 2; margin: 0; padding: 14px 0 20px; }
+  .pd-close { grid-column: 2; grid-row: 2; position: static; align-self: center; margin: 14px 0 20px; width: 44px; height: 44px; }
+  .pd-info > .eyebrow, .pd-info > h2, .pd-sub, .pd-facts { grid-column: 1 / -1; }
+  .pd-info h2 { padding-right: 0; }
+  .pd-arrow { width: 48px; height: 48px; }
   /* lightbox close button clear of the phone's top edge */
   .lb-close { top: max(12px, env(safe-area-inset-top)); right: 10px; }
 }
