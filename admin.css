@@ -115,3 +115,7 @@
   .ad-group-head { flex-wrap: wrap; }
   .ad-group-head .ad-sub { margin-left: 0; }
 }
+
+/* a server job (save, upload, login change) is running */
+body.ad-busy { cursor: progress; }
+body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .6; }

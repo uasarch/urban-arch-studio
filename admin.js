@@ -1,5 +1,6 @@
-/* Studio admin - PROTOTYPE. Edits a copy of the portal data saved in this browser (localStorage).
-   The live version will save to the private server instead, behind a real staff login. */
+/* Studio admin. Staff log in against the studio's database (portal-db.js / Supabase) and edit the client
+   projects stored there; clients see the changes in the portal. Client logins are created and changed by
+   the server function "manage-client" (supabase/manage-client.ts), so passwords never sit in this page's data. */
 (() => {
   if (!window.portalData) return;
   const $ = id => document.getElementById(id);
@@ -10,25 +11,32 @@
   const fmtDate = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const randomPass = () => { const c = 'abcdefghjkmnpqrstuvwxyz23456789'; return Array.from({ length: 8 }, () => c[Math.floor(Math.random() * c.length)]).join(''); };
-  const session = {
-    get: () => { try { return sessionStorage.getItem('uas-admin') === '1'; } catch (e) { return false; } },
-    set: v => { try { v ? sessionStorage.setItem('uas-admin', '1') : sessionStorage.removeItem('uas-admin'); } catch (e) { /* ignore */ } }
-  };
+  const DB = window.UASDB;
+  const PH = src => (DB ? DB.photoUrl(src) : src); // private site photos -> signed links
 
-  let data = window.portalData();
+  let data = { clients: [], projects: [] };
+  const reload = async () => { data = await DB.load('staff'); };
   // Client logins live in data.clients; a project names its login in project.login.username.
   // One client can have several projects on the same login.
   const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
   const clientOf = u => data.clients.find(c => same(c.username, u));
   const projectsOn = (u, exceptId) => data.projects.filter(p => p.id !== exceptId && same(p.login.username, u));
-  const pruneClients = () => { data.clients = data.clients.filter(c => data.projects.some(p => same(p.login.username, c.username))); };
   let cur = null;        // project being edited (a working copy)
   let tab = 'details';
   let dirty = false;
 
   const toast = msg => {
     const t = $('toast'); t.textContent = msg; t.hidden = false;
-    clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, 2600);
+    clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, Math.max(2600, msg.length * 55));
+  };
+  // run one server job at a time; show its error, if any, and say whether it worked
+  let working = false;
+  const busy = async fn => {
+    if (working) return false;
+    working = true; document.body.classList.add('ad-busy');
+    try { await fn(); return true; }
+    catch (x) { toast(x && x.message ? x.message : 'Something went wrong. Please try again.'); return false; }
+    finally { working = false; document.body.classList.remove('ad-busy'); }
   };
   const setDirty = v => {
     dirty = v;
@@ -75,8 +83,8 @@
     const pr = data.projects.find(p => p.id === id);
     if (!pr) return;
     cur = JSON.parse(JSON.stringify(pr));
-    const c = clientOf(pr.login.username);
-    cur.login = { username: pr.login.username, password: c ? c.password : '' };
+    cur.login = { username: pr.login.username, password: '' }; // passwords can't be read back; type one to change it
+    cur.savedLogin = pr.login.username; // the login it is saved under on the server
     // a login shared with other projects opens as "existing client"; a login of its own as "new login"
     cur.loginMode = projectsOn(pr.login.username, pr.id).length ? 'existing' : 'new';
     cur.loginOwn = cur.loginMode === 'new' ? pr.login.username : null; // its own login, which it may rename
@@ -139,13 +147,13 @@
           <select data-lsel>${others.map(c => `<option value="${esc(c.username)}"${same(c.username, cur.login.username) ? ' selected' : ''}>${esc(label(c))}</option>`).join('')}</select>
         </label>` : `
         <label class="pt-field"><span>Username</span><input data-l="username" value="${esc(cur.login.username)}" autocomplete="off"></label>`}
-        <label class="pt-field"><span>Password</span>
-          <span class="ad-inline"><input data-l="password" value="${esc(cur.login.password)}" autocomplete="off">
+        <label class="pt-field"><span>${cur.loginMode === 'new' && !cur.loginOwn ? 'Password' : 'New password'}</span>
+          <span class="ad-inline"><input data-l="password" value="${esc(cur.login.password)}" autocomplete="off"${cur.loginMode === 'new' && !cur.loginOwn ? '' : ' placeholder="Leave empty to keep it"'}>
           <button class="ad-btn ghost small" id="genPass" type="button" title="Make a new random password"><i class="fa-solid fa-dice"></i> New</button></span>
         </label>
         <p class="ad-hint full">${cur.loginMode === 'existing'
           ? `This project will show up in the same login as ${shared.length ? shared.map(p => `“${esc(p.project.title || 'Untitled project')}”`).join(', ') : 'this client\'s other projects'}. After logging in, the client chooses which project to look at. Changing the password changes it for all their projects.`
-          : (others.length ? 'For a client who already has a project with the studio, choose “Existing client” so they see all their projects with one login. ' : '') + 'Share the username and password with the client. In the live version the password is stored securely and the client can change it.'}</p>`;
+          : (others.length ? 'For a client who already has a project with the studio, choose “Existing client” so they see all their projects with one login. ' : '') + 'Share the username and password with the client.'} Passwords are stored securely and can't be shown again later, so note a new one down before sharing it. To reset a forgotten password, type a new one (or click “New”) and Save.</p>`;
   }
 
   /* ---------- Timeline ---------- */
@@ -297,7 +305,7 @@
           <div>
             <p class="up-stage">${esc(u.stage || 'General')}</p>
             <p class="up-note">${esc(u.note)}</p>
-            ${(u.photos || []).length ? `<div class="up-photos">${u.photos.map(src => `<a href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
+            ${(u.photos || []).length ? `<div class="up-photos">${u.photos.map(src => `<a href="${esc(PH(src))}" target="_blank" rel="noopener"><img src="${esc(PH(src))}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
           </div>
           <div><button class="ad-icon del" data-delupd="${i}" type="button" aria-label="Delete update"><i class="fa-solid fa-trash"></i></button></div>
         </article>`).join('') : '<p class="pt-empty">No updates yet.</p>'}`;
@@ -307,7 +315,7 @@
     const box = $('draftThumbs');
     if (box) box.innerHTML = draftPhotos.map((src, k) => `<figure><img src="${src}" alt=""><button type="button" data-undraft="${k}" aria-label="Remove photo">✕</button></figure>`).join('');
   };
-  // Shrink photos before storing them (browser storage is small; the live version uploads them to the server)
+  // Shrink photos before uploading them (quicker uploads, and the free storage lasts longer)
   const shrink = file => new Promise((resolve, reject) => {
     const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => {
@@ -337,18 +345,18 @@
       cur.loginMode = el.dataset.lmode;
       if (cur.loginMode === 'existing') {
         const first = data.clients.find(c => !same(c.username, cur.loginOwn));
-        cur.login = { username: first.username, password: first.password };
+        cur.login = { username: first.username, password: '' };
         if (!cur.project.client) cur.project.client = first.name || '';
       } else {
         const own = clientOf(cur.loginOwn);
-        cur.login = own ? { username: own.username, password: own.password }
+        cur.login = own ? { username: own.username, password: '' }
           : { username: slug(cur.project.title || '').slice(0, 20) || `client${Math.floor(100 + Math.random() * 900)}`, password: randomPass() };
       }
       setDirty(true); renderEditor(); return;
     }
     else if (el.dataset.lsel !== undefined) {
       const c = clientOf(v);
-      cur.login = { username: c.username, password: c.password };
+      cur.login = { username: c.username, password: '' };
       if (!cur.project.client) cur.project.client = c.name || '';
       setDirty(true); renderEditor(); return;
     }
@@ -395,11 +403,17 @@
     const d = b.dataset;
     if (b.id === 'genPass') { cur.login.password = randomPass(); setDirty(true); renderEditor(); }
     else if (b.id === 'deleteProject') {
-      const left = projectsOn(cur.login.username, cur.id).length;
-      if (!confirm(`Delete “${cur.project.title || 'this project'}”? ${left ? `The client keeps their login for their other project${left === 1 ? '' : 's'}.` : 'The client will no longer be able to log in.'}`)) return;
-      data.projects = data.projects.filter(p => p.id !== cur.id);
-      pruneClients();
-      if (persist()) { setDirty(false); cur = null; toast('Project deleted'); renderList(); showView('listView'); }
+      const login = cur.savedLogin; // null: never saved, so there is nothing on the server to remove
+      const left = login ? projectsOn(login, cur.id).length : 0;
+      if (!confirm(`Delete “${cur.project.title || 'this project'}”? ${!login ? '' : left ? `The client keeps their login for their other project${left === 1 ? '' : 's'}.` : 'The client will no longer be able to log in.'}`)) return;
+      busy(async () => {
+        if (login) {
+          await DB.deleteProject(cur.id);
+          if (!left) await DB.manage('delete', { username: login });
+          await reload();
+        }
+        setDirty(false); cur = null; toast('Project deleted'); renderList(); showView('listView');
+      });
     }
     else if (b.id === 'addStage') restructure(() => cur.stages.push({ name: '', planned: [null, null], actual: [null, null], progress: 0 }));
     else if (b.id === 'stageTemplate') restructure(() => { cur.stages = (STAGE_TEMPLATES[cur.project.type] || STAGE_TEMPLATES.interior).map(name => ({ name, planned: [null, null], actual: [null, null], progress: 0 })); });
@@ -427,73 +441,82 @@
     e.target.value = '';
     drawDraft();
   });
-  $('edPanel').addEventListener('submit', e => {
+  $('edPanel').addEventListener('submit', async e => {
     if (e.target.id !== 'updForm') return;
     e.preventDefault();
     const f = e.target;
     if (!f.note.value.trim()) { f.note.focus(); return; }
-    cur.updates.push({ date: f.date.value || todayISO, stage: f.stage.value, note: f.note.value.trim(), photos: draftPhotos });
+    const upd = { date: f.date.value || todayISO, stage: f.stage.value, note: f.note.value.trim(), photos: [] };
+    const n = draftPhotos.length;
+    if (n) toast(`Uploading ${n} photo${n === 1 ? '' : 's'}…`);
+    if (!(await busy(async () => { for (const src of draftPhotos) upd.photos.push(await DB.uploadPhoto(cur.id, src)); }))) return;
+    cur.updates.push(upd);
     draftPhotos = [];
     setDirty(true);
     renderEditor();
     toast('Update added. Click Save to publish it to the client.');
   });
 
-  /* ---------- Save ---------- */
-  function persist() {
-    try { window.savePortalData(data); return true; }
-    catch (err) {
-      toast('This browser has no room left to save. Remove some photos; the live version stores photos on the server.');
-      data = window.portalData();
-      return false;
-    }
-  }
-  function save() {
-    const u = cur.login.username.trim().toLowerCase();
-    if (!u || !cur.login.password) { tab = 'details'; renderEditor(); toast('The client needs a username and password.'); return false; }
-    if (!TYPES[cur.project.type]) { tab = 'details'; renderEditor(); toast('Choose the project type: Architecture, Interior Design or Landscape Design.'); return false; }
+  /* ---------- Save (to the server) ---------- */
+  async function save() {
+    const u = cur.login.username.trim().toLowerCase(), pass = cur.login.password;
+    const brandNew = cur.loginMode === 'new' && !cur.loginOwn; // a login that doesn't exist yet
+    const stop = msg => { tab = 'details'; renderEditor(); toast(msg); return false; };
+    if (!u) return stop('The client needs a username.');
+    if (!/^[a-z0-9][a-z0-9._-]{1,39}$/.test(u)) return stop('A username needs 2 to 40 small letters or numbers (dots, dashes and underscores are fine), with no spaces.');
+    if (u === 'demo' || u === 'studio') return stop(`“${u}” is kept for the studio. Choose a different username.`);
+    if (brandNew && !pass) return stop('The new login needs a password. Click “New” to make one.');
+    if (pass && pass.length < 6) return stop('A password needs at least 6 characters.');
+    if (!TYPES[cur.project.type]) return stop('Choose the project type: Architecture, Interior Design or Landscape Design.');
     // a new login can't take a username another client already has (their own login may keep its name)
     if (cur.loginMode === 'new' && clientOf(u) && !same(u, cur.loginOwn)) {
-      tab = 'details'; renderEditor();
-      toast(`“${u}” is already another client's login. Choose a different username, or pick “Existing client” to add this project to their login.`);
-      return false;
+      return stop(`“${u}” is already another client's login. Choose a different username, or pick “Existing client” to add this project to their login.`);
     }
-    cur.project.updated = todayISO;
-    const before = JSON.stringify({ projects: data.projects, clients: data.clients });
-    let rec = cur.loginMode === 'new' ? clientOf(cur.loginOwn) || clientOf(u) : clientOf(u);
-    // the project's own login renamed: other projects never share it, so rename the record itself
-    if (!rec) { rec = { username: cur.login.username.trim(), password: '', name: '' }; data.clients.push(rec); }
-    if (cur.loginMode === 'new') { rec.username = cur.login.username.trim(); rec.name = cur.project.client || rec.name; }
-    rec.password = cur.login.password;
-    const copy = JSON.parse(JSON.stringify(cur));
-    delete copy.loginMode; delete copy.loginOwn;
-    copy.login = { username: rec.username };
-    const at = data.projects.findIndex(p => p.id === cur.id);
-    if (at < 0) data.projects.push(copy); else data.projects[at] = copy;
-    pruneClients();
-    if (!persist()) { const b = JSON.parse(before); data.projects = b.projects; data.clients = b.clients; return false; }
-    if (cur.loginMode === 'new') cur.loginOwn = rec.username;
-    setDirty(false);
-    toast('Saved. The client portal shows the changes.');
-    return true;
+    return busy(async () => {
+      const name = cur.project.client || '';
+      if (cur.loginMode === 'new') {
+        if (brandNew) await DB.manage('create', { username: u, password: pass, name });
+        else {
+          if (!same(u, cur.loginOwn)) {
+            await DB.manage('rename', { username: cur.loginOwn, to: u }); // its projects move with it
+            if (same(cur.savedLogin, cur.loginOwn)) cur.savedLogin = u;
+          }
+          if (pass) await DB.manage('password', { username: u, password: pass });
+          await DB.setClientName(u, name);
+        }
+        cur.loginOwn = u;
+      } else if (pass) await DB.manage('password', { username: u, password: pass });
+      cur.login.username = u;
+      cur.project.updated = todayISO;
+      await DB.saveProject(cur);
+      // moved off a login of its own: remove that login once nothing else uses it
+      const prev = cur.savedLogin;
+      cur.savedLogin = u;
+      await reload();
+      if (prev && !same(prev, u) && !projectsOn(prev).length) { await DB.manage('delete', { username: prev }); await reload(); }
+      setDirty(false);
+      toast(pass ? `Saved. Client login: ${u} · password: ${pass}. Note it down; it can't be shown again later.` : 'Saved. The client portal shows the changes.');
+    });
   }
   $('saveBtn').addEventListener('click', save);
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && !$('editView').hidden) { e.preventDefault(); save(); } });
 
+  // open the client's view in a new tab (the portal reads all projects with this staff login)
   const viewAsClient = id => {
     const pr = data.projects.find(p => p.id === id);
-    try { sessionStorage.setItem('uas-portal-client', JSON.stringify({ user: pr ? pr.login.username : null, project: id })); } catch (e) { /* ignore */ }
+    try { sessionStorage.setItem('uas-portal-client', JSON.stringify({ user: pr ? pr.login.username : null, project: id, mode: 'staff' })); } catch (e) { /* ignore */ }
     window.open('portal.html', '_blank');
   };
-  $('viewClient').addEventListener('click', () => {
+  $('viewClient').addEventListener('click', async () => {
     if (dirty && !confirm('Save your changes first, so the client view shows them?')) return;
-    if (dirty && !save()) return;
+    if (dirty && !(await save())) return;
+    if (!cur.savedLogin) { toast('Save the project first.'); return; }
     viewAsClient(cur.id);
   });
   $('edTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; renderEditor(); } });
   $('backToList').addEventListener('click', () => {
     if (dirty && !confirm('Leave without saving? Your changes to this project will be lost.')) return;
-    setDirty(false); cur = null; data = window.portalData(); renderList(); showView('listView');
+    setDirty(false); cur = null; renderList(); showView('listView');
   });
 
   /* ---------- Project list actions ---------- */
@@ -506,7 +529,7 @@
   $('newProject').addEventListener('click', () => {
     const id = `p-${Date.now().toString(36)}`;
     cur = {
-      id, login: { username: `client${Math.floor(100 + Math.random() * 900)}`, password: randomPass() }, loginMode: 'new', loginOwn: null,
+      id, login: { username: `client${Math.floor(100 + Math.random() * 900)}`, password: randomPass() }, loginMode: 'new', loginOwn: null, savedLogin: null,
       project: { title: '', type: '', location: '', client: '', architect: '', handover: null, updated: null },
       stages: [], boq: [], updates: [], payments: [] // filled with the usual schedule once a type is chosen
     };
@@ -515,11 +538,6 @@
     showView('editView');
     renderEditor();
     document.querySelector('[data-d="title"]').focus();
-  });
-  $('resetData').addEventListener('click', () => {
-    if (!confirm('Put back the original sample project and remove everything added in this browser?')) return;
-    try { localStorage.removeItem(window.PORTAL_KEY); } catch (e) { /* ignore */ }
-    data = window.portalData(); renderList(); toast('Sample data restored');
   });
   // keep the username tidy when a title is typed for a new project
   $('edPanel').addEventListener('focusout', e => {
@@ -530,21 +548,45 @@
   });
 
   /* ---------- Staff log in ---------- */
-  $('loginForm').addEventListener('submit', e => {
+  $('loginForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const f = e.target, err = $('loginError');
-    if (f.username.value.trim().toLowerCase() !== data.admin.username || f.password.value !== data.admin.password) {
-      err.textContent = 'That username and password don\'t match.'; err.hidden = false; return;
-    }
-    err.hidden = true; session.set(true); renderList(); showView('listView');
+    const f = e.target, err = $('loginError'), btn = f.querySelector('.pt-submit');
+    const oops = msg => { err.textContent = msg; err.hidden = false; };
+    const u = f.username.value.trim().toLowerCase(), p = f.password.value;
+    if (!u || !p) return oops('Please enter your username and password.');
+    if (!DB) return oops('The login service didn\'t load. Check your internet connection and refresh the page.');
+    btn.disabled = true; btn.textContent = 'Logging in…';
+    try {
+      await DB.login('staff', u, p);
+      if (!(await DB.isStaff('staff'))) { await DB.logout('staff'); return oops('This login isn\'t a studio staff login.'); }
+      await reload();
+      err.hidden = true; renderList(); showView('listView');
+    } catch (x) {
+      await DB.logout('staff');
+      oops(x.code === 'email_not_confirmed' || /not confirmed/i.test(x.message)
+        ? 'This login isn\'t confirmed yet. In Supabase, delete the user and add it again with “Auto Confirm User” ticked.'
+        : x.status === 400 || /invalid/i.test(x.message) ? 'That username and password don\'t match.'
+        : /fetch|network/i.test(x.message) ? 'Couldn\'t reach the server. Check your internet connection and try again.'
+        : `Logged in, but the database said: ${x.message}`);
+    } finally { btn.disabled = false; btn.textContent = 'Log in'; }
   });
-  $('fillDemo').addEventListener('click', () => { const f = $('loginForm'); f.username.value = 'admin'; f.password.value = 'admin123'; f.querySelector('.pt-submit').focus(); });
   document.querySelector('.pt-show').addEventListener('click', e => {
     const inp = $('loginForm').password, b = e.currentTarget, on = inp.type === 'password';
     inp.type = on ? 'text' : 'password';
     b.innerHTML = `<i class="fa-regular ${on ? 'fa-eye-slash' : 'fa-eye'}"></i>`;
   });
-  $('logout').addEventListener('click', () => { session.set(false); $('loginForm').reset(); showView('loginView'); });
+  $('logout').addEventListener('click', async () => {
+    if (DB) await DB.logout('staff');
+    data = { clients: [], projects: [] };
+    $('loginForm').reset(); showView('loginView');
+  });
 
-  if (session.get()) { renderList(); showView('listView'); } else showView('loginView');
+  // already logged in on this browser? go straight to the list
+  showView(null);
+  (async () => {
+    try {
+      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); renderList(); showView('listView'); return; }
+    } catch (e) { /* not logged in, or offline: show the login */ }
+    showView('loginView');
+  })();
 })();

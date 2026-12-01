@@ -13,7 +13,7 @@
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=35">
   <link rel="stylesheet" href="portal.css?v=2">
-  <link rel="stylesheet" href="admin.css?v=4">
+  <link rel="stylesheet" href="admin.css?v=5">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body class="portal-page admin-page">
@@ -51,25 +51,19 @@
           <p class="pt-error" id="loginError" role="alert" hidden></p>
           <button class="btn pt-submit" type="submit">Log in</button>
         </form>
-        <div class="pt-demo-note">
-          <i class="fa-solid fa-flask"></i>
-          <p><strong>Prototype.</strong> Log in with username <code>admin</code> and password <code>admin123</code>.
-            <button type="button" class="pt-link" id="fillDemo">Fill it in for me</button></p>
-        </div>
+        <p class="pt-help"><a href="portal.html">Client login</a></p>
       </div>
     </section>
 
     <!-- Project list -->
     <section class="ad-wrap" id="listView" hidden>
       <div class="container">
-        <div class="ad-banner"><i class="fa-solid fa-flask"></i><p><strong>Prototype:</strong> changes are saved in this browser only, and the client portal in this browser shows them. In the live version they are saved on the server for the client to see anywhere.</p></div>
         <div class="ad-top">
           <div>
             <p class="eyebrow">Studio admin</p>
             <h1>Client projects</h1>
           </div>
           <div class="ad-actions">
-            <button class="ad-btn ghost" id="resetData" type="button"><i class="fa-solid fa-rotate-left"></i> Reset sample data</button>
             <button class="ad-btn" id="newProject" type="button"><i class="fa-solid fa-plus"></i> New project</button>
             <button class="ad-btn ghost" id="logout" type="button"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log out</button>
           </div>
@@ -113,8 +107,10 @@
     <div class="container footer-bottom">Copyright © <span class="year"></span> URBAN ARCH STUDIO</div>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="portal-db.js?v=2"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="script.js?v=30"></script>
-  <script src="admin.js?v=4"></script>
+  <script src="admin.js?v=7"></script>
 </body>
 </html>

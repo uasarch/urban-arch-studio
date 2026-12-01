@@ -1,6 +1,6 @@
-/* Client portal - PROTOTYPE. Logins and data are fake (data/portal-demo.js, or the admin page's copy
-   saved in this browser); nothing here is private. The live version checks the login on a server and
-   sends the page only the logged-in client's project. */
+/* Client portal. Real clients log in against the studio's database (portal-db.js / Supabase), which sends
+   the page only that client's projects. The "demo" login shows the made-up sample in data/portal-demo.js
+   and never touches the database. */
 (() => {
   if (!window.portalData) return;
   const $ = id => document.getElementById(id);
@@ -26,7 +26,11 @@
     },
     set: v => { try { v ? sessionStorage.setItem('uas-portal-client', JSON.stringify(v)) : sessionStorage.removeItem('uas-portal-client'); } catch (e) { /* ignore */ } }
   };
-  const DATA = window.portalData();
+  // the demo login: made-up sample data that stays in the page
+  const SAMPLE = window.portalNormalize(JSON.parse(JSON.stringify(window.PORTAL_SAMPLE)));
+  let DATA = { clients: [], projects: [] };
+  let MODE = null; // 'demo', 'client' (a real client) or 'staff' (studio staff using "View as client")
+  const PH = src => (window.UASDB ? window.UASDB.photoUrl(src) : src); // private site photos -> signed links
   const TYPES = { architecture: 'Architecture', interior: 'Interior Design', landscape: 'Landscape Design' };
   const projectsOf = user => DATA.projects.filter(x => x.login && String(x.login.username).toLowerCase() === String(user).toLowerCase());
   let USER = null; // username of the logged-in client
@@ -122,7 +126,7 @@
         <div>
           <p class="up-stage">${esc(u.stage)}</p>
           <p class="up-note">${esc(u.note)}</p>
-          ${(u.photos || []).length ? `<div class="up-photos">${u.photos.map(src => `<a href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="Site photo: ${esc(u.stage)}" loading="lazy"></a>`).join('')}</div>` : ''}
+          ${(u.photos || []).length ? `<div class="up-photos">${u.photos.map(src => `<a href="${esc(PH(src))}" target="_blank" rel="noopener"><img src="${esc(PH(src))}" alt="Site photo: ${esc(u.stage)}" loading="lazy"></a>`).join('')}</div>` : ''}
         </div>
       </article>`).join('') : empty('No site updates yet.');
 
@@ -250,23 +254,37 @@
     if (pr) render();
     window.scrollTo(0, 0);
   };
-  $('loginForm').addEventListener('submit', e => {
+  $('loginForm').addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target, u = f.username.value.trim().toLowerCase(), p = f.password.value;
-    const err = $('loginError');
-    if (!u || !p) { err.textContent = 'Please enter your username and password.'; err.hidden = false; return; }
-    const client = (DATA.clients || []).find(c => c.username.toLowerCase() === u && c.password === p);
-    if (!client) {
-      err.textContent = 'That username and password don\'t match. Check them, or call the studio to reset your login.';
-      err.hidden = false; return;
+    const err = $('loginError'), btn = f.querySelector('.pt-submit');
+    const oops = msg => { err.textContent = msg; err.hidden = false; };
+    const WRONG = 'That username and password don\'t match. Check them, or call the studio to reset your login.';
+    if (!u || !p) return oops('Please enter your username and password.');
+    let data, mode;
+    if (u === 'demo') {
+      if (!SAMPLE.clients.some(c => c.username === 'demo' && c.password === p)) return oops(WRONG);
+      data = SAMPLE; mode = 'demo';
+    } else {
+      if (!window.UASDB) return oops('The login service didn\'t load. Check your internet connection and refresh the page.');
+      btn.disabled = true; btn.textContent = 'Logging in…';
+      try {
+        await window.UASDB.login('client', u, p);
+        data = await window.UASDB.load('client'); mode = 'client';
+      } catch (x) {
+        await window.UASDB.logout('client');
+        return oops(x.status === 400 || /invalid/i.test(x.message) ? WRONG
+          : /fetch|network/i.test(x.message) ? 'Couldn\'t reach the server. Check your internet connection and try again.'
+          : `Something went wrong on the server (${x.message}). Please call the studio.`);
+      } finally { btn.disabled = false; btn.textContent = 'Log in'; }
     }
-    const mine = projectsOf(client.username);
+    const mine = data.projects.filter(x => x.login && String(x.login.username).toLowerCase() === u);
     if (!mine.length) {
-      err.textContent = 'Your login works, but no project has been added to it yet. Please call the studio.';
-      err.hidden = false; return;
+      if (mode === 'client') await window.UASDB.logout('client');
+      return oops('Your login works, but no project has been added to it yet. Please call the studio.');
     }
     err.hidden = true;
-    USER = client.username;
+    DATA = data; MODE = mode; USER = u;
     open(mine.length === 1 ? mine[0] : 'pick');
   });
   $('fillDemo').addEventListener('click', () => {
@@ -280,13 +298,17 @@
     b.setAttribute('aria-label', on ? 'Hide password' : 'Show password');
     b.innerHTML = `<i class="fa-regular ${on ? 'fa-eye-slash' : 'fa-eye'}"></i>`;
   });
-  const logout = () => { USER = null; session.set(null); $('loginForm').reset(); show(null); };
+  const logout = () => {
+    if (MODE === 'client' && window.UASDB) window.UASDB.logout('client'); // staff viewing as a client stay logged in on the staff page
+    USER = null; MODE = null; DATA = { clients: [], projects: [] };
+    session.set(null); $('loginForm').reset(); show(null);
+  };
   $('logout').addEventListener('click', logout);
   $('logoutPick').addEventListener('click', logout);
   $('allProjects').addEventListener('click', () => open('pick'));
   // open a project (or the project list) for the logged-in client and remember it for this tab
   function open(pr) {
-    session.set({ user: USER, project: pr === 'pick' ? null : pr.id });
+    session.set({ user: USER, project: pr === 'pick' ? null : pr.id, mode: MODE });
     show(pr);
   }
 
@@ -430,7 +452,7 @@
   const bar = (pct, label = '') => `<span class="ask-meter">${label ? `<span class="ask-meter-name">${esc(label)}</span>` : ''}<span class="meter thin"><span style="width:${Math.round(pct)}%"></span></span><span>${Math.round(pct)}%</span></span>`;
   const photosOf = ups => ups.flatMap(u => (u.photos || []).map(src => ({ src, stage: u.stage })));
   const thumbs = list => list.length ? `<div class="ask-photos">${list.slice(0, 4).map(p =>
-    `<a href="${esc(p.src)}" target="_blank" rel="noopener"><img src="${esc(p.src)}" alt="Site photo: ${esc(p.stage)}" loading="lazy"></a>`).join('')}</div>` : '';
+    `<a href="${esc(PH(p.src))}" target="_blank" rel="noopener"><img src="${esc(PH(p.src))}" alt="Site photo: ${esc(p.stage)}" loading="lazy"></a>`).join('')}</div>` : '';
   const inDays = n => n === 0 ? 'today' : n > 0 ? `in ${n} day${n === 1 ? '' : 's'}` : `${-n} day${n === -1 ? '' : 's'} ago`;
   const notYet = what => ({ html: `<p>Your ${what} hasn't been added yet. The studio will put it up soon.</p>${waBtn(`Could you share the ${what} for my project?`)}` });
 
@@ -627,12 +649,25 @@
     };
   }
 
-  // come back to where this tab was (also used by the staff page's "View as client")
-  const saved = session.get();
-  if (saved) {
-    const pr = saved.project && DATA.projects.find(x => x.id === saved.project);
-    USER = saved.user || (pr && pr.login && pr.login.username) || null;
-    if (USER && !projectsOf(USER).length) USER = null;
-    show(pr && USER ? pr : USER ? (projectsOf(USER).length === 1 ? projectsOf(USER)[0] : 'pick') : null);
-  } else show(null);
+  // Come back to where this tab was. A real client's login is remembered by the browser; the staff page's
+  // "View as client" opens this page with mode 'staff' and the project to show.
+  $('loginView').hidden = true; // until we know whether someone is already logged in
+  (async () => {
+    const saved = session.get() || {};
+    try {
+      if (saved.mode === 'demo') { DATA = SAMPLE; MODE = 'demo'; USER = saved.user || null; }
+      else if (window.UASDB) {
+        const kind = saved.mode === 'staff' ? 'staff' : 'client';
+        const who = await window.UASDB.user(kind);
+        if (who) {
+          DATA = await window.UASDB.load(kind); MODE = kind;
+          USER = kind === 'staff' ? saved.user || null : window.UASDB.usernameOf(who);
+        }
+      }
+    } catch (x) { USER = null; }
+    const mine = USER ? projectsOf(USER) : [];
+    if (!mine.length) { USER = null; MODE = null; }
+    const pr = saved.project && mine.find(x => x.id === saved.project);
+    show(pr || (mine.length === 1 ? mine[0] : mine.length ? 'pick' : null));
+  })();
 })();

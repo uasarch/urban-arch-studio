@@ -1,0 +1,109 @@
+/* Connection to the studio's private database (Supabase), shared by portal.html and admin.html.
+   The URL and publishable key below are meant to be public: the database's own rules (Row Level Security,
+   see supabase/setup.sql) decide what each login may read, so a client only ever receives their own projects.
+   Clients and staff keep separate sessions ('client' / 'staff'), so staff stay logged in on the admin page
+   while they open a client's view. */
+(() => {
+  const URL = 'https://jizzfigopbpootrshmrv.supabase.co';
+  const KEY = 'sb_publishable_leh_7NxWqQAReN6Ru7puCQ_Y83I9CBt';
+  const DOMAIN = 'portal.urbanarchstudio.in'; // username "sharma" logs in as sharma@portal.urbanarchstudio.in
+  const BUCKET = 'site-photos';
+  const PHOTO = 'sp:'; // a site photo kept in private storage is saved as "sp:<project id>/<file>"
+  if (!window.supabase || !window.supabase.createClient) { window.UASDB = null; return; }
+
+  const clients = {};
+  const client = kind => clients[kind] || (clients[kind] = window.supabase.createClient(URL, KEY, {
+    auth: { storageKey: `uas-${kind}-auth`, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+  }));
+  const emailOf = u => { u = String(u).trim().toLowerCase(); return u.includes('@') ? u : `${u}@${DOMAIN}`; }; // the full email works too
+  const usernameOf = user => (user && user.email ? user.email.split('@')[0] : null);
+  const fail = (error, fallback) => {
+    const e = new Error(error && error.message ? error.message : fallback);
+    e.status = error && error.status; e.code = error && error.code;
+    return e;
+  };
+
+  // a row from the database <-> a project as the portal and admin pages use it
+  const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], updates: [] }, r.data, { id: r.id, login: { username: r.client_username } });
+  const toData = p => ({ project: p.project || {}, stages: p.stages || [], boq: p.boq || [], payments: p.payments || [], updates: p.updates || [] });
+
+  // private photos need short-lived signed links; keep them in a map from "sp:..." to the link
+  const photoUrls = new Map();
+  async function signPhotos(kind, projects) {
+    const paths = [...new Set(projects.flatMap(p => (p.updates || []).flatMap(u => u.photos || [])))]
+      .filter(s => typeof s === 'string' && s.startsWith(PHOTO) && !photoUrls.has(s)).map(s => s.slice(PHOTO.length));
+    for (let i = 0; i < paths.length; i += 100) {
+      const { data, error } = await client(kind).storage.from(BUCKET).createSignedUrls(paths.slice(i, i + 100), 6 * 3600);
+      if (error) { console.warn('Site photos could not be loaded:', error.message); return; }
+      (data || []).forEach(d => { if (d.signedUrl) photoUrls.set(PHOTO + d.path, d.signedUrl); });
+    }
+  }
+  const dataUrlToBlob = async dataUrl => (await fetch(dataUrl)).blob();
+
+  window.UASDB = {
+    usernameOf,
+    async login(kind, username, password) {
+      const { data, error } = await client(kind).auth.signInWithPassword({ email: emailOf(username), password });
+      if (error) throw fail(error, 'Login failed');
+      return data.user;
+    },
+    async logout(kind) { try { await client(kind).auth.signOut(); } catch (e) { /* already logged out */ } },
+    async user(kind) {
+      const { data } = await client(kind).auth.getSession();
+      return data && data.session ? data.session.user : null;
+    },
+    async isStaff(kind) {
+      const { data, error } = await client(kind).from('staff').select('user_id').maybeSingle();
+      if (error) throw fail(error, 'Could not check the staff login');
+      return !!data;
+    },
+    // everything this login is allowed to see: { clients: [{username, name}], projects: [...] }
+    async load(kind) {
+      const c = client(kind);
+      const [pr, cl] = await Promise.all([
+        c.from('projects').select('id, client_username, data, updated_at').order('updated_at', { ascending: false }),
+        c.from('clients').select('username, name').order('username')
+      ]);
+      if (pr.error) throw fail(pr.error, 'Could not load projects');
+      if (cl.error) throw fail(cl.error, 'Could not load clients');
+      const projects = pr.data.map(fromRow);
+      await signPhotos(kind, projects);
+      return { clients: cl.data, projects };
+    },
+    // staff only (the database refuses anyone else)
+    async saveProject(p) {
+      const { error } = await client('staff').from('projects')
+        .upsert({ id: p.id, client_username: p.login.username, data: toData(p), updated_at: new Date().toISOString() });
+      if (error) throw fail(error, 'Could not save the project');
+    },
+    async deleteProject(id) {
+      const { error } = await client('staff').from('projects').delete().eq('id', id);
+      if (error) throw fail(error, 'Could not delete the project');
+    },
+    async setClientName(username, name) {
+      const { error } = await client('staff').from('clients').update({ name }).eq('username', username);
+      if (error) throw fail(error, 'Could not save the client name');
+    },
+    // create / password / rename / delete a client login (runs on the server, see supabase/manage-client.ts)
+    async manage(action, body) {
+      const { data, error } = await client('staff').functions.invoke('manage-client', { body: Object.assign({ action }, body) });
+      if (error) {
+        let msg = error.message;
+        try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (e) { /* keep the generic message */ }
+        if (/Failed to send|fetch/i.test(msg)) msg = 'The login service isn\'t reachable. Check the internet connection, or that the manage-client function is deployed.';
+        throw new Error(msg);
+      }
+      return data;
+    },
+    // upload one photo (a data: URL from the admin page); returns what to store in the update
+    async uploadPhoto(projectId, dataUrl) {
+      const path = `${projectId}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+      const { error } = await client('staff').storage.from(BUCKET).upload(path, await dataUrlToBlob(dataUrl), { contentType: 'image/jpeg', upsert: false });
+      if (error) throw fail(error, 'Could not upload the photo');
+      photoUrls.set(PHOTO + path, dataUrl); // show it straight away without another download
+      return PHOTO + path;
+    },
+    // the address to show a photo at: signed link for private photos, anything else unchanged
+    photoUrl: src => (typeof src === 'string' && src.startsWith(PHOTO) ? photoUrls.get(src) || '' : src)
+  };
+})();
