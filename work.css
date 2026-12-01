@@ -111,3 +111,12 @@ html.pv-lock, html.pv-lock body { overflow: hidden; }
   .pv, .pv.open { transform: none; transition: opacity .2s, visibility 0s; }
   .pv.swap .pv-info, .pv.swap .pv-photos { animation: none; }
 }
+
+/* ---------- Phones: bigger buttons in the project view and the view switch ---------- */
+@media (max-width: 760px) {
+  .pv-bar { gap: 8px; }
+  .pv-nav, .pv-close { min-width: 44px !important; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .wk-switch { bottom: max(14px, env(safe-area-inset-bottom)); }
+  .wk-switch button { padding: 12px 15px; }
+  .pv-info dl div { grid-template-columns: 84px 1fr; }
+}

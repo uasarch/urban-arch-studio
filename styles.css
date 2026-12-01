@@ -604,3 +604,37 @@ p + p { margin-top: 1.1rem; }
   .hs-words .w { opacity: 1; }
   .person figure img { filter: none; }
 }
+
+/* ---------- Phones: easier tapping and reading ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+a, button, input, select, textarea, label { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@media (max-width: 760px) {
+  /* every button and link comfortably big enough for a thumb (about 44 px) */
+  .nav-toggle { width: 44px; height: 44px; margin-right: -6px; align-items: center; }
+  .nav-toggle span { width: 30px; }
+  .theme-toggle { width: 44px; height: 44px; }
+  .nav { gap: 12px; }
+  .nav-links a { padding: 8px 0; }
+  .hx .hero-btn, .hero-btn { width: 44px; height: 44px; }
+  .filter { padding: .7rem 1.2rem; }
+  .dim { padding: .7rem 0; }
+  .ct-copy { padding: .65rem 1rem; }
+  .ct-link { padding: .5rem 0; }
+  .footer-list { gap: .2rem; }
+  .footer-list a { display: inline-block; padding: .55rem 0; overflow-wrap: anywhere; }
+  .crumbs a { display: inline-block; padding: .4rem 0; }
+  /* "Browse by" tabs scroll sideways: fade the right edge so it's clear there is more */
+  .dims { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 32px; }
+  /* founders' text: normal left-aligned lines (justified text leaves big gaps on a narrow screen) */
+  .person p:not(.person-role) { text-align: left; }
+  /* "What we do" list: the phone layout on any narrow screen, so nothing spills off the side */
+  .disc-list a { grid-template-columns: 1fr auto; gap: 14px 16px; }
+  .disc-n, .disc-list i { display: none; }
+  .disc-thumb { display: block; grid-column: 1 / -1; grid-row: 1; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+  .disc-float { display: none; }
+  .disc-t { overflow-wrap: anywhere; }
+  /* no sideways wobble from wide decorative pieces */
+  body { overflow-x: clip; }
+  /* lightbox close button clear of the phone's top edge */
+  .lb-close { top: max(12px, env(safe-area-inset-top)); right: 10px; }
+}
