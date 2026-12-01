@@ -103,6 +103,14 @@ create policy "clients see own site photos" on storage.objects
     )
   );
 
+-- ---------- Daily check-in ----------
+-- The free plan pauses a project after 7 days without activity. A GitHub job calls this once a day
+-- (.github/workflows/keep-supabase-awake.yml). It only returns the time, so it is safe to leave open.
+create or replace function public.keep_alive() returns timestamptz
+language sql stable set search_path = '' as $$ select now(); $$;
+grant usage on schema public to anon;
+grant execute on function public.keep_alive() to anon;
+
 -- ---------- Studio staff login ----------
 -- First create the user in Authentication -> Users -> Add user -> Create new user:
 --   email: studio@portal.urbanarchstudio.in   password: (your choice)   Auto Confirm User: on
