@@ -1,0 +1,293 @@
+"""Build one web page per project, so search engines can find and list every project.
+
+For every project in options/option-b/data/projects.js this writes
+  projects/<project>/index.html     ->  https://urbanarchstudio.in/projects/<project>/
+with its own title, description, photos and share picture, and it rewrites sitemap.xml.
+<project> is the same name the Projects page uses in its links (projects.html#p=<project>).
+
+The header and footer are copied from projects.html, so a change there reaches every project
+page the next time this runs. update_project_photos.py runs this at the end, so there is
+nothing extra to do: "update projects" keeps these pages up to date.
+
+Usage (from the website folder):  python tools/build_project_pages.py
+"""
+import datetime
+import html
+import json
+import re
+import shutil
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "options" / "option-b" / "data" / "projects.js"
+OUT = ROOT / "projects"
+SITEMAP = ROOT / "sitemap.xml"
+SITE = "https://urbanarchstudio.in"
+MARK = "<!-- built by tools/build_project_pages.py -->"
+MAIN_PAGES = ["/", "/projects.html", "/contact.html"]
+LABELS = {"architecture": "Architecture", "interior": "Interior Design", "landscape": "Landscape",
+          "urban": "Urban Design & Planning"}
+DETAILS = [("Client", "client"), ("Type", "type"), ("Year", "year"), ("Area", "area"),
+           ("Location", "location"), ("Status", "status"), ("Scope", "scope")]
+
+esc = lambda s: html.escape(str(s or ""), quote=True)
+
+
+def slug(text):
+    s = str(text).lower().replace("&", "and")
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
+def load_projects():
+    text = DATA.read_text(encoding="utf-8")
+    projects = json.loads(text[text.index("["):text.rindex("]") + 1])
+    seen = set()  # same naming as work.js and script.js, so links match
+    for p in projects:
+        pid = slug(p["title"])
+        if pid in seen:
+            pid += "-" + p["category"]
+        seen.add(pid)
+        p["id"] = pid
+        # paths in projects.js are written for options/option-b/; make them site-root paths
+        p["images"] = [re.sub(r"^(\.\./)+", "", u) for u in p.get("images", [])]
+    return projects
+
+
+def start_year(p):
+    m = re.search(r"\d{4}", str(p.get("year", "")))
+    return int(m.group()) if m else 0
+
+
+def end_year(p):
+    if re.search(r"ongoing", str(p.get("year", "")), re.I):
+        return 9999
+    ys = re.findall(r"\d{4}", str(p.get("year", "")))
+    return int(ys[-1]) if ys else 0
+
+
+def site_order(projects):
+    """The Projects page order: pinned first, then newest first."""
+    pin = lambda p: int(p["pin"]) if str(p.get("pin", "")).isdigit() and int(p["pin"]) > 0 else 10 ** 9
+    idx = sorted(range(len(projects)), key=lambda i: (pin(projects[i]), -start_year(projects[i]),
+                                                       -end_year(projects[i]), i))
+    return [projects[i] for i in idx]
+
+
+def lower_words(s):
+    """'Residential Apartment' -> 'residential apartment'; keeps '2BHK', 'G+3' and the like."""
+    return " ".join(w if re.search(r"[0-9]", w) or (w.isupper() and len(w) > 1) else w.lower()
+                    for w in str(s or "").split())
+
+
+def squash(s):
+    return re.sub(r"[^a-z0-9]", "", str(s).lower())
+
+
+def sentence(s):
+    s = str(s).strip()
+    return s if s.endswith((".", "!", "?")) else s + "."
+
+
+def page_title(p):
+    what = p.get("type") or LABELS.get(p["category"], "")
+    place = p.get("location", "")
+    bits = p["title"]
+    title_words = {squash(w) for w in re.split(r"[\s,]+", p["title"])}
+    type_words = [squash(w) for w in what.split() if len(w) > 3 or re.search(r"[0-9]", w)]
+    type_added = bool(what) and squash(what) not in squash(p["title"]) and not any(w in title_words for w in type_words)
+    if type_added:
+        bits += f", {what}"
+    if place and squash(place.split(",")[0]) not in squash(p["title"]):
+        bits += f" in {place}"
+    if not type_added:  # e.g. "2BHK Residence, Versova | Interior Design | Urban Arch Studio"
+        bits += f" | {LABELS.get(p['category'], '')}"
+    return f"{bits} | Urban Arch Studio"
+
+
+def description(p):
+    label = LABELS.get(p["category"], "design")
+    kind = lower_words(p.get("type")) or label.lower()
+    status = (p.get("status") or "").lower()
+    if status == "architecture competition":
+        lead = f"{p['title']} is an architecture competition entry"
+    elif status in ("completed", "ongoing", "proposed"):
+        a = "an" if status[0] in "aeiou" else "a"
+        lead = f"{p['title']} is {a} {status} {kind} project"
+    else:
+        lead = f"{p['title']} is a {kind} project"
+    lead += f" by Urban Arch Studio"
+    if p.get("location"):
+        lead += f" in {p['location']}"
+    if p.get("year"):
+        lead += f" ({p['year']})"
+    parts = [lead + "."]
+    if p.get("area"):
+        parts.append(sentence(f"Area: {p['area']}"))
+    if p.get("scope"):
+        parts.append(sentence(f"Scope: {p['scope']}"))
+    parts.append("Designed by Urban Arch Studio, architects and interior designers in Mumbai and Ranchi.")
+    return " ".join(parts)
+
+
+def alt_text(p, n):
+    where = f", {p['location']}" if p.get("location") else ""
+    return f"{p['title']}{where}: photo {n + 1}"
+
+
+def abs_url(path):
+    return f"{SITE}/{path}"
+
+
+def chrome():
+    """Header and footer from projects.html (the Projects tab stays highlighted)."""
+    src = (ROOT / "projects.html").read_text(encoding="utf-8")
+    header = re.search(r"<header class=\"nav\">.*?</header>", src, re.S).group()
+    footer = re.search(r"<footer class=\"footer\">.*?</footer>", src, re.S).group()
+    css = re.search(r'href="styles\.css\?v=[^"]+"', src).group()
+    js = re.search(r'src="script\.js\?v=[^"]+"', src).group()
+    return header, footer, css, js
+
+
+def render(p, prev_p, next_p, chrome_parts):
+    header, footer, css_attr, js_attr = chrome_parts
+    url = f"{SITE}/projects/{p['id']}/"
+    title = page_title(p)
+    desc = description(p)
+    cover = abs_url(p["images"][0]) if p["images"] else f"{SITE}/assets/og-image.jpg"
+    label = LABELS.get(p["category"], "")
+    cat_line = label + (f" · {p['sector']}" if p.get("sector") else "")
+    rows = "".join(f"<div><dt>{l}</dt><dd>{esc(p[k])}</dd></div>" for l, k in DETAILS if p.get(k))
+    sizes = p.get("sizes") or []
+
+    def size_attrs(n):
+        m = re.match(r"^(\d+)x(\d+)$", sizes[n]) if n < len(sizes) else None
+        return f' width="{m.group(1)}" height="{m.group(2)}"' if m else ""
+
+    photos = "\n".join(
+        f'        <figure><img src="{esc(src)}" alt="{esc(alt_text(p, n))}"{size_attrs(n)}'
+        f' loading="{"eager" if n < 2 else "lazy"}" decoding="async"></figure>'
+        for n, src in enumerate(p["images"]))
+    ld = [{
+        "@context": "https://schema.org", "@type": "CreativeWork", "name": p["title"],
+        "headline": p["title"], "description": desc, "url": url,
+        "image": [abs_url(i) for i in p["images"][:6]],
+        "genre": label, "creator": {"@id": f"{SITE}/#studio", "@type": "ProfessionalService",
+                                    "name": "Urban Arch Studio", "url": f"{SITE}/"},
+        **({"dateCreated": str(start_year(p))} if start_year(p) else {}),
+        **({"locationCreated": {"@type": "Place", "name": p["location"]}} if p.get("location") else {}),
+    }, {
+        "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{SITE}/"},
+            {"@type": "ListItem", "position": 2, "name": "Projects", "item": f"{SITE}/projects.html"},
+            {"@type": "ListItem", "position": 3, "name": p["title"], "item": url}]}]
+    ld_html = "".join(f'  <script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>\n'
+                      for x in ld)
+
+    return f"""<!doctype html>
+{MARK}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../../">
+  <title>{esc(title)}</title>
+  <meta name="description" content="{esc(desc)}">
+  <link rel="canonical" href="{url}">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Urban Arch Studio">
+  <meta property="og:title" content="{esc(title)}">
+  <meta property="og:description" content="{esc(desc)}">
+  <meta property="og:url" content="{url}">
+  <meta property="og:image" content="{esc(cover)}">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@UrbanArchStudio">
+{ld_html}  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@300;400;500;600&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script>try{{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}}catch(e){{}}</script>
+  <link rel="stylesheet" {css_attr}>
+  <link rel="stylesheet" href="project-page.css?v=1">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+
+  {header}
+
+  <main class="pp">
+    <div class="pp-inner">
+      <aside class="pp-info">
+        <p class="pp-crumbs"><a href="index.html">Home</a> / <a href="projects.html">Projects</a></p>
+        <p class="pp-cat">{esc(cat_line)}</p>
+        <h1>{esc(p['title'])}</h1>
+        <p class="pp-lead">{esc(desc)}</p>
+        <dl>{rows}</dl>
+        <p class="pp-cta"><a href="contact.html">Start a project with us <i class="fa-solid fa-arrow-right"></i></a></p>
+      </aside>
+      <div class="pp-photos">
+{photos}
+      </div>
+    </div>
+    <nav class="pp-more" aria-label="More projects">
+      <a class="pp-prev" href="projects/{prev_p['id']}/"><span>Previous project</span>{esc(prev_p['title'])}</a>
+      <a class="pp-all" href="projects.html">All projects</a>
+      <a class="pp-next" href="projects/{next_p['id']}/"><span>Next project</span>{esc(next_p['title'])}</a>
+    </nav>
+  </main>
+
+  {footer}
+
+  <script {js_attr}></script>
+</body>
+</html>
+"""
+
+
+def write_sitemap(ids, changed):
+    old = {}
+    if SITEMAP.exists():
+        for loc, mod in re.findall(r"<loc>([^<]+)</loc>\s*<lastmod>([^<]+)</lastmod>", SITEMAP.read_text(encoding="utf-8")):
+            old[loc] = mod
+    today = datetime.date.today().isoformat()
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for path in MAIN_PAGES:
+        loc = SITE + path
+        lines.append(f"  <url><loc>{loc}</loc><lastmod>{old.get(loc, today)}</lastmod></url>")
+    for pid in ids:
+        loc = f"{SITE}/projects/{pid}/"
+        mod = today if pid in changed or loc not in old else old[loc]
+        lines.append(f"  <url><loc>{loc}</loc><lastmod>{mod}</lastmod></url>")
+    lines.append("</urlset>")
+    text = "\n".join(lines) + "\n"
+    if not SITEMAP.exists() or SITEMAP.read_text(encoding="utf-8") != text:
+        SITEMAP.write_text(text, encoding="utf-8", newline="\n")
+
+
+def build():
+    projects = load_projects()
+    order = site_order(projects)
+    parts = chrome()
+    OUT.mkdir(exist_ok=True)
+    changed, written = set(), set()
+    for k, p in enumerate(order):
+        page = render(p, order[k - 1], order[(k + 1) % len(order)], parts)
+        f = OUT / p["id"] / "index.html"
+        written.add(p["id"])
+        if not f.exists() or f.read_text(encoding="utf-8") != page:
+            f.parent.mkdir(exist_ok=True)
+            f.write_text(page, encoding="utf-8", newline="\n")
+            changed.add(p["id"])
+    removed = []
+    for d in OUT.iterdir():  # pages of deleted projects (only folders this tool made)
+        idx = d / "index.html"
+        if d.is_dir() and d.name not in written and idx.exists() and MARK in idx.read_text(encoding="utf-8"):
+            shutil.rmtree(d)
+            removed.append(d.name)
+    write_sitemap([p["id"] for p in order], changed)
+    print(f"Project pages: {len(order)} ({len(changed)} new or updated, {len(removed)} removed).")
+
+
+if __name__ == "__main__":
+    build()

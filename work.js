@@ -63,14 +63,14 @@
 
   // Grid: Option B's cards (photo whole on a blurred copy of itself, title, place · year)
   const renderGrid = list => list.map((p, k) => `
-    <a class="pj" href="#p=${p.id}" data-id="${p.id}" style="--d:${(k % 3) * 90}ms">
+    <a class="pj" href="projects/${p.id}/" data-id="${p.id}" style="--d:${(k % 3) * 90}ms">
       <div class="pj-media" style="--src:url('${esc(p.images[0])}')"><img src="${esc(p.images[0])}" alt="${esc(p.title)}" loading="${k < 6 ? 'eager' : 'lazy'}"></div>
       <h3><span>${esc(p.title)}</span></h3>
       <p>${meta(p)}</p>
     </a>`).join('');
 
   const renderList = list => list.map((p, k) => `
-    <a class="l-row" href="#p=${p.id}" data-id="${p.id}">
+    <a class="l-row" href="projects/${p.id}/" data-id="${p.id}">
       <span class="l-n">${pad(k + 1)}</span>
       <div class="l-title"><h2>${esc(p.title)}</h2><p>${meta(p)}${p.type ? ' · ' + esc(p.type) : ''}</p></div>
       <div class="l-strip">${p.images.filter((src, n) => !(p.text || []).includes(n + 1)).slice(0, 8).map(src =>
@@ -93,7 +93,7 @@
   // Photos only load once they first come on screen (data-src), as the canvas can be huge
   // photos that are only text ("Text photos" in info.txt) are left out of the gallery
   const renderGallery = list => list.flatMap(p => p.images.map((src, n) => (p.text || []).includes(n + 1) ? '' : `
-    <a class="ga-item" href="#p=${p.id}" data-id="${p.id}" data-photo="${n}" data-r="${ratioOf(p, n).toFixed(4)}">
+    <a class="ga-item" href="projects/${p.id}/" data-id="${p.id}" data-photo="${n}" data-r="${ratioOf(p, n).toFixed(4)}">
       <img data-src="${esc(src)}" alt="${esc(p.title)}${n ? ' — photo ' + (n + 1) : ''}" decoding="async">
       <span class="ga-cap">${esc(p.title)}</span>
     </a>`)).join('');
