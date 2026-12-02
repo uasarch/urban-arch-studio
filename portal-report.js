@@ -1,0 +1,232 @@
+/* Downloads for the client portal and the staff page: the complete project details as a PDF report
+   (a print-ready page the browser saves as PDF), as an Excel file, and all drawings as one ZIP.
+   Works on the projects it is given, so a client only ever downloads their own. */
+(() => {
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const day = s => (s ? new Date(s + 'T00:00:00') : null);
+  const now = new Date();
+  const TODAY = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const fmtDate = s => (s ? day(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+  const rupees = n => '₹' + Math.round(n || 0).toLocaleString('en-IN');
+  const daysBetween = (a, b) => Math.round((b - a) / 86400000);
+  const TYPES = { architecture: 'Architecture', interior: 'Interior Design', landscape: 'Landscape Design' };
+  const STUDIO = { name: 'Urban Arch Studio', phone: '+91 98698 25589', email: 'utkarsh@urbanarchstudio.co.in' };
+  const size = n => (!n ? '' : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  const fileSafe = s => String(s || 'project').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80) || 'project';
+
+  // everything the downloads show, worked out from one project's data
+  function summary(pr) {
+    const P = pr.project || {};
+    const groups = (pr.boq || []).map(g => {
+      const items = (g.items || []).map(([name, qty, unit, rate, done]) => ({ name, qty: +qty || 0, unit, rate: +rate || 0, done: +done || 0, amount: (+qty || 0) * (+rate || 0) }));
+      const amount = items.reduce((s, i) => s + i.amount, 0);
+      return { group: g.group, items, amount, done: amount ? items.reduce((s, i) => s + i.amount * i.done / 100, 0) / amount * 100 : 0 };
+    });
+    const contract = groups.reduce((s, g) => s + g.amount, 0);
+    const overall = contract ? groups.reduce((s, g) => s + g.amount * g.done / 100, 0) / contract * 100 : 0;
+    const pays = (pr.payments || []).map(p => {
+      const status = p.paid ? 'Paid' : p.due && day(p.due) < TODAY ? 'Overdue' : p.due && daysBetween(TODAY, day(p.due)) <= 30 ? 'Due soon' : 'Upcoming';
+      return { ...p, amount: contract * (+p.pct || 0) / 100, status };
+    });
+    const paid = pays.filter(p => p.status === 'Paid').reduce((s, p) => s + p.amount, 0);
+    const due = pays.filter(p => p.status === 'Overdue' || p.status === 'Due soon').reduce((s, p) => s + p.amount, 0);
+    const stages = (pr.stages || []).map(s => {
+      const progress = +s.progress || 0, ps = (s.planned || [])[0], as = (s.actual || [])[0];
+      const status = progress >= 100 ? 'Done' : as ? `In progress (${progress}%)` : ps && day(ps) < TODAY ? 'Not started, late' : 'Upcoming';
+      return { name: s.name, ps, pe: (s.planned || [])[1], as, ae: (s.actual || [])[1], progress, status };
+    });
+    const updates = [...(pr.updates || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const drawings = [...(pr.drawings || [])].sort((a, b) => (a.cat || '').localeCompare(b.cat || '') || (b.date || '').localeCompare(a.date || ''));
+    return { P, title: P.title || 'Untitled project', groups, contract, overall, pays, paid, due, stages, updates, drawings };
+  }
+
+  const loaded = {};
+  const loadScript = src => loaded[src] || (loaded[src] = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = resolve;
+    s.onerror = () => { delete loaded[src]; reject(new Error('The download tool didn\'t load. Check your internet connection and try again.')); };
+    document.head.appendChild(s);
+  }));
+  const saveBlob = (blob, name) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  };
+  const stamp = () => {
+    const d = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    return d.toISOString().slice(0, 10);
+  };
+  const baseName = projects => (projects.length === 1 ? fileSafe(summary(projects[0]).title) : 'All projects');
+
+  /* ---------- PDF report ---------- */
+  // Call straight from a click (the report opens in a new tab, which browsers only allow from a click).
+  // opts.photoUrl turns a stored photo into an address; opts.client is the client's name for the cover.
+  function pdf(projects, opts = {}) {
+    const w = window.open('', '_blank');
+    if (!w) return false;
+    const abs = src => { try { return new URL(src, location.href).href; } catch (e) { return ''; } };
+    const photo = src => abs(opts.photoUrl ? opts.photoUrl(src) : src);
+    const logo = abs('assets/uploads/2023/05/Untitled-design-2026-03-09T163347.533.png');
+    const table = (head, rows, numCols = []) => rows.length ? `<table><thead><tr>${head.map((h, i) => `<th${numCols.includes(i) ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${numCols.includes(i) ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="none">Not added yet.</p>';
+    const dates = (a, b) => (a || b ? `${fmtDate(a) || '–'} → ${fmtDate(b) || (a ? 'ongoing' : '–')}` : '–');
+
+    const body = projects.map((pr, k) => {
+      const m = summary(pr), P = m.P;
+      return `
+      <section class="proj"${k ? ' style="break-before:page"' : ''}>
+        <p class="eyebrow">${esc(TYPES[P.type] || 'Project')}</p>
+        <h1>${esc(m.title)}</h1>
+        <p class="meta">${esc([P.location, P.client && `Client: ${P.client}`, P.architect && `Project lead: ${P.architect}`, P.updated && `Last updated ${fmtDate(P.updated)}`].filter(Boolean).join(' · '))}</p>
+        <div class="kpis">
+          <div><span>Progress</span><b>${Math.round(m.overall)}%</b></div>
+          <div><span>Handover</span><b>${P.handover ? fmtDate(P.handover) : 'To be confirmed'}</b></div>
+          <div><span>Contract value</span><b>${rupees(m.contract)}</b></div>
+          <div><span>Paid so far</span><b>${rupees(m.paid)}</b></div>
+          <div><span>Due now</span><b>${rupees(m.due)}</b></div>
+        </div>
+
+        <h2>Timeline</h2>
+        ${table(['Stage', 'Planned', 'Actual', '% done', 'Status'], m.stages.map(s => [`<b>${esc(s.name)}</b>`, dates(s.ps, s.pe), dates(s.as, s.ae), `${s.progress}%`, esc(s.status)]), [3])}
+
+        <h2>Bill of quantities</h2>
+        ${m.groups.length ? m.groups.map(g => `
+          <h3>${esc(g.group || 'Items')} <span>${rupees(g.amount)} · ${Math.round(g.done)}% done</span></h3>
+          ${table(['Item', 'Qty', 'Unit', 'Rate', 'Amount', 'Done'], g.items.map(i => [esc(i.name), i.qty.toLocaleString('en-IN'), esc(i.unit), rupees(i.rate), `<b>${rupees(i.amount)}</b>`, `${i.done}%`]), [1, 3, 4, 5])}`).join('') +
+          `<p class="total"><span>Total contract value</span><b>${rupees(m.contract)}</b></p>` : '<p class="none">Not added yet.</p>'}
+
+        <h2>Payments</h2>
+        ${table(['Milestone', 'Share', 'Amount', 'Due date', 'Status'], m.pays.map(p => [`<b>${esc(p.milestone)}</b>`, `${+p.pct || 0}%`, rupees(p.amount), fmtDate(p.due) || '–', p.paid ? `Paid ${fmtDate(p.paid)}` : esc(p.status)]), [1, 2])}
+        ${m.pays.length ? `<p class="total"><span>Paid ${rupees(m.paid)} · Balance</span><b>${rupees(m.contract - m.paid)}</b></p>` : ''}
+
+        <h2>Drawings</h2>
+        ${table(['Drawing', 'Category', 'Revision', 'Date', 'File'], m.drawings.map(d => [`<b>${esc(d.name)}</b>`, esc(d.cat), esc(d.rev), fmtDate(d.date), esc([d.fname, size(d.size)].filter(Boolean).join(' · '))]))}
+
+        <h2>Site updates</h2>
+        ${m.updates.length ? m.updates.map(u => `
+          <div class="up">
+            <p class="up-head"><b>${fmtDate(u.date)}</b>${u.stage ? ` · ${esc(u.stage)}` : ''}</p>
+            <p>${esc(u.note)}</p>
+            ${(u.photos || []).length ? `<div class="photos">${u.photos.map(src => `<img src="${esc(photo(src))}" alt="">`).join('')}</div>` : ''}
+          </div>`).join('') : '<p class="none">No site updates yet.</p>'}
+      </section>`;
+    }).join('');
+
+    const docTitle = `${baseName(projects)} - project report - ${stamp()}`;
+    w.document.open();
+    w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(docTitle)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;500;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 14mm 13mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #3a3a3a; font: 10.5pt/1.5 Roboto, system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1, h2, h3, .eyebrow, .kpis b, .cover b { font-family: Epilogue, system-ui, sans-serif; color: #111; }
+  .bar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; background: #111; color: #fff; padding: 12px 16px; font-size: 14px; }
+  .bar button { font: 500 14px Epilogue, sans-serif; background: #fff; color: #111; border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; }
+  .cover { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 2px solid #111; margin-bottom: 22px; }
+  .cover img { height: 42px; }
+  .cover p { margin: 0; text-align: right; font-size: 9.5pt; color: #666; }
+  .cover b { font-size: 12pt; display: block; }
+  .eyebrow { margin: 0; font-size: 8.5pt; letter-spacing: .14em; text-transform: uppercase; color: #777; }
+  h1 { font-size: 20pt; font-weight: 600; margin: 2px 0 4px; line-height: 1.2; }
+  .meta { margin: 0 0 14px; color: #666; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 8px; }
+  .kpis div { border: 1px solid #ddd; border-radius: 6px; padding: 8px 10px; }
+  .kpis span { display: block; font-size: 8.5pt; color: #777; }
+  .kpis b { font-size: 11.5pt; font-weight: 600; }
+  h2 { font-size: 13pt; font-weight: 600; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #ccc; break-after: avoid; }
+  h3 { font-size: 10.5pt; font-weight: 600; margin: 12px 0 4px; break-after: avoid; }
+  h3 span { font-weight: 400; color: #777; font-family: Roboto, sans-serif; font-size: 9.5pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  th { text-align: left; font-weight: 500; color: #777; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid #bbb; padding: 4px 6px; }
+  td { border-bottom: 1px solid #e6e6e6; padding: 5px 6px; vertical-align: top; }
+  tr { break-inside: avoid; }
+  .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td b { color: #111; font-weight: 500; }
+  .total { display: flex; justify-content: flex-end; gap: 16px; margin: 6px 0 0; padding: 6px; border-top: 2px solid #111; }
+  .total b { color: #111; }
+  .none { color: #888; font-style: italic; margin: 4px 0; }
+  .up { break-inside: avoid; padding: 8px 0; border-bottom: 1px solid #e6e6e6; }
+  .up p { margin: 0 0 4px; }
+  .up-head { color: #555; }
+  .photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+  .photos img { width: 100%; height: 110px; object-fit: cover; border-radius: 4px; background: #eee; }
+  .foot { margin-top: 28px; padding-top: 10px; border-top: 1px solid #ccc; font-size: 9pt; color: #777; }
+  @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } .photos { grid-template-columns: repeat(2, 1fr); } table { font-size: 8.5pt; } }
+  @media print { .bar { display: none; } .page { padding: 0; max-width: none; } }
+</style></head><body>
+<div class="bar"><span>To keep a copy, choose <b>Save as PDF</b> as the printer.</span><button type="button" onclick="window.print()">Save as PDF / Print</button></div>
+<div class="page">
+  <div class="cover">
+    <img src="${esc(logo)}" alt="${STUDIO.name}">
+    <p><b>Project report</b>${esc([opts.client, `${projects.length} project${projects.length === 1 ? '' : 's'}`].filter(Boolean).join(' · '))}<br>Prepared ${fmtDate(stamp())}</p>
+  </div>
+  ${body}
+  <p class="foot">${STUDIO.name} · ${STUDIO.phone} · ${STUDIO.email}. Figures are as recorded in the client portal on ${fmtDate(stamp())}.</p>
+</div></body></html>`);
+    w.document.close();
+    // open the print window once the photos and fonts are in (or after 8 seconds at most)
+    const imgs = [...w.document.images];
+    const ready = Promise.all(imgs.map(i => (i.complete ? null : new Promise(r => { i.onload = i.onerror = r; }))));
+    const fonts = w.document.fonts ? w.document.fonts.ready : null;
+    Promise.race([Promise.all([ready, fonts]), new Promise(r => setTimeout(r, 8000))]).then(() => { try { w.focus(); w.print(); } catch (e) { /* the button in the page still works */ } });
+    return true;
+  }
+
+  /* ---------- Excel ---------- */
+  async function excel(projects) {
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+    const X = window.XLSX;
+    const D = s => (s ? day(s) : null);
+    const ms = projects.map(summary);
+    const sheets = {
+      Summary: [['Project', 'Type', 'Location', 'Client', 'Project lead', 'Handover', 'Last updated', 'Progress %', 'Contract value (₹)', 'Paid (₹)', 'Balance (₹)', 'Due now (₹)'],
+        ...ms.map(m => [m.title, TYPES[m.P.type] || '', m.P.location || '', m.P.client || '', m.P.architect || '', D(m.P.handover), D(m.P.updated), Math.round(m.overall), Math.round(m.contract), Math.round(m.paid), Math.round(m.contract - m.paid), Math.round(m.due)])],
+      Timeline: [['Project', 'Stage', 'Planned start', 'Planned finish', 'Actual start', 'Actual finish', '% done', 'Status'],
+        ...ms.flatMap(m => m.stages.map(s => [m.title, s.name, D(s.ps), D(s.pe), D(s.as), D(s.ae), s.progress, s.status]))],
+      BOQ: [['Project', 'Group', 'Item', 'Qty', 'Unit', 'Rate (₹)', 'Amount (₹)', '% done'],
+        ...ms.flatMap(m => m.groups.flatMap(g => g.items.map(i => [m.title, g.group, i.name, i.qty, i.unit, i.rate, i.amount, i.done])))],
+      Payments: [['Project', 'Milestone', 'Share %', 'Amount (₹)', 'Due date', 'Received on', 'Status'],
+        ...ms.flatMap(m => m.pays.map(p => [m.title, p.milestone, +p.pct || 0, Math.round(p.amount), D(p.due), D(p.paid), p.status]))],
+      'Site updates': [['Project', 'Date', 'Stage', 'What happened', 'Photos'],
+        ...ms.flatMap(m => m.updates.map(u => [m.title, D(u.date), u.stage || 'General', u.note, (u.photos || []).length]))],
+      Drawings: [['Project', 'Drawing', 'Category', 'Revision', 'Date', 'File name', 'Size'],
+        ...ms.flatMap(m => m.drawings.map(d => [m.title, d.name, d.cat || '', d.rev || '', D(d.date), d.fname || '', size(d.size)]))]
+    };
+    const money = { Summary: [8, 9, 10, 11], BOQ: [5, 6], Payments: [3] };
+    const wb = X.utils.book_new();
+    Object.entries(sheets).forEach(([name, rows]) => {
+      const ws = X.utils.aoa_to_sheet(rows, { cellDates: true, dateNF: 'dd-mmm-yyyy' });
+      ws['!cols'] = rows[0].map((h, c) => ({ wch: Math.min(60, Math.max(10, ...rows.map(r => String(r[c] instanceof Date ? '00-Mmm-0000' : r[c] ?? '').length + 2))) }));
+      (money[name] || []).forEach(c => { for (let r = 1; r < rows.length; r++) { const cell = ws[X.utils.encode_cell({ r, c })]; if (cell) cell.z = '#,##0'; } });
+      X.utils.book_append_sheet(wb, ws, name);
+    });
+    X.writeFile(wb, `${baseName(projects)} - project details - ${stamp()}.xlsx`);
+  }
+
+  /* ---------- All drawings as one ZIP ---------- */
+  // getBlob(drawing) downloads one file; onProgress(done, total) for a progress message
+  async function drawingsZip(projects, getBlob, onProgress) {
+    const list = projects.flatMap(pr => (pr.drawings || []).filter(d => d.file).map(d => ({ pr, d })));
+    if (!list.length) return 0;
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+    const zip = new window.JSZip(), used = new Set();
+    let n = 0;
+    for (const { pr, d } of list) {
+      const folder = projects.length > 1 ? `${fileSafe(summary(pr).title)}/` : '';
+      const sub = d.cat ? `${fileSafe(d.cat)}/` : '';
+      let name = `${folder}${sub}${fileSafe(d.fname || d.name)}`;
+      for (let k = 2; used.has(name.toLowerCase()); k++) name = name.replace(/( \(\d+\))?(\.[^./]*)?$/, ` (${k})$2`);
+      used.add(name.toLowerCase());
+      zip.file(name, await getBlob(d));
+      if (onProgress) onProgress(++n, list.length);
+    }
+    saveBlob(await zip.generateAsync({ type: 'blob' }), `${baseName(projects)} - drawings - ${stamp()}.zip`);
+    return list.length;
+  }
+
+  window.UASReport = { pdf, excel, drawingsZip, size };
+})();

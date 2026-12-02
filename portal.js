@@ -67,7 +67,8 @@
     const lastDone = stages.filter(s => s.status === 'done').pop();
     const behind = lastDone ? Math.max(0, lastDone.late) : 0;
     const updates = [...(pr.updates || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    return { pr, P: pr.project || {}, groups, contract, overall, pays, paid, dueNow, dueAmt, stages, active, behind, updates };
+    const drawings = (pr.drawings || []).map((d, k) => ({ ...d, k })).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    return { pr, P: pr.project || {}, groups, contract, overall, pays, paid, dueNow, dueAmt, stages, active, behind, updates, drawings };
   }
 
   const chip = (kind, icon, text) => `<span class="chip ${kind}"><i class="fa-solid ${icon}"></i>${esc(text)}</span>`;
@@ -119,6 +120,7 @@
       </div>`;
 
     renderGantt();
+    renderDrawings();
 
     $('feed').innerHTML = updates.length ? updates.map(u => `
       <article class="up">
@@ -180,6 +182,111 @@
         <td>${fmtDate(p.due)}</td><td>${payChip(p)}</td></tr>`).join('')}
       </tbody>`;
   }
+
+  /* ---------- Drawings ---------- */
+  const extOf = d => ((String(d.fname || '').match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();
+  const viewable = d => /^(pdf|jpe?g|png|webp|gif|svg)$/.test(extOf(d));
+  const dwIcon = d => ({ pdf: 'fa-file-pdf', dwg: 'fa-compass-drafting', dxf: 'fa-compass-drafting', jpg: 'fa-file-image', jpeg: 'fa-file-image', png: 'fa-file-image', webp: 'fa-file-image', zip: 'fa-file-zipper', xlsx: 'fa-file-excel', xls: 'fa-file-excel', doc: 'fa-file-word', docx: 'fa-file-word' }[extOf(d)] || 'fa-file');
+  const dbKind = () => (MODE === 'staff' ? 'staff' : 'client');
+  function renderDrawings() {
+    const list = M.drawings, withFile = list.filter(d => d.file).length;
+    $('dwNote').textContent = list.length ? `${list.length} drawing${list.length === 1 ? '' : 's'}` : '';
+    $('dwZip').hidden = withFile < 2;
+    if (!list.length) { $('dwList').innerHTML = empty('Drawings will appear here once the studio shares them.'); return; }
+    const cats = [...new Set(list.map(d => d.cat || 'Other'))];
+    $('dwList').innerHTML = cats.map(c => `
+      <div class="dw-group">
+        <h3>${esc(c)}</h3>
+        ${list.filter(d => (d.cat || 'Other') === c).map(d => `
+        <div class="dw" id="dw-${d.k}">
+          <i class="fa-solid ${dwIcon(d)} dw-ic" aria-hidden="true"></i>
+          <div class="dw-name">
+            <b>${esc(d.name || d.fname || 'Drawing')}</b>
+            <small>${esc([d.rev && `Rev ${d.rev}`, d.date && fmtDate(d.date), extOf(d).toUpperCase(), window.UASReport ? window.UASReport.size(d.size) : ''].filter(Boolean).join(' · '))}</small>
+          </div>
+          <div class="dw-btns">${d.file ? `
+            ${viewable(d) ? `<button class="pt-logout small" type="button" data-dw="${d.k}" data-act="view"><i class="fa-regular fa-eye"></i> View</button>` : ''}
+            <button class="pt-logout small" type="button" data-dw="${d.k}" data-act="get"><i class="fa-solid fa-download"></i> Download</button>`
+            : '<span class="chip idle"><i class="fa-solid fa-flask"></i>Sample, no file</span>'}
+          </div>
+        </div>`).join('')}
+      </div>`).join('');
+  }
+  $('dwList').addEventListener('click', async e => {
+    const b = e.target.closest('[data-dw]');
+    if (!b || !window.UASDB) return;
+    const d = (M.pr.drawings || [])[+b.dataset.dw];
+    if (!d || !d.file) return;
+    const view = b.dataset.act === 'view';
+    const w = view ? window.open('', '_blank') : null; // opened straight from the click so it isn't blocked
+    b.disabled = true;
+    try {
+      const url = await window.UASDB.drawingUrl(dbKind(), d, !view);
+      if (w) w.location.href = url;
+      else { const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+    } catch (x) {
+      if (w) w.close();
+      alert(`${x.message}. Please try again, or call the studio.`);
+    } finally { b.disabled = false; }
+  });
+  $('dwZip').addEventListener('click', () => openDownloads('one', 'zip'));
+
+  /* ---------- Download project details (PDF / Excel / drawings ZIP) ---------- */
+  const dl = $('dlDialog');
+  let dlFixed = null; // 'all' from the project list, 'one' for a client with a single project
+  const dlProjects = () => {
+    const scope = dlFixed || (dl.querySelector('input[name="dlscope"]:checked') || {}).value;
+    return scope === 'one' && M ? [M.pr] : projectsOf(USER);
+  };
+  const dlStatus = t => { $('dlStatus').textContent = t; };
+  const dlRefresh = () => {
+    const n = dlProjects().reduce((s, p) => s + (p.drawings || []).filter(d => d.file).length, 0);
+    $('dlZipNote').textContent = n ? `${n} file${n === 1 ? '' : 's'}, in folders by type of drawing.` : 'No drawing files to download yet.';
+    dl.querySelector('[data-dl="zip"]').disabled = !n;
+  };
+  function openDownloads(scope, run) {
+    const many = projectsOf(USER).length > 1;
+    dlFixed = !M ? 'all' : !many ? 'one' : null;
+    $('dlScope').hidden = !!dlFixed;
+    if (!dlFixed) dl.querySelector(`input[name="dlscope"][value="${scope || 'one'}"]`).checked = true;
+    $('dlOneName').textContent = M ? M.P.title || '' : '';
+    $('dlAllCount').textContent = `${projectsOf(USER).length} projects`;
+    dlStatus('');
+    dlRefresh();
+    if (typeof dl.showModal === 'function') dl.showModal(); else dl.setAttribute('open', '');
+    if (run) dl.querySelector(`[data-dl="${run}"]`).focus();
+  }
+  const closeDownloads = () => { if (!dl.open) return; if (typeof dl.close === 'function') dl.close(); else dl.removeAttribute('open'); };
+  $('dlOpen').addEventListener('click', () => openDownloads('one'));
+  $('dlOpenAll').addEventListener('click', () => openDownloads('all'));
+  $('dlClose').addEventListener('click', closeDownloads);
+  dl.addEventListener('click', e => { if (e.target === dl) closeDownloads(); }); // a click outside the box
+  dl.addEventListener('change', dlRefresh);
+  let dlBusy = false;
+  dl.querySelector('.pt-dl-opts').addEventListener('click', async e => {
+    const b = e.target.closest('[data-dl]');
+    if (!b || dlBusy) return;
+    const R = window.UASReport;
+    if (!R) { dlStatus('The download tool didn\'t load. Refresh the page and try again.'); return; }
+    const list = dlProjects();
+    const c = (DATA.clients || []).find(x => String(x.username).toLowerCase() === String(USER).toLowerCase());
+    if (b.dataset.dl === 'pdf') {
+      dlStatus(R.pdf(list, { photoUrl: PH, client: (c && c.name) || (M && M.P.client) || '' })
+        ? 'The report opened in a new tab. In the print window, choose “Save as PDF”.'
+        : 'Your browser blocked the report tab. Allow pop-ups for this site and try again.');
+      return;
+    }
+    dlBusy = true; b.disabled = true;
+    try {
+      if (b.dataset.dl === 'excel') { dlStatus('Preparing the spreadsheet…'); await R.excel(list); dlStatus('Excel file downloaded.'); }
+      else {
+        dlStatus('Preparing the drawings…');
+        const n = await R.drawingsZip(list, d => window.UASDB.drawingBlob(dbKind(), d), (k, t) => dlStatus(`Downloading drawings: ${k} of ${t}…`));
+        dlStatus(n ? `ZIP with ${n} drawing${n === 1 ? '' : 's'} downloaded.` : 'No drawing files to download yet.');
+      }
+    } catch (x) { dlStatus(x.message || 'Something went wrong. Please try again.'); }
+    finally { dlBusy = false; b.disabled = false; dlRefresh(); }
+  });
 
   function renderGantt() {
     const { stages } = M;
@@ -249,7 +356,7 @@
     $('dashView').hidden = !pr;
     if (pick) renderPick();
     $('askOpen').hidden = !pr;
-    closeAsk();
+    closeAsk(); closeDownloads();
     log.innerHTML = ''; greeted = false; setChips(START);
     if (pr) render();
     window.scrollTo(0, 0);
@@ -353,7 +460,7 @@
     log.scrollTop = log.scrollHeight;
     return m;
   };
-  const START = ['How much do I owe?', 'What is happening on site?', 'What is next?', 'When is handover?', 'Is anything delayed?', 'Show me site photos', 'Talk to the studio'];
+  const START = ['How much do I owe?', 'What is happening on site?', 'What is next?', 'When is handover?', 'Is anything delayed?', 'Show me site photos', 'Show me the drawings', 'Talk to the studio'];
   const setChips = list => { $('askChips').innerHTML = list.map(q => `<button type="button">${esc(q)}</button>`).join(''); };
 
   function openAsk() {
@@ -413,6 +520,7 @@
     delay: ['delay', 'late', 'behind', 'on track', 'on time', 'slow', 'der', 'deri', 'atka', 'ruka', 'देर'],
     handover: ['handover', 'hand over', 'finish', 'completion', 'move in', 'shift', 'ready', 'deadline', 'end date', 'possession', 'khatam', 'kab tak', 'poora', 'pura', 'din', 'lagenge', 'chabi', 'keys'],
     next: ['next', 'this week', 'upcoming', 'coming', 'aage', 'agla', 'agle', 'after this', 'future', 'आगे'],
+    drawings: ['drawing', 'drawings', 'naksha', 'nakshe', 'naksa', 'layout', 'layouts', 'dwg', 'pdf', 'blueprint', 'elevation', 'elevations', 'floor plan', 'नक्शा', 'ड्राइंग'],
     photos: ['photo', 'photos', 'picture', 'pictures', 'pics', 'pic', 'image', 'images', 'tasveer', 'dikhao', 'look like', 'फोटो'],
     site: ['site', 'progress', 'happening', 'status', 'update', 'updates', 'kaam', 'chal', 'going on', 'currently', 'right now', 'काम'],
     cost: ['boq', 'cost', 'costs', 'budget', 'total', 'price', 'quotation', 'quote', 'estimate', 'value', 'kharcha', 'kharch', 'lagat', 'rate', 'kitne', 'खर्चा'],
@@ -497,6 +605,20 @@
           ${th ? `<p class="ask-sub">${esc(th.name)} is ${Math.round(th.done)}% done${th.done >= 100 ? ', so it is already finished.' : th.done > 0 ? ', so part of it is already in place.' : ', so there is still time.'}</p>` : ''}
           ${waBtn(q, 'Send this request to the studio')}`,
         chips: ['What is next?', 'Talk to the studio', 'How much do I owe?']
+      };
+    }
+
+    // Drawings: answered before stage or BOQ names, so "electrical drawing" finds the drawing
+    if (t === 'drawings') {
+      const list = M.drawings;
+      if (!list.length) return notYet('drawings');
+      const d = Q.best(list, x => `${x.name} ${x.cat || ''}`);
+      const pick = d ? [d.x] : list.slice(0, 4);
+      return {
+        html: `<p>${d ? 'Here it is:' : `There ${list.length === 1 ? 'is 1 drawing' : `are ${list.length} drawings`} for your project${list.length > 4 ? '. The latest:' : ':'}`}</p>
+          <ul class="ask-list">${pick.map(x => `<li><span>${esc(x.name)}<small>${esc([x.cat, x.rev && `Rev ${x.rev}`, x.date && fmtDate(x.date)].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
+          ${jumpBtn(d ? `#dw-${d.x.k}` : '#drawings', d ? 'Show it' : 'Show all drawings')}`,
+        chips: ['Show me site photos', 'What is next?', 'Talk to the studio']
       };
     }
 
@@ -633,7 +755,7 @@
     if (t === 'help') {
       return {
         html: `<p>You can ask me things like:</p>
-          <ul class="ask-list plain"><li>How much is due, and what have I paid?</li><li>When does painting start?</li><li>What does the wardrobe cost?</li><li>Is anything delayed? When is handover?</li><li>Show me the latest site photos</li></ul>
+          <ul class="ask-list plain"><li>How much is due, and what have I paid?</li><li>When does painting start?</li><li>What does the wardrobe cost?</li><li>Is anything delayed? When is handover?</li><li>Show me the latest site photos</li><li>Show me the electrical drawing</li></ul>
           <p class="ask-sub">Hinglish works too: “kitna baaki hai?”, “painting kab shuru hogi?”</p>`,
         chips: START
       };

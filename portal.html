@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=35">
-  <link rel="stylesheet" href="portal.css?v=4">
+  <link rel="stylesheet" href="portal.css?v=5">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body class="portal-page">
@@ -38,7 +38,7 @@
       <div class="pt-login-box">
         <p class="eyebrow">Client portal</p>
         <h1>Your project, in one place.</h1>
-        <p class="pt-login-lead">Timeline, bill of quantities, site progress and payments, with an assistant that answers questions about your project.</p>
+        <p class="pt-login-lead">Timeline, bill of quantities, site progress, drawings and payments, with an assistant that answers questions about your project.</p>
         <form id="loginForm" novalidate>
           <label class="pt-field">
             <span>Username</span>
@@ -73,7 +73,10 @@
             <h1>Your projects</h1>
             <p class="pt-meta" id="pickMeta"></p>
           </div>
-          <button class="pt-logout" id="logoutPick" type="button"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log out</button>
+          <div class="pt-head-btns">
+            <button class="pt-logout" id="dlOpenAll" type="button"><i class="fa-solid fa-download"></i> Download</button>
+            <button class="pt-logout" id="logoutPick" type="button"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log out</button>
+          </div>
         </div>
         <div class="pick-grid" id="pickList"></div>
       </div>
@@ -90,6 +93,7 @@
               <p class="pt-meta" id="ptMeta"></p>
             </div>
             <div class="pt-head-btns">
+              <button class="pt-logout" id="dlOpen" type="button"><i class="fa-solid fa-download"></i> Download</button>
               <button class="pt-logout" id="allProjects" type="button" hidden><i class="fa-solid fa-table-cells-large"></i> All my projects</button>
               <button class="pt-logout" id="logout" type="button"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log out</button>
             </div>
@@ -102,6 +106,7 @@
         <div class="container">
           <a href="#timeline">Timeline</a>
           <a href="#progress">Site progress</a>
+          <a href="#drawings">Drawings</a>
           <a href="#boq">BOQ</a>
           <a href="#payments">Payments</a>
         </div>
@@ -125,6 +130,16 @@
         <div class="container">
           <div class="pt-sec-head"><h2>Site progress</h2><p class="pt-sec-note">Updates from the site team, newest first.</p></div>
           <div class="pt-feed" id="feed"></div>
+        </div>
+      </section>
+
+      <section class="pt-sec" id="drawings">
+        <div class="container">
+          <div class="pt-sec-head">
+            <h2>Drawings</h2>
+            <div class="dw-head-right"><p class="pt-sec-note" id="dwNote"></p><button class="pt-logout small" id="dwZip" type="button" hidden><i class="fa-solid fa-file-zipper"></i> Download all</button></div>
+          </div>
+          <div id="dwList"></div>
         </div>
       </section>
 
@@ -166,14 +181,34 @@
 
   <div class="pt-tip" id="ptTip" role="tooltip" hidden></div>
 
+  <!-- Download project details -->
+  <dialog class="pt-dl" id="dlDialog" aria-labelledby="dlTitle">
+    <div class="pt-dl-head">
+      <h3 id="dlTitle">Download project details</h3>
+      <button class="ask-close" id="dlClose" type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <fieldset class="pt-dl-scope" id="dlScope">
+      <legend>Which projects</legend>
+      <label><input type="radio" name="dlscope" value="one" checked><span>This project<small id="dlOneName"></small></span></label>
+      <label><input type="radio" name="dlscope" value="all"><span>All my projects<small id="dlAllCount"></small></span></label>
+    </fieldset>
+    <div class="pt-dl-opts">
+      <button type="button" data-dl="pdf"><i class="fa-regular fa-file-pdf"></i><span><b>PDF report</b><small>Details, timeline, BOQ, payments, drawing list and site updates with photos. A print window opens: choose “Save as PDF”.</small></span></button>
+      <button type="button" data-dl="excel"><i class="fa-regular fa-file-excel"></i><span><b>Excel spreadsheet</b><small>The same details, one sheet each for the summary, timeline, BOQ, payments, site updates and drawings.</small></span></button>
+      <button type="button" data-dl="zip"><i class="fa-regular fa-file-zipper"></i><span><b>All drawings (ZIP)</b><small id="dlZipNote"></small></span></button>
+    </div>
+    <p class="pt-dl-status" id="dlStatus" role="status"></p>
+  </dialog>
+
   <footer class="footer">
     <div class="container footer-bottom">Copyright © <span class="year"></span> URBAN ARCH STUDIO</div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=2"></script>
+  <script src="portal-db.js?v=3"></script>
+  <script src="portal-report.js?v=1"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="script.js?v=30"></script>
-  <script src="portal.js?v=7"></script>
+  <script src="portal.js?v=8"></script>
 </body>
 </html>

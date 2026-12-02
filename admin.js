@@ -88,7 +88,8 @@
     // a login shared with other projects opens as "existing client"; a login of its own as "new login"
     cur.loginMode = projectsOn(pr.login.username, pr.id).length ? 'existing' : 'new';
     cur.loginOwn = cur.loginMode === 'new' ? pr.login.username : null; // its own login, which it may rename
-    ['stages', 'boq', 'payments', 'updates'].forEach(k => { cur[k] = cur[k] || []; });
+    ['stages', 'boq', 'payments', 'updates', 'drawings'].forEach(k => { cur[k] = cur[k] || []; });
+    cur.removed = { drawings: [], photos: [] }; // stored files to delete once the project is saved without them
     tab = 'details';
     setDirty(false);
     showView('editView');
@@ -99,7 +100,7 @@
     $('edTitle').textContent = cur.project.title || 'Untitled project';
     $('edEyebrow').textContent = cur.sample ? 'Project · sample data' : 'Project';
     document.querySelectorAll('#edTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
-    ({ details: tabDetails, timeline: tabTimeline, boq: tabBoq, payments: tabPayments, updates: tabUpdates })[tab]();
+    ({ details: tabDetails, timeline: tabTimeline, boq: tabBoq, payments: tabPayments, updates: tabUpdates, drawings: tabDrawings })[tab]();
   }
 
   /* ---------- Details ---------- */
@@ -330,6 +331,42 @@
     img.src = url;
   });
 
+  /* ---------- Drawings ---------- */
+  const DW_CATS = ['Architectural', 'Structural', 'Electrical', 'Plumbing & drainage', 'Interior', 'Landscape', 'Approvals', 'Other'];
+  const DW_MAX = 50 * 1024 * 1024; // the free plan's limit per file
+  const dwDraft = { cat: 'Architectural', rev: 'R0', date: todayISO }; // the upload settings, kept between uploads
+  const fileSize = n => (window.UASReport ? window.UASReport.size(n) : '');
+  const catOptions = sel => [...DW_CATS, ...(sel && !DW_CATS.includes(sel) ? [sel] : [])].map(c => `<option${c === sel ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  function tabDrawings() {
+    const list = cur.drawings.map((d, i) => ({ d, i })).sort((a, b) => (a.d.cat || '').localeCompare(b.d.cat || '') || (b.d.date || '').localeCompare(a.d.date || ''));
+    $('edPanel').innerHTML = `
+      <h2>Drawings</h2>
+      <p class="ad-hint">Upload the drawings the client should have: PDFs, CAD files (DWG, DXF) or images, up to 50 MB each. The client can view and download them, one by one or all together. New drawings reach the client when you click Save. The free storage holds about 1 GB in all, so PDFs are best for large sets.</p>
+      <div class="ad-form ad-dw-up">
+        <label class="pt-field"><span>Type of drawing</span><select data-dwd="cat">${catOptions(dwDraft.cat)}</select></label>
+        <label class="pt-field"><span>Revision</span><input data-dwd="rev" value="${esc(dwDraft.rev)}" placeholder="e.g. R1"></label>
+        <label class="pt-field"><span>Date</span><input type="date" data-dwd="date" value="${esc(dwDraft.date)}"></label>
+        <div class="pt-field"><span>Files</span>
+          <label class="ad-btn small ad-file"><i class="fa-solid fa-upload"></i> Choose files to upload<input type="file" id="dwFiles" multiple></label>
+        </div>
+      </div>
+      ${list.length ? `<div class="ad-table-wrap"><table class="ad-table">
+        <thead><tr><th>Drawing name</th><th>Type</th><th>Rev</th><th>Date</th><th>File</th><th></th></tr></thead>
+        <tbody>${list.map(({ d, i }) => `
+          <tr>
+            <td><input class="w-name" data-dw="${i}:name" value="${esc(d.name)}" aria-label="Drawing name"></td>
+            <td><select data-dw="${i}:cat" aria-label="Type of drawing">${catOptions(d.cat)}</select></td>
+            <td><input class="w-unit" data-dw="${i}:rev" value="${esc(d.rev)}" aria-label="Revision"></td>
+            <td><input type="date" data-dw="${i}:date" value="${esc(d.date || '')}" aria-label="Date"></td>
+            <td class="ad-dw-file">${esc(d.fname || '')}<small>${esc(fileSize(d.size))}${d.file ? '' : ' · sample, no file'}</small></td>
+            <td><div class="ad-row-btns">
+              ${d.file ? `<button class="ad-icon" data-dwopen="${i}" type="button" aria-label="Download ${esc(d.name)}" title="Download"><i class="fa-solid fa-download"></i></button>` : ''}
+              <button class="ad-icon del" data-deldw="${i}" type="button" aria-label="Delete drawing"><i class="fa-solid fa-trash"></i></button>
+            </div></td>
+          </tr>`).join('')}
+        </tbody></table></div>` : '<p class="pt-empty">No drawings yet.</p>'}`;
+  }
+
   /* ---------- Editing: typed changes update the working copy ---------- */
   $('edPanel').addEventListener('input', e => {
     const el = e.target, v = el.value;
@@ -369,6 +406,8 @@
       else if (f === 'ps') s.planned[0] = v || null; else if (f === 'pe') s.planned[1] = v || null;
       else if (f === 'as') s.actual[0] = v || null; else if (f === 'ae') s.actual[1] = v || null;
     }
+    else if (el.dataset.dwd) { dwDraft[el.dataset.dwd] = v; return; } // upload settings, not the project
+    else if (el.dataset.dw) { const [i, f] = el.dataset.dw.split(':'); cur.drawings[+i][f] = f === 'date' ? v || null : v; }
     else if (el.dataset.bg !== undefined) cur.boq[+el.dataset.bg].group = v;
     else if (el.dataset.bi) {
       const [g, i, c] = el.dataset.bi.split(':').map(Number);
@@ -409,6 +448,10 @@
       busy(async () => {
         if (login) {
           await DB.deleteProject(cur.id);
+          await DB.removeFiles({
+            drawings: [...cur.drawings.map(x => x.file).filter(Boolean), ...cur.removed.drawings],
+            photos: [...cur.updates.flatMap(u => u.photos || []), ...cur.removed.photos]
+          });
           if (!left) await DB.manage('delete', { username: login });
           await reload();
         }
@@ -430,8 +473,36 @@
     else if (b.id === 'addPay') restructure(() => cur.payments.push({ milestone: '', pct: 0, due: null, paid: null }));
     else if (d.paidtoday) restructure(() => { cur.payments[+d.paidtoday].paid = todayISO; });
     else if (d.delpay) { if (confirm('Delete this instalment?')) restructure(() => cur.payments.splice(+d.delpay, 1)); }
-    else if (d.delupd) { if (confirm('Delete this site update?')) restructure(() => cur.updates.splice(+d.delupd, 1)); }
+    else if (d.delupd) { if (confirm('Delete this site update?')) restructure(() => cur.removed.photos.push(...(cur.updates.splice(+d.delupd, 1)[0].photos || []))); }
+    else if (d.deldw) {
+      const dw = cur.drawings[+d.deldw];
+      if (confirm(`Delete the drawing “${dw.name || dw.fname}”? The client won't see it any more once you Save.`)) restructure(() => { if (dw.file) cur.removed.drawings.push(dw.file); cur.drawings.splice(+d.deldw, 1); });
+    }
+    else if (d.dwopen) {
+      const dw = cur.drawings[+d.dwopen];
+      busy(async () => { const a = document.createElement('a'); a.href = await DB.drawingUrl('staff', dw, true); document.body.appendChild(a); a.click(); a.remove(); });
+    }
     else if (d.undraft) { draftPhotos.splice(+d.undraft, 1); drawDraft(); }
+  });
+  // drawings upload straight away (they can be large); the list reaches the client on Save
+  $('edPanel').addEventListener('change', async e => {
+    if (e.target.id !== 'dwFiles') return;
+    const files = [...e.target.files];
+    e.target.value = '';
+    const big = files.filter(f => f.size > DW_MAX);
+    if (big.length) toast(`Too big to upload (over 50 MB): ${big.map(f => f.name).join(', ')}. Save it as a smaller PDF or split it.`);
+    const ok = files.filter(f => f.size <= DW_MAX && f.size > 0);
+    if (!ok.length) return;
+    let n = 0;
+    await busy(async () => {
+      for (const f of ok) {
+        toast(`Uploading ${f.name} (${n + 1} of ${ok.length})…`);
+        const meta = await DB.uploadDrawing(cur.id, f);
+        cur.drawings.push({ name: f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim() || f.name, cat: dwDraft.cat, rev: dwDraft.rev, date: dwDraft.date || todayISO, ...meta });
+        n++;
+      }
+    });
+    if (n) { setDirty(true); renderEditor(); toast(`${n} drawing${n === 1 ? '' : 's'} uploaded. Check the names, then click Save to share ${n === 1 ? 'it' : 'them'} with the client.`); }
   });
   $('edPanel').addEventListener('change', async e => {
     if (e.target.id !== 'updPhotos') return;
@@ -489,6 +560,10 @@
       cur.login.username = u;
       cur.project.updated = todayISO;
       await DB.saveProject(cur);
+      if (cur.removed && (cur.removed.drawings.length || cur.removed.photos.length)) {
+        await DB.removeFiles(cur.removed);
+        cur.removed = { drawings: [], photos: [] };
+      }
       // moved off a login of its own: remove that login once nothing else uses it
       const prev = cur.savedLogin;
       cur.savedLogin = u;
@@ -526,12 +601,21 @@
     if (b.dataset.edit) openProject(b.dataset.edit);
     if (b.dataset.view) viewAsClient(b.dataset.view);
   });
+  $('dlPdf').addEventListener('click', () => {
+    if (!data.projects.length) return toast('No projects to download yet.');
+    if (!window.UASReport || !window.UASReport.pdf(data.projects, { photoUrl: PH, client: 'All client projects' })) toast('The report tab was blocked. Allow pop-ups for this site and try again.');
+  });
+  $('dlExcel').addEventListener('click', () => {
+    if (!data.projects.length) return toast('No projects to download yet.');
+    busy(async () => { await window.UASReport.excel(data.projects); toast('Excel file downloaded.'); });
+  });
   $('newProject').addEventListener('click', () => {
     const id = `p-${Date.now().toString(36)}`;
     cur = {
       id, login: { username: `client${Math.floor(100 + Math.random() * 900)}`, password: randomPass() }, loginMode: 'new', loginOwn: null, savedLogin: null,
       project: { title: '', type: '', location: '', client: '', architect: '', handover: null, updated: null },
-      stages: [], boq: [], updates: [], payments: [] // filled with the usual schedule once a type is chosen
+      stages: [], boq: [], updates: [], drawings: [], removed: { drawings: [], photos: [] },
+      payments: [] // filled with the usual schedule once a type is chosen
     };
     tab = 'details';
     setDirty(true);

@@ -103,6 +103,30 @@ create policy "clients see own site photos" on storage.objects
     )
   );
 
+-- ---------- Drawings (private storage; files live under <project id>/...) ----------
+-- Any file type (PDF, DWG, DXF, JPG...), up to 50 MB each (the free plan's limit per file).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('drawings', 'drawings', false, 52428800, null)
+on conflict (id) do nothing;
+
+drop policy if exists "staff manage drawings" on storage.objects;
+create policy "staff manage drawings" on storage.objects
+  for all to authenticated
+  using (bucket_id = 'drawings' and (select public.is_staff()))
+  with check (bucket_id = 'drawings' and (select public.is_staff()));
+
+drop policy if exists "clients see own drawings" on storage.objects;
+create policy "clients see own drawings" on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'drawings'
+    and exists (
+      select 1 from public.projects p
+      where p.id = (storage.foldername(name))[1]
+        and p.client_username = (select public.my_username())
+    )
+  );
+
 -- ---------- Daily check-in ----------
 -- The free plan pauses a project after 7 days without activity. A GitHub job calls this once a day
 -- (.github/workflows/keep-supabase-awake.yml). It only returns the time, so it is safe to leave open.

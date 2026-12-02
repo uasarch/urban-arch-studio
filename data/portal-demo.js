@@ -98,8 +98,15 @@ window.PORTAL_SAMPLE = {
         { date: "2026-10-20", stage: "Electrical & plumbing",
           note: "Plumbing pressure test passed. All wiring points tested; distribution board upgraded.",
           photos: ["assets/uploads/2025/09/5-9.jpg"] }
+      ],
+      // sample drawings have no file behind them
+      drawings: [
+        { name: "Kitchen elevations", cat: "Interior", rev: "R3", date: "2026-11-18", fname: "Kitchen elevations R3.dwg", size: 3400000 },
+        { name: "False ceiling plan", cat: "Interior", rev: "R1", date: "2026-10-02", fname: "False ceiling plan R1.pdf", size: 980000 },
+        { name: "Electrical layout", cat: "Electrical", rev: "R1", date: "2026-09-05", fname: "Electrical layout R1.pdf", size: 1240000 },
+        { name: "Furniture layout", cat: "Interior", rev: "R2", date: "2026-08-12", fname: "Furniture layout R2.pdf", size: 1843200 }
       ]
-        },
+    },
     {
       id: "sample-farmhouse-garden",
       sample: true,
@@ -150,6 +157,10 @@ window.PORTAL_SAMPLE = {
         { date: "2026-11-22", stage: "Earthwork & grading",
           note: "Site levelled and garden soil spread over most of the lawn area. Paving stone samples ready for your approval on the next visit.",
           photos: ["project-photos/oak-elegance-landscape/01.jpg"] }
+      ],
+      drawings: [
+        { name: "Landscape master plan", cat: "Landscape", rev: "R2", date: "2026-10-24", fname: "Landscape master plan R2.pdf", size: 2600000 },
+        { name: "Irrigation layout", cat: "Plumbing & drainage", rev: "R1", date: "2026-11-05", fname: "Irrigation layout R1.pdf", size: 1100000 }
       ]
     }
   ]

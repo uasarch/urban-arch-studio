@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=35">
-  <link rel="stylesheet" href="portal.css?v=2">
-  <link rel="stylesheet" href="admin.css?v=5">
+  <link rel="stylesheet" href="portal.css?v=5">
+  <link rel="stylesheet" href="admin.css?v=6">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body class="portal-page admin-page">
@@ -39,7 +39,7 @@
       <div class="pt-login-box">
         <p class="eyebrow">Studio admin</p>
         <h1>Keep every client up to date.</h1>
-        <p class="pt-login-lead">Update timelines, bills of quantities, payments and site photos. Clients see the changes in their portal.</p>
+        <p class="pt-login-lead">Update timelines, bills of quantities, payments, site photos and drawings. Clients see the changes in their portal.</p>
         <form id="loginForm" novalidate>
           <label class="pt-field"><span>Username</span><input name="username" autocomplete="username" required></label>
           <label class="pt-field"><span>Password</span>
@@ -64,6 +64,8 @@
             <h1>Client projects</h1>
           </div>
           <div class="ad-actions">
+            <button class="ad-btn ghost" id="dlPdf" type="button" title="All projects as one PDF report"><i class="fa-regular fa-file-pdf"></i> PDF</button>
+            <button class="ad-btn ghost" id="dlExcel" type="button" title="All projects in one Excel file"><i class="fa-regular fa-file-excel"></i> Excel</button>
             <button class="ad-btn" id="newProject" type="button"><i class="fa-solid fa-plus"></i> New project</button>
             <button class="ad-btn ghost" id="logout" type="button"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log out</button>
           </div>
@@ -95,6 +97,7 @@
           <button role="tab" data-tab="boq">BOQ</button>
           <button role="tab" data-tab="payments">Payments</button>
           <button role="tab" data-tab="updates">Site updates</button>
+          <button role="tab" data-tab="drawings">Drawings</button>
         </div>
         <div class="ad-panel" id="edPanel" role="tabpanel"></div>
       </div>
@@ -108,9 +111,10 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=2"></script>
+  <script src="portal-db.js?v=3"></script>
+  <script src="portal-report.js?v=1"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="script.js?v=30"></script>
-  <script src="admin.js?v=7"></script>
+  <script src="admin.js?v=8"></script>
 </body>
 </html>

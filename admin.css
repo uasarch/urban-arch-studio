@@ -119,3 +119,11 @@
 /* a server job (save, upload, login change) is running */
 body.ad-busy { cursor: progress; }
 body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .6; }
+
+/* Drawings tab */
+.ad-dw-up { grid-template-columns: 1.3fr .7fr 1fr 1.3fr; max-width: none; align-items: end; margin: 8px 0 24px; padding: 18px; border: 1px dashed var(--line); border-radius: var(--radius); }
+.ad-dw-up .ad-file { justify-content: center; min-height: 44px; }
+.ad-dw-file { font-size: .86rem; color: var(--ink); overflow-wrap: anywhere; min-width: 160px; }
+.ad-dw-file small { display: block; color: var(--muted); }
+@media (max-width: 1000px) { .ad-dw-up { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { .ad-dw-up { grid-template-columns: 1fr; padding: 14px; } }

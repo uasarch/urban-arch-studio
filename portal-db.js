@@ -9,6 +9,7 @@
   const DOMAIN = 'portal.urbanarchstudio.in'; // username "sharma" logs in as sharma@portal.urbanarchstudio.in
   const BUCKET = 'site-photos';
   const PHOTO = 'sp:'; // a site photo kept in private storage is saved as "sp:<project id>/<file>"
+  const DRAWINGS = 'drawings'; // drawings bucket: files under "<project id>/<file>"; a drawing keeps that path in "file"
   if (!window.supabase || !window.supabase.createClient) { window.UASDB = null; return; }
 
   const clients = {};
@@ -24,8 +25,8 @@
   };
 
   // a row from the database <-> a project as the portal and admin pages use it
-  const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], updates: [] }, r.data, { id: r.id, login: { username: r.client_username } });
-  const toData = p => ({ project: p.project || {}, stages: p.stages || [], boq: p.boq || [], payments: p.payments || [], updates: p.updates || [] });
+  const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], updates: [], drawings: [] }, r.data, { id: r.id, login: { username: r.client_username } });
+  const toData = p => ({ project: p.project || {}, stages: p.stages || [], boq: p.boq || [], payments: p.payments || [], updates: p.updates || [], drawings: p.drawings || [] });
 
   // private photos need short-lived signed links; keep them in a map from "sp:..." to the link
   const photoUrls = new Map();
@@ -39,6 +40,11 @@
     }
   }
   const dataUrlToBlob = async dataUrl => (await fetch(dataUrl)).blob();
+  // storage keys: keep the original name readable but safe ("Ground floor plan R2.pdf" -> "ground-floor-plan-r2.pdf")
+  const safeName = n => {
+    const m = String(n).toLowerCase().match(/^(.*?)(\.[a-z0-9]{1,6})?$/);
+    return (m[1].replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'drawing') + (m[2] || '');
+  };
 
   window.UASDB = {
     usernameOf,
@@ -102,6 +108,30 @@
       if (error) throw fail(error, 'Could not upload the photo');
       photoUrls.set(PHOTO + path, dataUrl); // show it straight away without another download
       return PHOTO + path;
+    },
+    // upload one drawing file (any type); returns the details to keep in the project's drawing list
+    async uploadDrawing(projectId, file) {
+      const path = `${projectId}/${Date.now().toString(36)}-${safeName(file.name)}`;
+      const { error } = await client('staff').storage.from(DRAWINGS).upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
+      if (error) throw fail(error, `Could not upload ${file.name}`);
+      return { file: path, fname: file.name, size: file.size, mime: file.type || '' };
+    },
+    // a short-lived link to a drawing; download = true makes the browser save it under its original name
+    async drawingUrl(kind, d, download) {
+      const { data, error } = await client(kind).storage.from(DRAWINGS).createSignedUrl(d.file, 3600, download ? { download: d.fname || true } : undefined);
+      if (error) throw fail(error, 'Could not open the drawing');
+      return data.signedUrl;
+    },
+    async drawingBlob(kind, d) {
+      const { data, error } = await client(kind).storage.from(DRAWINGS).download(d.file);
+      if (error) throw fail(error, `Could not download ${d.fname || d.name}`);
+      return data;
+    },
+    // staff: remove stored files (drawings and/or site photos) that are no longer used
+    async removeFiles({ drawings = [], photos = [] }) {
+      const ph = photos.filter(s => typeof s === 'string' && s.startsWith(PHOTO)).map(s => s.slice(PHOTO.length));
+      if (drawings.length) { const { error } = await client('staff').storage.from(DRAWINGS).remove(drawings); if (error) console.warn(error.message); }
+      if (ph.length) { const { error } = await client('staff').storage.from(BUCKET).remove(ph); if (error) console.warn(error.message); }
     },
     // the address to show a photo at: signed link for private photos, anything else unchanged
     photoUrl: src => (typeof src === 'string' && src.startsWith(PHOTO) ? photoUrls.get(src) || '' : src)
