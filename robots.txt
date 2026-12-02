@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /options/
+Disallow: /portal.html
+Disallow: /admin.html
+Disallow: /tools/
+Disallow: /supabase/
+
+Sitemap: https://urbanarchstudio.in/sitemap.xml
