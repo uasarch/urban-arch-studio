@@ -10,7 +10,7 @@
   const rupees = n => '₹' + Math.round(n || 0).toLocaleString('en-IN');
   const daysBetween = (a, b) => Math.round((b - a) / 86400000);
   const TYPES = { architecture: 'Architecture', interior: 'Interior Design', landscape: 'Landscape Design' };
-  const STUDIO = { name: 'Urban Arch Studio', phone: '+91 98698 25589', email: 'utkarsh@urbanarchstudio.co.in' };
+  const STUDIO = { name: 'Urban Arch Studio', phone: '+91 98698 25589', email: 'utkarsh@urbanarchstudio.in' };
   const size = n => (!n ? '' : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
   const fileSafe = s => String(s || 'project').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80) || 'project';
 

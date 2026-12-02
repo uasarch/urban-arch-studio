@@ -2,7 +2,7 @@
    folders down, so its photo paths start with ../../ - drop that here at the top of the site. */
 if (window.PROJECTS) PROJECTS.forEach(p => { if (p.images) p.images = p.images.map(u => u.replace(/^(\.\.\/)+/, '')); });
 
-const STUDIO_EMAIL = 'utkarsh@urbanarchstudio.co.in';
+const STUDIO_EMAIL = 'utkarsh@urbanarchstudio.in';
 
 // Footer year
 document.querySelectorAll('.year').forEach(el => (el.textContent = new Date().getFullYear()));

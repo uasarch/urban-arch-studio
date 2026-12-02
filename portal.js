@@ -451,7 +451,7 @@
   /* ---------- Assistant (free: rules over this project's own records; nothing typed leaves the page) ---------- */
   const ask = $('ask'), log = $('askLog');
   let greeted = false;
-  const STUDIO = { phone: '919869825589', phoneShow: '+91 98698 25589', email: 'utkarsh@urbanarchstudio.co.in' };
+  const STUDIO = { phone: '919869825589', phoneShow: '+91 98698 25589', email: 'utkarsh@urbanarchstudio.in' };
   const say = (html, who = 'bot') => {
     const m = document.createElement('div');
     m.className = `msg ${who}`;

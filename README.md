@@ -16,7 +16,7 @@ The main site is **Option C**, at the top of this folder:
 - **Images**: all original site images are in `assets/uploads/` (same folder structure as WordPress).
 
 ## Contact form
-By default the forms open the visitor's email app addressed to utkarsh@urbanarchstudio.co.in.
+By default the forms open the visitor's email app addressed to utkarsh@urbanarchstudio.in.
 To receive submissions directly, create a free form at https://formspree.io and put its URL in
 `data-endpoint=""` on the `<form id="contactForm">` in `contact.html`.
 
