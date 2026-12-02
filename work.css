@@ -83,6 +83,7 @@ html.pv-lock, html.pv-lock body { overflow: hidden; }
 .pv-photos { display: flex; flex-direction: column; gap: 16px; }
 .pv-photos figure { background: var(--tint); scroll-margin-top: 16px; }
 .pv-photos img { width: 100%; height: auto; }
+.pv-photos .pv-text .slide-text { width: 100%; }
 .pv.swap .pv-info, .pv.swap .pv-photos { animation: pv-in .7s var(--ease) both; }
 .pv.swap .pv-photos { animation-delay: .08s; }
 @keyframes pv-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }

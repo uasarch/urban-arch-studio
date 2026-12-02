@@ -38,7 +38,7 @@ FIELDS = [
     ("Title", "title"), ("Category", "category"), ("Sector", "sector"), ("Client", "client"),
     ("Type", "type"), ("Year", "year"), ("Area", "area"), ("Location", "location"),
     ("Region", "region"), ("Status", "status"), ("Scope", "scope"), ("Featured", "featured"),
-    ("Pin", "pin"), ("Text photos", "text"),
+    ("Pin", "pin"), ("Text photos", "text"), ("Description", "description"),
 ]
 CATEGORIES = {"architecture": "Architecture", "interior": "Interior Design", "landscape": "Landscape",
               "urban": "Urban Design & Planning"}
@@ -58,6 +58,10 @@ HEADER = """# Project details for the Urban Arch Studio website.
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first);
 #             Pin 1 to 6 are also the "Recent projects" on the home page
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as a text slide in place 2.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#   Text 5:   a text slide in place 5 (any number); repeat the line for more paragraphs.
+#             A short line with no full stop becomes a heading; start a line with "• " for a list.
 """
 DATA_HEADER = """// Project list for the Option B pages. It is built from the folders in project-photos/
 // by tools/update_project_photos.py, so change project-photos/<project>/info.txt instead of this file.
@@ -121,6 +125,12 @@ def write_info(folder, p):
             value = value or ""
         if key == "text":
             value = ", ".join(str(n) for n in value) if value else ""
+        if key == "description":
+            texts = p.get("texts") or {}
+            for pos in sorted(texts, key=int):
+                name = "Description" if pos == "2" else f"Text {pos}"
+                lines += [f"{name}: {para}" for para in texts[pos].split("\n\n")]
+            continue
         lines.append(f"{label}: {value}")
     (folder / "info.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -136,9 +146,20 @@ def read_info(path, problems):
             problems.append(f"{path.parent.name}/info.txt line {n}: no colon, ignored")
             continue
         label, value = (s.strip() for s in line.split(":", 1))
+        m = re.fullmatch(r"text\s*(\d+)", label, re.I)
+        if m and int(m.group(1)) > 0:  # "Text 5:" = a text slide in place 5
+            pos = str(int(m.group(1)))
+            texts = info.setdefault("_texts", {})
+            if value:
+                texts[pos] = texts[pos] + "\n\n" + value if texts.get(pos) else value
+            continue
         key = labels.get(label.lower())
         if not key:
             problems.append(f"{path.parent.name}/info.txt line {n}: unknown label '{label}', ignored")
+            continue
+        if key == "description" and info.get("description"):
+            if value:
+                info[key] += "\n\n" + value  # each further Description line is a new paragraph
             continue
         info[key] = value
     # tidy and check values
@@ -177,6 +198,15 @@ def read_info(path, problems):
         else:
             info.pop("text")
             info["_untext"] = True
+    # Description is the text slide in place 2
+    texts = info.pop("_texts", {})
+    desc = info.pop("description", "")
+    if desc:
+        if "2" in texts:
+            problems.append(f"{path.parent.name}: has both Description and Text 2; Text 2 is used")
+        else:
+            texts["2"] = desc
+    info["texts"] = {k: texts[k] for k in sorted(texts, key=int)}
     return info
 
 
@@ -301,6 +331,10 @@ def update():
                 p.pop("pin", None)
             if info.pop("_untext", False):
                 p.pop("text", None)
+            p.pop("description", None)
+            if not info.get("texts"):
+                info.pop("texts", None)
+                p.pop("texts", None)
             p.update(info)  # an empty value clears that detail on the site
         elif not before:
             problems.append(f"{name}: new folder has no info.txt, skipped")
@@ -319,6 +353,8 @@ def update():
             p.setdefault(key, "")
         # keep a tidy field order
         ordered = {key: p[key] for _, key in FIELDS if key in p}
+        if p.get("texts"):
+            ordered["texts"] = p["texts"]
         ordered["images"] = p["images"]
         sizes = photo_sizes(p["images"])
         if sizes:

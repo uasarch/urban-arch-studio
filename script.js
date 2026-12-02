@@ -773,3 +773,77 @@ if (careerForm) {
     ]);
   });
 }
+
+/* Text slides (project descriptions) are 16:9 like the photos. Text that does not fit is carried
+   on to extra slides right after it, so nothing scrolls. Runs again when the window changes size. */
+window.UASText = (() => {
+  let ids = 0;
+  const over = el => el.scrollHeight > el.clientHeight + 1;
+  const wrapOf = el => el.closest('figure.pv-text, figure.pp-text') || el;
+  // keep the start of paragraph p in box, as much as fits; return a paragraph with the rest (or null).
+  // It breaks after a full stop when it can; only with words=true does it break mid-sentence.
+  const splitPara = (box, p, words = false) => {
+    const all = p.textContent.split(/\s+/);
+    const cuts = [];
+    all.forEach((w, k) => { if (k < all.length - 1 && (words || /[.!?]["”’)]?$/.test(w))) cuts.push(k + 1); });
+    let lo = -1, hi = cuts.length - 1;
+    while (lo < hi) { // the last cut that still fits
+      const mid = Math.ceil((lo + hi + 1) / 2);
+      p.textContent = all.slice(0, cuts[mid]).join(' ');
+      if (over(box)) hi = mid - 1; else lo = mid;
+    }
+    if (lo < 0 || cuts[lo] < 4) { p.textContent = all.join(' '); return null; }
+    p.textContent = all.slice(0, cuts[lo]).join(' ');
+    const rest = p.cloneNode(false);
+    rest.classList.add('st-cont');
+    rest.textContent = all.slice(cuts[lo]).join(' ');
+    return rest;
+  };
+  const paginateOne = first => {
+    if (!first.isConnected || !first.clientHeight) return;
+    if (first.dataset.full === undefined) { first.dataset.full = first.innerHTML; first.dataset.tid = ++ids; }
+    document.querySelectorAll(`[data-cont-of="${first.dataset.tid}"]`).forEach(n => n.remove());
+    first.innerHTML = first.dataset.full;
+    let box = first, guard = 0;
+    while (over(box) && box.children.length && guard++ < 40) {
+      const wrap = wrapOf(box), next = wrap.cloneNode(false);
+      let inner = next;
+      if (wrap !== box) { inner = box.cloneNode(false); next.appendChild(inner); }
+      next.dataset.contOf = first.dataset.tid;
+      inner.removeAttribute('data-full'); inner.removeAttribute('data-tid');
+      wrap.after(next);
+      // move whole paragraphs to the next slide until this one fits
+      while (over(box) && box.children.length > 1) inner.prepend(box.lastElementChild);
+      if (over(box)) { // one paragraph too long for a slide on its own: split it by words
+        const last = box.lastElementChild;
+        const rest = splitPara(box, last) || splitPara(box, last, true);
+        if (!rest) { next.remove(); break; }
+        inner.prepend(rest);
+      } else if (inner.firstElementChild && !inner.firstElementChild.classList.contains('st-h')) {
+        // fill the space left with the start of the next paragraph
+        const p = inner.firstElementChild;
+        box.appendChild(p);
+        const rest = splitPara(box, p);
+        if (rest) inner.prepend(rest); else if (over(box)) inner.prepend(p);
+      }
+      // a heading never ends a slide
+      const last = box.lastElementChild;
+      if (last && last.classList.contains('st-h') && box.children.length > 1) inner.prepend(last);
+      box = inner;
+    }
+  };
+  const paginate = (root = document) => root.querySelectorAll('.slide-text').forEach(el => {
+    if (!el.closest('[data-cont-of]')) paginateOne(el);
+  });
+  let timer, lastW = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === lastW) return;
+    lastW = window.innerWidth;
+    clearTimeout(timer);
+    timer = setTimeout(() => { paginate(); document.dispatchEvent(new Event('uas-text-paged')); }, 200);
+  });
+  const start = () => paginate();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  if (document.fonts) document.fonts.ready.then(() => { paginate(); document.dispatchEvent(new Event('uas-text-paged')); });
+  return { paginate };
+})();

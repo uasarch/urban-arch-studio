@@ -8,6 +8,9 @@
 #   Featured: yes = show it in "Selected work" on the home page
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as the second slide and on its own page.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
 Title: 2BHK Residence, Dahisar West
 Category: Interior Design
@@ -22,4 +25,5 @@ Status: Completed
 Scope: Design & Build
 Featured: no
 Pin:
-Text photos: 2
+Text photos:
+Description: This thoughtfully redesigned Dahisar home was envisioned for a Dubai-based couple and their 90-year-old mother. The interiors blend contemporary Indian elegance with comfort and practicality for senior living. Neutral tones, custom furniture, and curated art create a serene yet sophisticated atmosphere. Spatial openness was enhanced with extended windows, layered lighting, and compact, well-crafted furniture. The modular kitchen in white and deep blue combines sleek aesthetics with functionality. Overall, the home feels calm, light-filled, and culturally rooted — a timeless sanctuary for its elderly resident and welcoming for its globe-trotting owners.

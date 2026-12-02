@@ -629,7 +629,6 @@ window.PROJECTS = [
         "images":  [
                        "assets/uploads/2025/09/a1.jpg",
                        "assets/uploads/2025/09/a2.jpg",
-                       "assets/uploads/2025/09/a4.jpg",
                        "assets/uploads/2025/09/a3.jpg",
                        "assets/uploads/2025/09/a5.jpg",
                        "assets/uploads/2025/09/a6.jpg",
@@ -778,7 +777,6 @@ window.PROJECTS = [
         "scope":  "Design \u0026 Build",
         "images":  [
                        "assets/uploads/2025/09/2-32.jpg",
-                       "assets/uploads/2025/09/1-35.jpg",
                        "assets/uploads/2025/09/3-25.jpg",
                        "assets/uploads/2025/09/4-21.jpg",
                        "assets/uploads/2025/09/6-12.jpg",
@@ -832,7 +830,6 @@ window.PROJECTS = [
         "scope":  "Design \u0026 Build",
         "images":  [
                        "assets/uploads/2025/09/1-37.jpg",
-                       "assets/uploads/2025/09/2-34.jpg",
                        "assets/uploads/2025/09/4-23.jpg",
                        "assets/uploads/2025/09/3-27.jpg"
                    ]
@@ -878,7 +875,6 @@ window.PROJECTS = [
         "scope":  "Design \u0026 Build",
         "images":  [
                        "assets/uploads/2025/09/2-36.jpg",
-                       "assets/uploads/2025/09/1-39.jpg",
                        "assets/uploads/2025/09/3-28.jpg"
                    ]
     },
@@ -928,7 +924,6 @@ window.PROJECTS = [
         "scope":  "Design Consultancy",
         "images":  [
                        "assets/uploads/2025/09/1-40.jpg",
-                       "assets/uploads/2025/09/2-37.jpg",
                        "assets/uploads/2025/09/4-24.jpg",
                        "assets/uploads/2025/09/3-29.jpg",
                        "assets/uploads/2025/09/6-13.jpg",
@@ -1060,7 +1055,6 @@ window.PROJECTS = [
         "scope":  "Design Consultancy",
         "images":  [
                        "assets/uploads/2025/09/2-43.jpg",
-                       "assets/uploads/2025/09/1-46.jpg",
                        "assets/uploads/2025/09/3-34.jpg",
                        "assets/uploads/2025/09/4-27.jpg",
                        "assets/uploads/2025/09/5-18.jpg",
@@ -1097,7 +1091,6 @@ window.PROJECTS = [
         "scope":  "Design Consultancy",
         "images":  [
                        "assets/uploads/2025/09/2-45.jpg",
-                       "assets/uploads/2025/09/1-48.jpg",
                        "assets/uploads/2025/09/3-36.jpg",
                        "assets/uploads/2025/09/4-28.jpg",
                        "assets/uploads/2025/09/6-15.jpg",

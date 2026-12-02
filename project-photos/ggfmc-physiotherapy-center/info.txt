@@ -8,6 +8,9 @@
 #   Featured: yes = show it in "Selected work" on the home page
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as the second slide and on its own page.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
 Title: GGFMC Physiotherapy Center
 Category: Interior Design
@@ -22,4 +25,5 @@ Status: Completed
 Scope: Design & Build
 Featured: no
 Pin: 7
-Text photos: 2
+Text photos:
+Description: The Gunwant Gandhi Family Medical Centre physiotherapy center, designed by UAS, showcases a modern and welcoming interior. Soft wood paneling and frosted glass give the space a professional yet relaxing feel, while recessed lighting ensures bright, even illumination throughout. The use of vibrant therapy equipment, playful wall art, and spacious layouts provide both a cheerful atmosphere and functional zones for treatment and exercise. Ergonomic chairs, cushioned mats, and wide walkways enhance patient comfort and accessibility, making the center ideal for rehabilitation and wellness activities.

@@ -18,6 +18,9 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Proposed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A contemporary family bungalow set among tropical greenery in Virar. White, cubic volumes with dark accents step around open decks and garden seating, while the entrance is softened by planting and a swing. A rooftop terrace with a pool deck makes the most of the green surroundings."
+    },
     "images": [
       "../../assets/uploads/2025/09/1.jpg",
       "../../assets/uploads/2025/09/2.jpg",
@@ -48,17 +51,15 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Completed",
     "scope": "Design Consultancy",
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "UAS designed this contemporary apartment building in Morabadi, Ranchi, featuring clean lines, modern facades, and open balconies. The project houses three well-planned flats on each of its four floors, ensuring functionality, natural light, and aesthetic appeal. Elevated on stilts, the design also provides ample parking and a welcoming street presence."
+    },
     "images": [
       "../../project-photos/kalyani-enclave/01.jpg?v=0e0a40e7",
-      "../../project-photos/kalyani-enclave/02.jpg?v=6503c9ca",
       "../../project-photos/kalyani-enclave/03.jpg?v=ed1fa899"
     ],
     "sizes": [
       "1048x619",
-      "1213x682",
       "2400x1695"
     ],
     "folder": "kalyani-enclave"
@@ -75,18 +76,16 @@ window.PROJECTS = [
     "region": "Rest of India",
     "status": "Completed",
     "scope": "Design Consultancy",
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "Rapidly deployable, self-erectable housing designed for army officers in remote forests. Built with prefabricated steel frames, insulated PU wall panels, and durable PPGL roofing, these units ensure quick assembly, comfort, and resilience in harsh conditions. Fully modular, easily transportable, and reusable, they provide a sustainable solution for temporary military accommodation."
+    },
     "images": [
       "../../project-photos/army-officer-s-living/01.jpg?v=385949ff",
-      "../../project-photos/army-officer-s-living/02.jpg?v=b188631e",
       "../../project-photos/army-officer-s-living/03.jpg?v=d911f1bc",
       "../../project-photos/army-officer-s-living/04.jpg?v=29d5a5bc"
     ],
     "sizes": [
       "1672x941",
-      "1213x682",
       "2400x1696",
       "2400x2400"
     ],
@@ -105,12 +104,11 @@ window.PROJECTS = [
     "status": "Completed",
     "scope": "Design Consultancy",
     "pin": 3,
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "A joint initiative by Ekal Gramothan Foundation and RR Kabel, Gramothan Vidyalaya is a residential campus that integrates formal education (Std. 6–10) with vocational training in tailoring, carpentry, computers, food processing, beauty & wellness, and more.\n\nPlanned with sustainable, low-cost, and locally responsive design, the campus includes classrooms, hostels, training centers, and community facilities. It aims to create a model rural education hub, equipping tribal and rural youth with the skills, confidence, and leadership to drive self-reliance and socio-economic growth in their communities."
+    },
     "images": [
       "../../project-photos/ekal-foundation-skill-development-centre/01.jpg?v=54762baf",
-      "../../project-photos/ekal-foundation-skill-development-centre/02.jpg?v=ef6dffad",
       "../../project-photos/ekal-foundation-skill-development-centre/03.jpg?v=f03b722a",
       "../../project-photos/ekal-foundation-skill-development-centre/04.jpg?v=febc24c3",
       "../../project-photos/ekal-foundation-skill-development-centre/05.jpg?v=3299cc10",
@@ -118,7 +116,6 @@ window.PROJECTS = [
     ],
     "sizes": [
       "1672x941",
-      "1213x682",
       "2400x1695",
       "2400x1695",
       "1672x941",
@@ -138,6 +135,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A compact single-storey outhouse in Tharpakna, Ranchi, built as a relaxed space for family gatherings. Brick-textured walls, a sloping roof with a timber pergola, and window planters give it a warm, garden-like character, set on a paved court framed by potted plants."
+    },
     "images": [
       "../../project-photos/outhouse-tharpakna/01.jpg?v=1c454be5",
       "../../project-photos/outhouse-tharpakna/02.jpg?v=468aa436"
@@ -160,6 +160,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "Aashirvad is a residential apartment building in Tupudana, Ranchi, designed for Adharshila Structures Pvt. Ltd. Flats rise above stilt parking, with a facade of warm beige and charcoal bands, balconies and vertical louvres. A landscaped entry drive and lit pathways give the building a calm, welcoming setting."
+    },
     "images": [
       "../../project-photos/aashirvad/01.jpg?v=5fba750a",
       "../../project-photos/aashirvad/02.jpg?v=84322763",
@@ -186,6 +189,9 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Proposed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A proposed residential tower in Ghatkopar West, Mumbai, of about 60,000 sq.ft. Apartments stack above a podium on a busy street corner, with balconies on every floor and a clean, light facade suited to the city setting."
+    },
     "images": [
       "../../project-photos/chandrika-nivas/01.jpg?v=0db6b971"
     ],
@@ -206,17 +212,15 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Completed",
     "scope": "Design Consultancy",
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "This apartment project, designed by UAS in Kathal More, Ranchi, features a modern architectural style. The building consists of four floors, each with three apartments. Its design highlights clean, geometric lines, spacious balconies, and an elevated ground floor for parking and common use. The facade combines earthy colours with white accents, giving it a fresh and contemporary look. The gated entry and landscaped areas add to both its appeal and functionality, making it a comfortable and stylish residential development."
+    },
     "images": [
       "../../project-photos/mridula-nivas/01.jpg?v=0a042ca7",
-      "../../project-photos/mridula-nivas/02.jpg?v=6c24d8bd",
       "../../project-photos/mridula-nivas/03.jpg?v=4a6bb47d"
     ],
     "sizes": [
       "1699x1050",
-      "1213x682",
       "2400x1695"
     ],
     "folder": "mridula-nivas"
@@ -233,6 +237,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "An extension to a family bungalow in Birsa Nagar, Ranchi. The new floor adds bedrooms, an office and a chamber, while the street front is reworked with stone cladding, timber-framed windows and a covered car porch, so the old and new parts read as one home."
+    },
     "images": [
       "../../project-photos/bungalow-extension/01.jpg?v=6a9ee2c0",
       "../../project-photos/bungalow-extension/03.jpg?v=30456a78",
@@ -261,6 +268,9 @@ window.PROJECTS = [
     "region": "Rest of India",
     "status": "Proposed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A proposed mixed-use building on a street corner in Coimbatore, Tamil Nadu. Shops open onto the street at ground level, with rooms and balconies above, under a traditional terracotta-tiled hipped roof."
+    },
     "images": [
       "../../project-photos/casa-coimbatore/01.jpg?v=f8a41bbe"
     ],
@@ -281,6 +291,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Proposed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A proposed residential apartment in Basargarh, Ranchi, for Adharshila Structures Pvt. Ltd. Flats around a central stair and lift core rise above stilt parking, with a white facade, generous balconies and planting along the site edges."
+    },
     "images": [
       "../../assets/uploads/2025/09/2-8.jpg",
       "../../assets/uploads/2025/09/1-8.jpg"
@@ -304,14 +317,12 @@ window.PROJECTS = [
     "status": "Architecture Competition",
     "scope": "Design Consultancy",
     "pin": 2,
-    "text": [
-      2,
-      3
-    ],
+    "texts": {
+      "2": "The Statue of Oneness project in Omkareshwar, Madhya Pradesh is a culturally and spiritually immersive center inspired by the teachings of Adi Shankaracharya and Advaita Vedanta, designed by Urban Arch Studio. It integrates nature, sustainable architecture, and modern technology to create engaging spaces for learning, relaxation, and exploration for all age groups.",
+      "3": "Project Highlights\n\nSpiritual & Cultural Experience: The center features a museum, amphitheater, high-tech auditorium, and rooftop experiential walks, all promoting the principles of Advaita Vedanta and celebrating local heritage.\n\nUser-Friendly Design: The scheme offers accessible paths, disabled-friendly circulation, and relaxing courtyards with water features and landscaped views.\n\nSustainability: Locally sourced materials, solar energy (over 31,000 sq.ft. panels), water harvesting, and indigenous landscaping ensure climate-responsive and environmentally conscious design.\n\nSensory Richness: The project creates vibrant environments that engage all five senses through interactive displays, diverse public spaces, and natural elements like water bodies and green cover."
+    },
     "images": [
       "../../project-photos/statue-of-oneness/01.jpg?v=a8806ab8",
-      "../../project-photos/statue-of-oneness/02.jpg?v=5ede9d48",
-      "../../project-photos/statue-of-oneness/03.jpg?v=e3ed2db8",
       "../../project-photos/statue-of-oneness/04.jpg?v=d8877789",
       "../../project-photos/statue-of-oneness/05.jpg?v=12a141fc",
       "../../project-photos/statue-of-oneness/06.jpg?v=3b9f8161",
@@ -328,8 +339,6 @@ window.PROJECTS = [
     ],
     "sizes": [
       "1672x941",
-      "1213x682",
-      "1213x682",
       "1672x941",
       "1671x941",
       "1672x941",
@@ -359,13 +368,13 @@ window.PROJECTS = [
     "status": "Completed",
     "scope": "Design Consultancy",
     "pin": 1,
-    "text": [
-      24,
-      25,
-      26,
-      27,
-      28
-    ],
+    "texts": {
+      "24": "Nestled in the serene hills of Jambrung, Karjat, this private bungalow is surrounded by the majestic Sahyadri ranges, offering breathtaking panoramic views in every direction. The site transforms into a paradise during the monsoon season, with more than a hundred waterfalls cascading down the mountainsides, creating a truly magical atmosphere.\n\nDesign Philosophy & Site Integration\n\nThe design of the bungalow is deeply rooted in responding to the microclimate and topography of the site. The building's orientation and layout were carefully planned to enhance thermal comfort and visual connection to the surrounding nature.\n\n• South-facing walls house the services (toilets, passages), providing an effective thermal buffer against the intense southern heat, helping regulate indoor temperatures.\n\n• On the north side, a beautifully designed L-shaped swimming pool sits partially shaded by the building’s mass, ensuring comfortable use even during late mornings and reducing evaporation losses.\n\n• The site’s natural contours are cleverly used to embed a parking structure below the main plinth level, rendering parked vehicles invisible from the main road while maintaining a continuous garden landscape above.",
+      "25": "Site Integration & Planning\n\nThe design responds to the microclimate and topography of the site. The bungalow is set within a gently contoured terrain, allowing us to discreetly tuck the parking area beneath the ground level, maintaining the site's visual openness. A lush garden flows over the parking structure, ensuring a seamless landscape with no vehicular elements in view from the approach road. To shield the structure from the intense southern sun, all services — including toilets, utility passages, and the back kitchen — are strategically placed along the south side. In contrast, the north side opens up to a large L-shaped swimming pool, positioned to receive diffused daylight and partial shadow from the building throughout the day, making it comfortable for use well into late mornings and early afternoons.\n\nArchitectural Planning & Interior Zoning\n\nThe bungalow is laid out in an L-shaped configuration, harmonizing with the landscape and allowing most interior spaces to enjoy mountain or pool views.",
+      "26": "Ground Floor Plan Includes:\n\n• Entrance foyer leading to a formal living room.\n\n• Informal living area on the other side, both connected by a double-height transition space that breaks the volume beautifully and introduces vertical drama.\n\n• Show kitchen with an open breakfast counter, backed by a fully equipped service kitchen and a connected wash area. A discreet rear entry leads to the kitchen garden.\n\n• A double-height dining space anchors the heart of the home, adding grandeur and openness.\n\n• Library/study room, common toilet with steam room, and a generous master suite with a lounge, walk-in wardrobe, expansive master bathroom, and an open-to-sky bathing area.\n\n• The informal living room extends outwards to a deck on one side and balconies on the other, enhancing the indoor-outdoor connect.",
+      "27": "First Floor Layout: Recreation Meets Privacy\n\n• A dedicated games room packed with amenities like pool table, table tennis, foosball, carrom, air hockey, chess, and other board games, offering indoor recreation for all age groups.\n\n• A family lounge overlooking the dining below, maintaining visual continuity.\n\n• Bedrooms with private balconies oriented to capture pool and mountain views.\n\n• One exclusive room opens up to a private terrace with uninterrupted mountain vistas, perfect for meditative mornings.\n\n• A terrace garden on this level offers a beautiful evening sit-out zone, overlooking the pool deck on one side and the mountain range on the other.",
+      "28": "Outdoor Spaces & Landscape Design\n\nThe pool deck is an oasis in itself, featuring:\n\n• An L-shaped swimming pool with:\n\no A sunken seating area adjacent to it.\n\no A 5-person jacuzzi.\n\no A separate kids’ pool.\n\no An outdoor rain shower.\n\nThe landscape is carefully curated to maintain privacy and natural immersion:\n\n• A mini forest zone is developed within the site to serve as a meditative retreat.\n\n• Dense plantation and mature trees along the south side offer natural solar shielding and create a tranquil microenvironment.\n\n• The pool area is intentionally hidden from external views, ensuring privacy and exclusivity."
+    },
     "images": [
       "../../project-photos/reve-your-serene-abode/01.jpg?v=9dd1fbe4",
       "../../project-photos/reve-your-serene-abode/02.jpg?v=0ec7fd50",
@@ -389,12 +398,7 @@ window.PROJECTS = [
       "../../project-photos/reve-your-serene-abode/20.JPG?v=b6dec635",
       "../../project-photos/reve-your-serene-abode/21.jpg?v=2c04e5e1",
       "../../project-photos/reve-your-serene-abode/22.JPG?v=56a85f40",
-      "../../project-photos/reve-your-serene-abode/23.JPG?v=52b42125",
-      "../../project-photos/reve-your-serene-abode/24.jpg?v=8b2d564e",
-      "../../project-photos/reve-your-serene-abode/25.jpg?v=c6056e70",
-      "../../project-photos/reve-your-serene-abode/26.jpg?v=f819d7c1",
-      "../../project-photos/reve-your-serene-abode/27.jpg?v=a0fca2e3",
-      "../../project-photos/reve-your-serene-abode/28.jpg?v=3fb3f2d1"
+      "../../project-photos/reve-your-serene-abode/23.JPG?v=52b42125"
     ],
     "sizes": [
       "2160x1223",
@@ -419,12 +423,7 @@ window.PROJECTS = [
       "2160x1267",
       "2160x1304",
       "2160x1315",
-      "2160x1146",
-      "1213x682",
-      "1213x682",
-      "1213x682",
-      "1213x682",
-      "1213x682"
+      "2160x1146"
     ],
     "folder": "reve-your-serene-abode"
   },
@@ -440,6 +439,9 @@ window.PROJECTS = [
     "region": "Rest of India",
     "status": "Proposed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A single-storey farmhouse in Amliya Kalyanpur, Jharkhand, laid out to open onto a large lawn. Low, flat-roofed wings meet at a central sit-out under a timber pergola, with planting on the roof edges and the surrounding trees kept as part of the setting."
+    },
     "images": [
       "../../project-photos/farmhouse-amliya-kalyanpur/01.jpg?v=9f5ea4a4",
       "../../project-photos/farmhouse-amliya-kalyanpur/02.jpg?v=4abf7cac"
@@ -462,6 +464,9 @@ window.PROJECTS = [
     "region": "Rest of India",
     "status": "Proposed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A proposed residential project on a plot in Pandurang Nagar, Bangalore, for R. Group. Apartments are planned along a long, narrow site around a central core, each with its own foyer, balconies and good light, with planting around the edges of the site."
+    },
     "images": [
       "../../project-photos/bangalore-iim-plot/01.jpg?v=60d83431"
     ],
@@ -482,6 +487,9 @@ window.PROJECTS = [
     "region": "Rest of Jharkhand",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A plotted residential township of about 24 acres at Dumardaga, Khunti, for Rameshwaram Industries. Tree-lined roads organise the residential plots, with green open spaces spread through the layout and land set aside for a community centre and a temple."
+    },
     "images": [
       "../../project-photos/rameshwaram-village/01.jpg?v=9cab9a2a",
       "../../project-photos/rameshwaram-village/02.jpg?v=7972f70b",
@@ -510,6 +518,9 @@ window.PROJECTS = [
     "region": "Rest of Jharkhand",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "The community centre at Rameshwaram Village, Khunti. Curved, terraced floors with planted edges wrap around a landscaped drive-in court, giving residents a place for gatherings, events and everyday recreation within the township."
+    },
     "images": [
       "../../project-photos/rv-community-center/01.jpg?v=528ed0c4",
       "../../project-photos/rv-community-center/02.jpg?v=33c0bdbf",
@@ -537,6 +548,9 @@ window.PROJECTS = [
     "status": "Completed",
     "scope": "Design Consultancy",
     "pin": 8,
+    "texts": {
+      "2": "A temple for Rameshwaram Village, Khunti. Carved shikharas crown a pillared mandapa on a raised plinth, approached by broad steps and set among gardens and flowering plants."
+    },
     "images": [
       "../../project-photos/rv-temple/01.jpg?v=ea7f6299",
       "../../project-photos/rv-temple/02.jpg?v=22661a7b",
@@ -563,6 +577,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Ongoing",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A residential apartment building in Awadesh Nagar, Ranchi, for Rameshwaram Industries. Flats with wide glass-railed balconies rise above stilt parking, finished in soft cream tones with a landscaped front."
+    },
     "images": [
       "../../project-photos/hitesh/01.jpg?v=4c3eeb95",
       "../../project-photos/hitesh/02.jpg?v=9fe7037d"
@@ -586,19 +603,17 @@ window.PROJECTS = [
     "status": "Completed",
     "scope": "Design Consultancy",
     "pin": 5,
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "Where architecture meets athletic spirit, the Jumeirah Heights Sports Complex stands as a dynamic hub for sports, wellness, and community. Designed for performance and built for connection, it blends play, movement, and modern design into an iconic destination for fitness and recreation. With architecture that inspires active living, the complex brings sport, leisure, and lifestyle under one roof—crafted spaces for champions and communities alike."
+    },
     "images": [
       "../../project-photos/sports-complex/01.jpg?v=a8d3deca",
-      "../../project-photos/sports-complex/02.jpg?v=20b36a85",
       "../../project-photos/sports-complex/03.jpg?v=113fc298",
       "../../project-photos/sports-complex/04.jpg?v=4dbe70a7",
       "../../project-photos/sports-complex/05.jpg?v=73fec7a6"
     ],
     "sizes": [
       "1920x1080",
-      "1213x682",
       "1672x941",
       "1672x941",
       "1672x941"
@@ -617,12 +632,11 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Ongoing",
     "scope": "Design Consultancy",
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "Shree Radhe is envisioned as architecture that breathes, with every flat designed for cross ventilation, natural light, and comfort. The planning ensures seamless living through efficient layouts, safe segregation of vehicles and pedestrians, and vibrant community amenities. It is a place where smart planning meets healthy, open living, blending functionality with warmth. At its core, the project reflects our philosophy of designing spaces that inspire – ventilated, efficient, and people-centric."
+    },
     "images": [
       "../../project-photos/shree-radhe/01.jpg?v=06ef5aa4",
-      "../../project-photos/shree-radhe/02.jpg?v=0cedfc17",
       "../../project-photos/shree-radhe/03.jpg?v=a393c72b",
       "../../project-photos/shree-radhe/04.jpg?v=d8c7606c",
       "../../project-photos/shree-radhe/05.jpg?v=319493d5",
@@ -632,7 +646,6 @@ window.PROJECTS = [
     ],
     "sizes": [
       "1672x941",
-      "1213x682",
       "1672x941",
       "1672x941",
       "1466x1073",
@@ -654,6 +667,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Ongoing",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A residential apartment in Dungari, Tupudana, Ranchi, for Rameshwaram Industries. Flats are grouped around a central core so that each home gets light and air from several sides, with planting around the site."
+    },
     "images": [
       "../../project-photos/narendra-enclave/03.jpg?v=7d705ee3"
     ],
@@ -674,6 +690,9 @@ window.PROJECTS = [
     "region": "Rest of India",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A commercial building in Allipuram, Vishakhapatnam. A glazed facade with slim vertical fins gives it a light, modern presence on the street, with open, flexible floors inside."
+    },
     "images": [
       "../../project-photos/vishakhapatnam-project/01.jpg?v=008c4920"
     ],
@@ -694,6 +713,9 @@ window.PROJECTS = [
     "region": "Rest of Jharkhand",
     "status": "Ongoing",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A gated plotted development of about 5.25 acres in Khunti, for Rameshwaram Industries. Residential plots line tree-lined internal roads, with landscaped green spaces and a lit entrance gateway."
+    },
     "images": [
       "../../project-photos/rameshwaram-gardens/01.jpg?v=7b202ee8",
       "../../project-photos/rameshwaram-gardens/02.jpg?v=f451d5be",
@@ -718,6 +740,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Ongoing",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A residential apartment in Tupudana, Ranchi, for Rameshwaram Industries. Two wings of flats share a central core and rise above stilt parking, with balconies on every floor and a warm sandstone-coloured facade."
+    },
     "images": [
       "../../project-photos/srinivas/01.jpg?v=d71d811c",
       "../../project-photos/srinivas/02.jpg?v=7a82eb4a"
@@ -740,6 +765,9 @@ window.PROJECTS = [
     "region": "Rest of Jharkhand",
     "status": "Ongoing",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "Bungalow designs for Rameshwaram Gardens, Khunti. Each home combines light and dark volumes with deep balconies and terrace planters overflowing with greenery, and opens onto a garden at the front."
+    },
     "images": [
       "../../project-photos/rg-bungalow/01.jpg?v=68ad1aee",
       "../../project-photos/rg-bungalow/02.jpg?v=1a98ec7d",
@@ -776,6 +804,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Ongoing",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A residential apartment in Vaisnavi Vihar, Ranchi, for Rameshwaram Industries. Flats are arranged in wings around a central core above stilt parking, with a clean facade of cream and stone tones and a landscaped entrance."
+    },
     "images": [
       "../../project-photos/keshav-kunj/01.jpg?v=ac477cb6",
       "../../project-photos/keshav-kunj/02.jpg?v=bb76abc7"
@@ -798,6 +829,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Completed",
     "scope": "Facade Design and Landscaping",
+    "texts": {
+      "2": "Facade design and landscaping for Oak Serenity, a mixed-use building in Chutia, Ranchi, for NKCPL. The street frontage was given a new identity, and the roof was turned into a landscaped terrace with seating and dining areas lit for the evenings."
+    },
     "images": [
       "../../project-photos/oak-serenity/01.jpg?v=9921a6fd",
       "../../project-photos/oak-serenity/02.jpg?v=ae921fe8",
@@ -828,17 +862,15 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Ongoing",
     "scope": "Design Consultancy",
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "This apartment project, designed by UAS in Kathal More, Ranchi, features a modern architectural style. The building consists of four floors, each with three apartments. Its design highlights clean, geometric lines, spacious balconies, and an elevated ground floor for parking and common use. The facade combines earthy colours with white accents, giving it a fresh and contemporary look. The gated entry and landscaped areas add to both its appeal and functionality, making it a comfortable and stylish residential development."
+    },
     "images": [
       "../../project-photos/induneil/01.jpg?v=b75bc61a",
-      "../../project-photos/induneil/02.jpg?v=5ffd884f",
       "../../project-photos/induneil/03.jpg?v=00b509f8"
     ],
     "sizes": [
       "1672x941",
-      "1213x682",
       "2400x1695"
     ],
     "folder": "induneil"
@@ -855,6 +887,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Ongoing",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A residential apartment in Hinoo, Ranchi, for Rameshwaram Industries. Flats are planned around a central core, each with a clear foyer, living and dining spaces and balconies, with planting along the site edges."
+    },
     "images": [
       "../../project-photos/sinheshwar-niwas/01.jpg?v=76eda073"
     ],
@@ -875,6 +910,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Ongoing",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A residential apartment in Morabadi, Ranchi, for Rameshwaram Industries. A long block of flats rises above stilt parking, with balconies on every floor, a warm beige facade and a landscaped boundary along the road."
+    },
     "images": [
       "../../project-photos/devkinandan/01.jpg?v=1aa02282",
       "../../project-photos/devkinandan/02.jpg?v=82a26919"
@@ -897,6 +935,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Ongoing",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A residential apartment in North Office Para, Ranchi, for Adharshila Structures Pvt. Ltd. Flats with cantilevered balconies rise above stilt parking, and a vertical feature in timber-toned louvres marks the entrance."
+    },
     "images": [
       "../../project-photos/bhagat-bhavan/01.jpg?v=dac8f8f2",
       "../../project-photos/bhagat-bhavan/02.jpg?v=25598a64"
@@ -919,6 +960,9 @@ window.PROJECTS = [
     "region": "Rest of India",
     "status": "Ongoing",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A family bungalow in Salvador do Mundo, Goa. Sloping tiled roofs, deep verandas and stone details respond to the Goan climate and tradition, while generous terraces and balconies open the home to its garden."
+    },
     "images": [
       "../../project-photos/sdm-house/01.jpg?v=6b538085",
       "../../project-photos/sdm-house/02.jpg?v=6d4a5afd",
@@ -945,6 +989,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Ongoing",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A residential apartment in North Office Para, Ranchi, for Adharshila Structures Pvt. Ltd. Flats are arranged around a central core, each with its own foyer, balconies and good cross ventilation."
+    },
     "images": [
       "../../project-photos/uma-enclave/01.jpg?v=4ac1134d"
     ],
@@ -965,6 +1012,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "Interiors for a pharmacy in North Office Para, Ranchi. Bright, backlit display shelving keeps products easy to see and reach, with a clear counter and an open floor for customers, and a lit shopfront that stands out on the street."
+    },
     "images": [
       "../../project-photos/pharmacy-dashmesh/01.jpg?v=cc31883f",
       "../../project-photos/pharmacy-dashmesh/02.jpg?v=b4225aeb",
@@ -989,13 +1039,12 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Completed",
     "scope": "Design Consultancy",
-    "text": [
-      3
-    ],
+    "texts": {
+      "3": "UAS has designed a Chartered Accountant's office in Goregaon West, Mumbai, that perfectly blends modern professionalism with warmth and smart functionality. The design language is rooted in clean lines and natural finishes, with sleek white walls, black-framed glass partitions, and polished concrete floors forming a contemporary base. This is balanced by extensive use of light-toned wood in desks, cabinetry, and paneling, lending the space a sense of sophistication that feels approachable and welcoming.\n\nThe office emphasizes openness and transparency through glass partitions that maintain connectivity while defining work zones. Creative wall graphics, including finance-inspired doodles and a bold “TEAMWORK” mural, infuse the workspace with energy and reinforce the brand’s values. Biophilic touches with potted greenery add calmness and freshness, while ergonomic furniture ensures employee comfort and well-being.\n\nEvery square foot is optimized with a thoughtful layout—long communal desks encourage collaboration, private cabins allow focus, and a well-equipped meeting room supports discussions and decision-making. The result is a workspace that inspires productivity, creativity, and growth in equal measure."
+    },
     "images": [
       "../../assets/uploads/2025/09/a1.jpg",
       "../../assets/uploads/2025/09/a2.jpg",
-      "../../assets/uploads/2025/09/a4.jpg",
       "../../assets/uploads/2025/09/a3.jpg",
       "../../assets/uploads/2025/09/a5.jpg",
       "../../assets/uploads/2025/09/a6.jpg",
@@ -1029,7 +1078,6 @@ window.PROJECTS = [
       "1000x600",
       "1000x600",
       "1000x600",
-      "1000x600",
       "1000x600"
     ],
     "folder": "a-bangani-and-associates-office"
@@ -1046,6 +1094,9 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Completed",
     "scope": "Design and Build",
+    "texts": {
+      "2": "A 3.5BHK home at Kemps Corner, Mumbai, designed and built by UAS. Soft greens, wood and stone give the living and dining spaces a calm feel, and fluted wood panelling and curved details carry through the bedrooms and a compact, well-planned kitchen."
+    },
     "images": [
       "../../assets/uploads/2025/09/2-26.jpg",
       "../../assets/uploads/2025/09/1-29.jpg",
@@ -1078,6 +1129,9 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Ongoing",
     "scope": "Design and Build",
+    "texts": {
+      "2": "A compact dental clinic in Thane West. Soft curves, blush and wood tones and large windows make the treatment rooms feel calm and bright, with a welcoming reception desk at the entrance."
+    },
     "images": [
       "../../assets/uploads/2025/09/1-30.jpg",
       "../../assets/uploads/2025/09/2-27.jpg",
@@ -1105,12 +1159,11 @@ window.PROJECTS = [
     "status": "Completed",
     "scope": "Design & Build",
     "pin": 7,
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "The Gunwant Gandhi Family Medical Centre physiotherapy center, designed by UAS, showcases a modern and welcoming interior. Soft wood paneling and frosted glass give the space a professional yet relaxing feel, while recessed lighting ensures bright, even illumination throughout. The use of vibrant therapy equipment, playful wall art, and spacious layouts provide both a cheerful atmosphere and functional zones for treatment and exercise. Ergonomic chairs, cushioned mats, and wide walkways enhance patient comfort and accessibility, making the center ideal for rehabilitation and wellness activities."
+    },
     "images": [
       "../../project-photos/ggfmc-physiotherapy-center/01.jpg?v=0d5722c8",
-      "../../project-photos/ggfmc-physiotherapy-center/02.jpg?v=036b52a2",
       "../../project-photos/ggfmc-physiotherapy-center/03.jpg?v=a1be5cfe",
       "../../project-photos/ggfmc-physiotherapy-center/04.jpg?v=f8f13d27",
       "../../project-photos/ggfmc-physiotherapy-center/05.jpg?v=d0112cea",
@@ -1119,7 +1172,6 @@ window.PROJECTS = [
     ],
     "sizes": [
       "1672x941",
-      "1213x682",
       "1672x941",
       "1672x941",
       "1672x941",
@@ -1140,6 +1192,9 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A 4BHK home in Goregaon West, Mumbai. Arched openings, cove lighting and a soft palette of white, grey and wood tie the spaces together, from a marble-topped dining area to bedrooms with built-in study desks and a modern kitchen."
+    },
     "images": [
       "../../project-photos/4bhk-residence-goregaon-west/01.jpg?v=bb6e466e",
       "../../project-photos/4bhk-residence-goregaon-west/02.jpg?v=d6ed4641",
@@ -1180,6 +1235,9 @@ window.PROJECTS = [
     "region": "International",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "Interiors for a family bungalow in Harrow, London. Each room has its own character: a living room with a world-map feature wall, bedrooms in fresh greens with wooden floors, and a playful kids' room with mountain murals, a climbing wall and a racing-car bed."
+    },
     "images": [
       "../../assets/uploads/2025/09/2-30.jpg",
       "../../assets/uploads/2025/09/1-33.jpg",
@@ -1210,12 +1268,11 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Completed",
     "scope": "Design & Build",
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "The \"Doctor's Retreat\" apartment, a 2BHK designed by Urban Arch Studio in Malad East, Mumbai, exemplifies a harmonious blend of modern-contemporary style with functional elegance. Perched on the 18th floor, the residence capitalizes on its north and west-facing orientation, offering sweeping views that become an integral part of the living experience.\n\nThe interior design thoughtfully combines natural wood textures with a palette of soft neutrals, creating an inviting and warm ambiance. This serene backdrop is subtly punctuated by select pops of colour, adding depth and visual interest without overwhelming the space.\n\nThe living and dining areas flow seamlessly, showcasing bespoke furniture pieces that are both stylish and practical. The dining table, with its light marble top and elegant chairs, sits adjacent to a feature wall that incorporates both decorative elements and functional storage.\n\nThroughout the home, clever storage solutions are integrated, ensuring a clutter-free environment that is essential for urban living. Curated décor, from distinctive lighting fixtures to carefully chosen artwork, adds a personal touch, reflecting the clients' refined tastes. The \"Doctor's Retreat\" is not just an apartment; it's a sophisticated urban sanctuary, meticulously designed to offer both serenity and functionality to its discerning occupants."
+    },
     "images": [
       "../../project-photos/2bhk-residence-malad-east/01.jpg?v=08431dd0",
-      "../../project-photos/2bhk-residence-malad-east/02.jpg?v=69ddf0a9",
       "../../project-photos/2bhk-residence-malad-east/03.jpg?v=c6d02b3c",
       "../../project-photos/2bhk-residence-malad-east/04.jpg?v=0d0cd4d3",
       "../../project-photos/2bhk-residence-malad-east/05.jpg?v=94863a03",
@@ -1223,7 +1280,6 @@ window.PROJECTS = [
     ],
     "sizes": [
       "1670x941",
-      "1213x682",
       "1671x941",
       "1671x941",
       "1671x941",
@@ -1243,12 +1299,11 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Completed",
     "scope": "Design & Build",
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "This project showcases a modern contemporary interior design style that blends luxurious finishes and minimalist elegance. The spaces are defined by neutral tones, marble flooring, and plush upholsteries, creating a refined and spacious atmosphere. Artistic wall panels, statement lighting, and rich wooden accents infuse sophistication and warmth throughout the home, while subtle traditional touches, such as the intricately carved mandir and carefully placed cultural artwork, enhance the modern aesthetic without overwhelming it. The bedroom stands out with its artistic feature wall, soft drapery, and cozy bedding, offering a serene retreat. Overall, the design seamlessly balances luxury, comfort, and contemporary style with thoughtful cultural details for an inviting and timeless feel."
+    },
     "images": [
       "../../assets/uploads/2025/09/2-32.jpg",
-      "../../assets/uploads/2025/09/1-35.jpg",
       "../../assets/uploads/2025/09/3-25.jpg",
       "../../assets/uploads/2025/09/4-21.jpg",
       "../../assets/uploads/2025/09/6-12.jpg",
@@ -1293,7 +1348,6 @@ window.PROJECTS = [
       "1000x600",
       "1000x600",
       "1000x600",
-      "1000x600",
       "1000x600"
     ],
     "folder": "3bhk-residence-mulund-west"
@@ -1310,6 +1364,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Completed",
     "scope": "Design and Build",
+    "texts": {
+      "2": "A 2BHK home in Lalpur, Ranchi, designed and built by UAS. Light floors, cove lighting and olive-green upholstery make the living room warm and open, alongside a glossy modular kitchen and a solid-wood dining set."
+    },
     "images": [
       "../../project-photos/2bhk-residence-lalpur/01.jpg?v=11f88d6d",
       "../../project-photos/2bhk-residence-lalpur/02.jpg?v=9e8d6ae2",
@@ -1338,17 +1395,15 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Completed",
     "scope": "Design & Build",
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "The Psoraquest Homoeopathic Clinic, designed by UAS in Mulund West, showcases a contemporary and functional design style with a clear emphasis on warmth, professionalism, and a calming atmosphere.\n\nClean lines and neutral colours enhance the brightness and warmth throughout the space, while ample natural light and modern lighting fixtures create an inviting atmosphere ideal for healing and consultation.\n\nThoughtfully arranged seating, uncluttered workspaces, and practical cabinetry underscore the clinic’s emphasis on comfort and functionality. Decorative touches, such as select artwork, shelf displays, and indoor plants, add character and a personal feel without overwhelming the minimalist aesthetic. Together, these design choices ensure that every visit to Psoraquest Homoeopathic Clinic is welcoming, serene, and reassuring for patients seeking quality care in a soothing setting."
+    },
     "images": [
       "../../assets/uploads/2025/09/1-37.jpg",
-      "../../assets/uploads/2025/09/2-34.jpg",
       "../../assets/uploads/2025/09/4-23.jpg",
       "../../assets/uploads/2025/09/3-27.jpg"
     ],
     "sizes": [
-      "1000x600",
       "1000x600",
       "1000x600",
       "1000x600"
@@ -1367,6 +1422,9 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A 2BHK guest house in Borivali East, Mumbai. Warm wood floors and furniture, cream wardrobes and a cheerful floral backsplash in the kitchen create a cosy, easy-to-live-in home for visiting guests."
+    },
     "images": [
       "../../project-photos/guest-house-borivali-east/01.jpg?v=4bdb6f23",
       "../../project-photos/guest-house-borivali-east/02.jpg?v=32608b1d",
@@ -1400,6 +1458,9 @@ window.PROJECTS = [
     "status": "Completed",
     "scope": "Design and Build",
     "pin": 9,
+    "texts": {
+      "2": "Interiors for a bungalow in Harmu, Ranchi, designed and built by UAS. A bright kitchen in soft blue with glass-fronted cabinets sits alongside living spaces with a backlit TV wall framed by tropical planting."
+    },
     "images": [
       "../../project-photos/bungalow-interiors-harmu/01.jpg?v=c4e09d2c",
       "../../project-photos/bungalow-interiors-harmu/02.jpg?v=65368d6f"
@@ -1422,16 +1483,14 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Completed",
     "scope": "Design & Build",
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "This thoughtfully redesigned Dahisar home was envisioned for a Dubai-based couple and their 90-year-old mother. The interiors blend contemporary Indian elegance with comfort and practicality for senior living. Neutral tones, custom furniture, and curated art create a serene yet sophisticated atmosphere. Spatial openness was enhanced with extended windows, layered lighting, and compact, well-crafted furniture. The modular kitchen in white and deep blue combines sleek aesthetics with functionality. Overall, the home feels calm, light-filled, and culturally rooted — a timeless sanctuary for its elderly resident and welcoming for its globe-trotting owners."
+    },
     "images": [
       "../../assets/uploads/2025/09/2-36.jpg",
-      "../../assets/uploads/2025/09/1-39.jpg",
       "../../assets/uploads/2025/09/3-28.jpg"
     ],
     "sizes": [
-      "1000x600",
       "1000x600",
       "1000x600"
     ],
@@ -1449,6 +1508,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "An office in Ashok Nagar, Ranchi, for Member of Parliament Sanjay Seth. The plan brings together a reception, waiting area, VIP lounge, meeting room and the MP's chamber, finished in exposed brick, warm wood and lively yellow-green accents."
+    },
     "images": [
       "../../assets/uploads/2026/06/01.png",
       "../../assets/uploads/2026/06/02.png",
@@ -1481,6 +1543,9 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A compact 1BHK home in Versova, Andheri, Mumbai. Fresh greens, wood and indoor plants make the small living room feel calm and lively, with built-in seating and storage making the most of every square foot."
+    },
     "images": [
       "../../project-photos/1bhk-residence-versova/01.jpg?v=aacd8300"
     ],
@@ -1501,12 +1566,11 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Completed",
     "scope": "Design Consultancy",
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "Urban Arch Studio designed this 3BHK residence blending modern luxury with personal expression. The flat features a warm and artistic living room with wooden textures and bold accents, a refined dining space with marble finishes, and a serene puja room crafted with traditional elements. The master bedroom offers a calm teal-toned retreat, the guest bedroom reflects earthy sophistication, and the kids’ bedroom bursts with colour and creativity. Every space is thoughtfully curated to reflect comfort, function, and style."
+    },
     "images": [
       "../../assets/uploads/2025/09/1-40.jpg",
-      "../../assets/uploads/2025/09/2-37.jpg",
       "../../assets/uploads/2025/09/4-24.jpg",
       "../../assets/uploads/2025/09/3-29.jpg",
       "../../assets/uploads/2025/09/6-13.jpg",
@@ -1517,7 +1581,6 @@ window.PROJECTS = [
       "../../assets/uploads/2025/09/9-5.jpg"
     ],
     "sizes": [
-      "1000x600",
       "1000x600",
       "1000x600",
       "1000x600",
@@ -1542,6 +1605,9 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A 2BHK home in Seawoods, Navi Mumbai. Dark wood panelling, an open living and dining space and a cosy mix of furniture and art make it a warm family home."
+    },
     "images": [
       "../../assets/uploads/2025/09/1-41.jpg",
       "../../assets/uploads/2025/09/2-38.jpg",
@@ -1566,6 +1632,9 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Proposed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A proposed boutique garments showroom in Bandra West, Mumbai. Blush walls, fashion sketches, soft seating and track lighting turn the small shop into an elegant space to display and try on clothes."
+    },
     "images": [
       "../../project-photos/garments-showroom-bandra-west/01.jpg?v=2e6d0446"
     ],
@@ -1586,6 +1655,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Completed",
     "scope": "Design & Build",
+    "texts": {
+      "2": "A 3BHK home in Kathal More, Ranchi, designed and built by UAS. The compact kitchen pairs textured tiles with warm countertops and practical storage."
+    },
     "images": [
       "../../project-photos/3bhk-residence-kathal-more/01.jpg?v=be069904"
     ],
@@ -1606,6 +1678,9 @@ window.PROJECTS = [
     "region": "Rest of Jharkhand",
     "status": "Completed",
     "scope": "Design & Build",
+    "texts": {
+      "2": "A 3BHK home in Kandra, Jamshedpur, designed and built by UAS. A slatted partition separates the living and dining areas, with a mandir, marble floors and classic furniture in soft cream tones."
+    },
     "images": [
       "../../assets/uploads/2025/09/1-42.jpg",
       "../../assets/uploads/2025/09/2-39.jpg"
@@ -1628,6 +1703,9 @@ window.PROJECTS = [
     "region": "Rest of Jharkhand",
     "status": "Completed",
     "scope": "Design & Build",
+    "texts": {
+      "2": "A 3BHK home in Bokaro, Jharkhand, designed and built by UAS. A slatted wooden screen divides the living and dining spaces, and each bedroom has its own character, from a calm master bedroom to a bright yellow kids' room."
+    },
     "images": [
       "../../assets/uploads/2025/09/1-43.jpg",
       "../../assets/uploads/2025/09/2-40.jpg",
@@ -1654,6 +1732,9 @@ window.PROJECTS = [
     "region": "Rest of Jharkhand",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A 3BHK home in Deogarh, Jharkhand. A large living room with a sculptural chandelier and an open kitchen beyond, with wood-panelled walls and soft lighting in the bedrooms."
+    },
     "images": [
       "../../assets/uploads/2025/09/1-44.jpg",
       "../../assets/uploads/2025/09/2-41.jpg",
@@ -1678,6 +1759,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Completed",
     "scope": "Design & Build",
+    "texts": {
+      "2": "A bedroom in Hinoo, Ranchi, designed and built by UAS. Warm wood panelling, cove lighting and built-in storage frame the bed, with a sitting corner and a dedicated work desk."
+    },
     "images": [
       "../../project-photos/bedroom-hinoo/01.jpg?v=0e3d6624",
       "../../project-photos/bedroom-hinoo/02.jpg?v=5481d9a2",
@@ -1702,12 +1786,11 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Completed",
     "scope": "Design Consultancy",
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "A sophisticated haven in the sky, this 2.5 BHK home embodies the essence of elevated living. Perched on the 27th floor, it frames sweeping city views while blending modern elegance with everyday comfort. The design celebrates light, luxury, and lifestyle through a calming neutral palette, rich textures, and curated finishes. Subtle details like concealed lighting, reflective surfaces, and a striking marble TV wall add depth and refinement, while pops of colour keep the atmosphere vibrant and inviting. Every element reflects a tailored approach—crafted to create a timeless yet personal home that feels both contemporary and warm."
+    },
     "images": [
       "../../assets/uploads/2025/09/2-43.jpg",
-      "../../assets/uploads/2025/09/1-46.jpg",
       "../../assets/uploads/2025/09/3-34.jpg",
       "../../assets/uploads/2025/09/4-27.jpg",
       "../../assets/uploads/2025/09/5-18.jpg",
@@ -1716,7 +1799,6 @@ window.PROJECTS = [
       "../../assets/uploads/2025/09/8-7.jpg"
     ],
     "sizes": [
-      "1000x600",
       "1000x600",
       "1000x600",
       "1000x600",
@@ -1739,6 +1821,9 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Proposed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A 2.5BHK home in Mulund West, Mumbai. Layered false ceilings, a carved mandir, textured feature walls and a soft palette of pink, grey and wood give each room its own mood, along with a sleek kitchen."
+    },
     "images": [
       "../../project-photos/2-5bhk-residence-mulund-west/01.jpg?v=7669178e",
       "../../project-photos/2-5bhk-residence-mulund-west/02.jpg?v=81dbf280",
@@ -1804,12 +1889,11 @@ window.PROJECTS = [
     "status": "Completed",
     "scope": "Design Consultancy",
     "pin": 4,
-    "text": [
-      2
-    ],
+    "texts": {
+      "2": "At The Curve Dental Solutions, every detail is designed to bring together precision, comfort, and elegance. Located in the heart of Laxmi Industrial Estate, the clinic is more than just a dental space — it is an experience. Soft curves, soothing pastels, and subtle gold accents create an inviting ambiance, while efficient planning ensures seamless functionality. From the reception to the operatory, every corner reflects a balance of clinical expertise and modern aesthetics. Here, dentistry is redefined — where minimal design meets maximum care, and every smile begins in a space crafted with luxury, light, and lasting comfort."
+    },
     "images": [
       "../../assets/uploads/2025/09/2-45.jpg",
-      "../../assets/uploads/2025/09/1-48.jpg",
       "../../assets/uploads/2025/09/3-36.jpg",
       "../../assets/uploads/2025/09/4-28.jpg",
       "../../assets/uploads/2025/09/6-15.jpg",
@@ -1819,7 +1903,6 @@ window.PROJECTS = [
       "../../assets/uploads/2025/09/9-6.jpg"
     ],
     "sizes": [
-      "1000x600",
       "1000x600",
       "1000x600",
       "1000x600",
@@ -1843,6 +1926,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "Aranya is a pure vegetarian restaurant at Hotel Green Acres on Airport Road, Ranchi. Indoor dining with a green wall and timber ceiling opens onto a rooftop terrace with views over the city, lit warmly for evenings."
+    },
     "images": [
       "../../project-photos/aranya-restaurant/01.jpg?v=c479d9e2",
       "../../project-photos/aranya-restaurant/02.jpg?v=e82f6650",
@@ -1869,6 +1955,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Ongoing",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "Lobby design for Oak Elegance, a residential project by NKCPL in Kathal More, Ranchi. Patterned floor tiles, fluted wall panels and mustard-toned seating create a warm reception and waiting area that welcomes residents and visitors."
+    },
     "images": [
       "../../project-photos/oak-elegance/01.jpg?v=e5bd3d47",
       "../../project-photos/oak-elegance/02.jpg?v=61ca092a",
@@ -1897,6 +1986,9 @@ window.PROJECTS = [
     "region": "Rest of India",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "Landscape design for a farmhouse in Tirumalapur, Telangana, covering about 1,08,893 sq.ft. The planting plan places fruit trees, flowering shrubs and shade trees in groups around the house, with tree-lined edges along the boundaries."
+    },
     "images": [
       "../../assets/uploads/2025/09/21-A-13_CV-Farmhouse.jpg"
     ],
@@ -1917,6 +2009,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Proposed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A proposed entrance gate for Gossner College on Club Road, Ranchi. Stone-clad piers carry a wide canopy with the college's name, framed by flowering planters, giving the campus a dignified and welcoming front."
+    },
     "images": [
       "../../project-photos/gossner-college-gate/01.jpg?v=27e1dd14"
     ],
@@ -1937,6 +2032,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Completed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "Landscape design for Oak Elegance, a residential project by NKCPL in Kathal More, Ranchi, covering about 99,904 sq.ft. Gardens, play areas, a pool, seating courts and a temple are woven around the buildings, with planting and lighting along the drives."
+    },
     "images": [
       "../../project-photos/oak-elegance-landscape/01.jpg?v=b7c22b48",
       "../../project-photos/oak-elegance-landscape/02.jpg?v=96b3a914",
@@ -1967,6 +2065,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Proposed",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A proposed entrance gate for St. Michael's School in Pahartoli, Ranchi. A broad canopy bearing the school's name and crest spans the entry, with planting and a clear, safe way in for students."
+    },
     "images": [
       "../../project-photos/st-michael-s-school-gate/01.jpg?v=1950680b"
     ],
@@ -1987,6 +2088,9 @@ window.PROJECTS = [
     "region": "Ranchi",
     "status": "Ongoing",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "Landscape design for Oak Forest, a residential project by NKCPL in Kathal More, Ranchi, covering about 2,91,855 sq.ft. along a river. The design includes a resort-style pool and clubhouse, children's play areas, jogging tracks and a riverside green edge."
+    },
     "images": [
       "../../project-photos/oak-forest/01.jpg?v=751edc24",
       "../../project-photos/oak-forest/02.jpg?v=471536dd",
@@ -2014,6 +2118,9 @@ window.PROJECTS = [
     "status": "Ongoing",
     "scope": "Design Consultancy",
     "pin": 6,
+    "texts": {
+      "2": "Triveni Garden is a residential development in Ranchi for Rameshwaram Industries. Three blocks of flats around central cores rise above stilt parking, set in a landscaped site with a lit boundary wall along the road."
+    },
     "images": [
       "../../project-photos/triveni-garden/01.jpg?v=90e76ab1",
       "../../project-photos/triveni-garden/02.jpg?v=3ec18fbe"
@@ -2036,6 +2143,9 @@ window.PROJECTS = [
     "region": "Rest of Jharkhand",
     "status": "Ongoing",
     "scope": "Design Consultancy",
+    "texts": {
+      "2": "A plotted development of about 11 acres at Kalamati, Khunti, for Rameshwaram Industries, set along a river. Residential plots are planned around tree-lined roads with a riverside promenade and green pockets."
+    },
     "images": [
       "../../project-photos/rameshwaram-vatika/01.jpg?v=5c189989",
       "../../project-photos/rameshwaram-vatika/02.jpg?v=29f0bfe4",
@@ -2060,6 +2170,9 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Completed",
     "scope": "Design & Build",
+    "texts": {
+      "2": "A 2BHK home in Lower Parel, Mumbai, designed and built by UAS. Warm wood, backlit panels and arched glass cabinets bring a soft glow to the living room, with a cosy bedroom study corner looking out over the city."
+    },
     "images": [
       "../../project-photos/2bhk-residence-lower-parel/01.jpg?v=906d730b",
       "../../project-photos/2bhk-residence-lower-parel/02.jpg?v=e0a6fce6",
@@ -2092,6 +2205,9 @@ window.PROJECTS = [
     "region": "Mumbai",
     "status": "Ongoing",
     "scope": "Design & Build",
+    "texts": {
+      "2": "A 3BHK home in Thane, designed and built by UAS. Light oak, cream and soft cove lighting run through the living and dining spaces, with backlit display units and an arched mandir niche as the centrepiece."
+    },
     "images": [
       "../../project-photos/3bhk-residence-thane/01.jpg?v=33778a53",
       "../../project-photos/3bhk-residence-thane/02.jpg?v=9ef6e4b5"

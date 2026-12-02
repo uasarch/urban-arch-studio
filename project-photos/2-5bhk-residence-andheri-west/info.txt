@@ -8,6 +8,9 @@
 #   Featured: yes = show it in "Selected work" on the home page
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as the second slide and on its own page.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
 Title: 2.5BHK Residence, Andheri West
 Category: Interior Design
@@ -22,4 +25,5 @@ Status: Completed
 Scope: Design Consultancy
 Featured: no
 Pin:
-Text photos: 2
+Text photos:
+Description: A sophisticated haven in the sky, this 2.5 BHK home embodies the essence of elevated living. Perched on the 27th floor, it frames sweeping city views while blending modern elegance with everyday comfort. The design celebrates light, luxury, and lifestyle through a calming neutral palette, rich textures, and curated finishes. Subtle details like concealed lighting, reflective surfaces, and a striking marble TV wall add depth and refinement, while pops of colour keep the atmosphere vibrant and inviting. Every element reflects a tailored approach—crafted to create a timeless yet personal home that feels both contemporary and warm.

@@ -8,6 +8,9 @@
 #   Featured: yes = show it in "Selected work" on the home page
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as the second slide and on its own page.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
 Title: CV Farmhouse
 Category: Landscape
@@ -23,3 +26,4 @@ Scope: Design Consultancy
 Featured: no
 Pin:
 Text photos:
+Description: Landscape design for a farmhouse in Tirumalapur, Telangana, covering about 1,08,893 sq.ft. The planting plan places fruit trees, flowering shrubs and shade trees in groups around the house, with tree-lined edges along the boundaries.

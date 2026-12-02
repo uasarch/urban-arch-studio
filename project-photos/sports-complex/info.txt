@@ -8,6 +8,9 @@
 #   Featured: yes = show it in "Selected work" on the home page
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as the second slide and on its own page.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
 Title: Sports Complex
 Category: Architecture
@@ -22,4 +25,5 @@ Status: Completed
 Scope: Design Consultancy
 Featured: no
 Pin: 5
-Text photos: 2
+Text photos:
+Description: Where architecture meets athletic spirit, the Jumeirah Heights Sports Complex stands as a dynamic hub for sports, wellness, and community. Designed for performance and built for connection, it blends play, movement, and modern design into an iconic destination for fitness and recreation. With architecture that inspires active living, the complex brings sport, leisure, and lifestyle under one roof—crafted spaces for champions and communities alike.

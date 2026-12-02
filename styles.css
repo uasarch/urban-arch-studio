@@ -216,12 +216,27 @@ p + p { margin-top: 1.1rem; }
 .pd-strip:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 /* each photo fits whole inside the strip (never wider than it), keeping its own proportions */
 .pd-strip img { flex: none; width: auto; height: auto; max-width: 100%; max-height: clamp(300px, 62vh, 600px); scroll-snap-align: start; cursor: zoom-in; background: var(--tint); }
+/* Project description, shown as a text slide after the cover photo (Projects page and project pages) */
+/* 16:9 like the photos; text that does not fit goes on to the next slide (script.js), never a scrollbar */
+.slide-text { box-sizing: border-box; aspect-ratio: 16 / 9; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1em; padding: clamp(20px, 4%, 56px) clamp(24px, 6%, 80px); background: var(--tint); color: var(--ink); font-size: clamp(.95rem, 1.1vw, 1.1rem); line-height: 1.7; text-wrap: pretty; }
+.slide-text p { margin: 0; width: 100%; max-width: 64ch; }
+.slide-text .st-h { font-family: var(--head); font-weight: 500; margin-top: .5em; }
+.slide-text .st-h:first-child { margin-top: 0; }
+.slide-text .st-li { position: relative; padding-left: 1.2em; margin-top: -.55em; }
+.slide-text .st-li::before { content: "•"; position: absolute; left: .1em; }
+.slide-text .st-sub { padding-left: 2.4em; }
+.slide-text .st-sub::before { content: "–"; left: 1.2em; }
+.slide-text .st-cont::before { content: none; }
+.pd-strip .pd-text { flex: none; width: min(100%, calc(clamp(300px, 62vh, 600px) * 16 / 9)); scroll-snap-align: start; animation: pd-rise .8s var(--ease-out) both; animation-delay: 300ms; }
 @media (max-width: 760px) {
   .page-head.plain { padding-top: 40px; }
   .pd { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px 0 32px; }
   .pd-info { min-height: 0; }
   .pd-strip { order: -1; }
   .pd-strip img { max-height: min(62vw, 420px); }
+  .pd-strip .pd-text { width: min(100%, calc(min(62vw, 420px) * 16 / 9)); }
+  .slide-text { font-size: .82rem; line-height: 1.55; gap: .75em; padding: 14px 18px; }
+  .slide-text .st-li { margin-top: -.4em; }
   .pd-nav { margin-top: 0; }
 }
 
@@ -281,7 +296,7 @@ p + p { margin-top: 1.1rem; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
-  .pd, .pd-info > *, .pd-facts > div, .pd-strip img { animation: none !important; }
+  .pd, .pd-info > *, .pd-facts > div, .pd-strip img, .pd-strip .pd-text { animation: none !important; }
   .pj-media, .pj-media img, .pj p, .pj h3 span { transition: none !important; }
   .hero-slider img { transition: none; }
 }

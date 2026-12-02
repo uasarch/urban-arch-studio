@@ -129,6 +129,37 @@ def description(p):
     return " ".join(parts)
 
 
+def meta_description(p):
+    """For search results: the project's first text slide (about 160 characters), else the summary."""
+    texts = p.get("texts") or {}
+    first = texts[min(texts, key=int)] if texts else ""
+    text = " ".join(first.split())
+    if not text:
+        return description(p)
+    if len(text) <= 160:
+        return text
+    cut = text[:157].rsplit(" ", 1)[0].rstrip(",;:-–—")
+    return cut + "…"
+
+
+def text_html(text):
+    """A text slide: paragraphs; a short line with no full stop is a heading, "• " starts a list item
+    (the same rules as work.js)."""
+    out = []
+    for x in (x.strip() for x in re.split(r"\n\s*\n", str(text or ""))):
+        if not x:
+            continue
+        if re.match(r"^[•·▪]\s", x):
+            out.append(f'<p class="st-li">{esc(re.sub(r"^[•·▪]\s+", "", x))}</p>')
+        elif re.match(r"^[o–-]\s", x):
+            out.append(f'<p class="st-li st-sub">{esc(re.sub(r"^[o–-]\s+", "", x))}</p>')
+        elif len(x) <= 60 and not re.search(r"[.!?:,;]$", x):
+            out.append(f'<p class="st-h">{esc(x)}</p>')
+        else:
+            out.append(f"<p>{esc(x)}</p>")
+    return "".join(out)
+
+
 def alt_text(p, n):
     where = f", {p['location']}" if p.get("location") else ""
     return f"{p['title']}{where}: photo {n + 1}"
@@ -152,7 +183,8 @@ def render(p, prev_p, next_p, chrome_parts):
     header, footer, css_attr, js_attr = chrome_parts
     url = f"{SITE}/projects/{p['id']}/"
     title = page_title(p)
-    desc = description(p)
+    desc = meta_description(p)
+    summary = description(p)
     cover = abs_url(p["images"][0]) if p["images"] else f"{SITE}/assets/og-image.jpg"
     label = LABELS.get(p["category"], "")
     cat_line = label + (f" · {p['sector']}" if p.get("sector") else "")
@@ -163,10 +195,15 @@ def render(p, prev_p, next_p, chrome_parts):
         m = re.match(r"^(\d+)x(\d+)$", sizes[n]) if n < len(sizes) else None
         return f' width="{m.group(1)}" height="{m.group(2)}"' if m else ""
 
-    photos = "\n".join(
+    figures = [
         f'        <figure><img src="{esc(src)}" alt="{esc(alt_text(p, n))}"{size_attrs(n)}'
         f' loading="{"eager" if n < 2 else "lazy"}" decoding="async"></figure>'
-        for n, src in enumerate(p["images"]))
+        for n, src in enumerate(p["images"])]
+    texts = p.get("texts") or {}
+    for pos in sorted(texts, key=int):  # a text slide for place 5 is the 5th slide, as on the Projects page
+        figures.insert(min(int(pos) - 1, len(figures)),
+                       f'        <figure class="pp-text"><div class="slide-text">{text_html(texts[pos])}</div></figure>')
+    photos = "\n".join(figures)
     ld = [{
         "@context": "https://schema.org", "@type": "CreativeWork", "name": p["title"],
         "headline": p["title"], "description": desc, "url": url,
@@ -208,7 +245,7 @@ def render(p, prev_p, next_p, chrome_parts):
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>try{{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}}catch(e){{}}</script>
   <link rel="stylesheet" {css_attr}>
-  <link rel="stylesheet" href="project-page.css?v=1">
+  <link rel="stylesheet" href="project-page.css?v=3">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -221,7 +258,7 @@ def render(p, prev_p, next_p, chrome_parts):
         <p class="pp-crumbs"><a href="index.html">Home</a> / <a href="projects.html">Projects</a></p>
         <p class="pp-cat">{esc(cat_line)}</p>
         <h1>{esc(p['title'])}</h1>
-        <p class="pp-lead">{esc(desc)}</p>
+        <p class="pp-lead">{esc(summary)}</p>
         <dl>{rows}</dl>
         <p class="pp-cta"><a href="contact.html">Start a project with us <i class="fa-solid fa-arrow-right"></i></a></p>
       </aside>

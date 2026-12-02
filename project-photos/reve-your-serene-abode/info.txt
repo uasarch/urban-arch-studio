@@ -8,6 +8,9 @@
 #   Featured: yes = show it in "Selected work" on the home page
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as the second slide and on its own page.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
 Title: Reve_Your Serene Abode
 Category: Architecture
@@ -22,4 +25,38 @@ Status: Completed
 Scope: Design Consultancy
 Featured: no
 Pin: 1
-Text photos: 24, 25, 26, 27, 28
+Text photos:
+Text 24: Nestled in the serene hills of Jambrung, Karjat, this private bungalow is surrounded by the majestic Sahyadri ranges, offering breathtaking panoramic views in every direction. The site transforms into a paradise during the monsoon season, with more than a hundred waterfalls cascading down the mountainsides, creating a truly magical atmosphere.
+Text 24: Design Philosophy & Site Integration
+Text 24: The design of the bungalow is deeply rooted in responding to the microclimate and topography of the site. The building's orientation and layout were carefully planned to enhance thermal comfort and visual connection to the surrounding nature.
+Text 24: • South-facing walls house the services (toilets, passages), providing an effective thermal buffer against the intense southern heat, helping regulate indoor temperatures.
+Text 24: • On the north side, a beautifully designed L-shaped swimming pool sits partially shaded by the building’s mass, ensuring comfortable use even during late mornings and reducing evaporation losses.
+Text 24: • The site’s natural contours are cleverly used to embed a parking structure below the main plinth level, rendering parked vehicles invisible from the main road while maintaining a continuous garden landscape above.
+Text 25: Site Integration & Planning
+Text 25: The design responds to the microclimate and topography of the site. The bungalow is set within a gently contoured terrain, allowing us to discreetly tuck the parking area beneath the ground level, maintaining the site's visual openness. A lush garden flows over the parking structure, ensuring a seamless landscape with no vehicular elements in view from the approach road. To shield the structure from the intense southern sun, all services — including toilets, utility passages, and the back kitchen — are strategically placed along the south side. In contrast, the north side opens up to a large L-shaped swimming pool, positioned to receive diffused daylight and partial shadow from the building throughout the day, making it comfortable for use well into late mornings and early afternoons.
+Text 25: Architectural Planning & Interior Zoning
+Text 25: The bungalow is laid out in an L-shaped configuration, harmonizing with the landscape and allowing most interior spaces to enjoy mountain or pool views.
+Text 26: Ground Floor Plan Includes:
+Text 26: • Entrance foyer leading to a formal living room.
+Text 26: • Informal living area on the other side, both connected by a double-height transition space that breaks the volume beautifully and introduces vertical drama.
+Text 26: • Show kitchen with an open breakfast counter, backed by a fully equipped service kitchen and a connected wash area. A discreet rear entry leads to the kitchen garden.
+Text 26: • A double-height dining space anchors the heart of the home, adding grandeur and openness.
+Text 26: • Library/study room, common toilet with steam room, and a generous master suite with a lounge, walk-in wardrobe, expansive master bathroom, and an open-to-sky bathing area.
+Text 26: • The informal living room extends outwards to a deck on one side and balconies on the other, enhancing the indoor-outdoor connect.
+Text 27: First Floor Layout: Recreation Meets Privacy
+Text 27: • A dedicated games room packed with amenities like pool table, table tennis, foosball, carrom, air hockey, chess, and other board games, offering indoor recreation for all age groups.
+Text 27: • A family lounge overlooking the dining below, maintaining visual continuity.
+Text 27: • Bedrooms with private balconies oriented to capture pool and mountain views.
+Text 27: • One exclusive room opens up to a private terrace with uninterrupted mountain vistas, perfect for meditative mornings.
+Text 27: • A terrace garden on this level offers a beautiful evening sit-out zone, overlooking the pool deck on one side and the mountain range on the other.
+Text 28: Outdoor Spaces & Landscape Design
+Text 28: The pool deck is an oasis in itself, featuring:
+Text 28: • An L-shaped swimming pool with:
+Text 28: o A sunken seating area adjacent to it.
+Text 28: o A 5-person jacuzzi.
+Text 28: o A separate kids’ pool.
+Text 28: o An outdoor rain shower.
+Text 28: The landscape is carefully curated to maintain privacy and natural immersion:
+Text 28: • A mini forest zone is developed within the site to serve as a meditative retreat.
+Text 28: • Dense plantation and mature trees along the south side offer natural solar shielding and create a tranquil microenvironment.
+Text 28: • The pool area is intentionally hidden from external views, ensuring privacy and exclusivity.

@@ -8,6 +8,9 @@
 #   Featured: yes = show it in "Selected work" on the home page
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as the second slide and on its own page.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
 Title: Statue of Oneness
 Category: Architecture
@@ -22,4 +25,10 @@ Status: Architecture Competition
 Scope: Design Consultancy
 Featured: no
 Pin: 2
-Text photos: 2, 3
+Text photos:
+Description: The Statue of Oneness project in Omkareshwar, Madhya Pradesh is a culturally and spiritually immersive center inspired by the teachings of Adi Shankaracharya and Advaita Vedanta, designed by Urban Arch Studio. It integrates nature, sustainable architecture, and modern technology to create engaging spaces for learning, relaxation, and exploration for all age groups.
+Text 3: Project Highlights
+Text 3: Spiritual & Cultural Experience: The center features a museum, amphitheater, high-tech auditorium, and rooftop experiential walks, all promoting the principles of Advaita Vedanta and celebrating local heritage.
+Text 3: User-Friendly Design: The scheme offers accessible paths, disabled-friendly circulation, and relaxing courtyards with water features and landscaped views.
+Text 3: Sustainability: Locally sourced materials, solar energy (over 31,000 sq.ft. panels), water harvesting, and indigenous landscaping ensure climate-responsive and environmentally conscious design.
+Text 3: Sensory Richness: The project creates vibrant environments that engage all five senses through interactive displays, diverse public spaces, and natural elements like water bodies and green cover.

@@ -8,6 +8,9 @@
 #   Featured: yes = show it in "Selected work" on the home page
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as the second slide and on its own page.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
 Title: Bungalow Extension
 Category: Architecture
@@ -23,3 +26,4 @@ Scope: Design Consultancy
 Featured: no
 Pin:
 Text photos:
+Description: An extension to a family bungalow in Birsa Nagar, Ranchi. The new floor adds bedrooms, an office and a chamber, while the street front is reworked with stone cladding, timber-framed windows and a covered car porch, so the old and new parts read as one home.

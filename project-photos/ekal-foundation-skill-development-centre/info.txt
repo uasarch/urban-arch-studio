@@ -8,6 +8,9 @@
 #   Featured: yes = show it in "Selected work" on the home page
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as the second slide and on its own page.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
 Title: Ekal Foundation – Skill Development Centre
 Category: Architecture
@@ -22,4 +25,6 @@ Status: Completed
 Scope: Design Consultancy
 Featured: no
 Pin: 3
-Text photos: 2
+Text photos:
+Description: A joint initiative by Ekal Gramothan Foundation and RR Kabel, Gramothan Vidyalaya is a residential campus that integrates formal education (Std. 6–10) with vocational training in tailoring, carpentry, computers, food processing, beauty & wellness, and more.
+Description: Planned with sustainable, low-cost, and locally responsive design, the campus includes classrooms, hostels, training centers, and community facilities. It aims to create a model rural education hub, equipping tribal and rural youth with the skills, confidence, and leadership to drive self-reliance and socio-economic growth in their communities.

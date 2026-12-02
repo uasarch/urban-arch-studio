@@ -496,6 +496,21 @@
   });
   galEl.addEventListener('mouseleave', () => galLight(null));
 
+  /* ---------- Text slides ("Description" and "Text 5" in info.txt), placed among the photos ---------- */
+  // a short line with no full stop is a heading; "• " starts a list item
+  const textHTML = t => String(t || '').split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).map(s =>
+    /^[•·▪]\s/.test(s) ? `<p class="st-li">${esc(s.replace(/^[•·▪]\s+/, ''))}</p>`
+      : /^[o–-]\s/.test(s) ? `<p class="st-li st-sub">${esc(s.replace(/^[o–-]\s+/, ''))}</p>`
+      : s.length <= 60 && !/[.!?:,;]$/.test(s) ? `<p class="st-h">${esc(s)}</p>` : `<p>${esc(s)}</p>`).join('');
+  // the slides in order: photos as { src, n }, text slides as { text }; a text slide for place 5 is the 5th slide
+  const slidesOf = p => {
+    const list = p.images.map((src, n) => ({ src, n }));
+    const texts = p.texts || {};
+    Object.keys(texts).map(Number).sort((a, b) => a - b)
+      .forEach(pos => list.splice(Math.min(pos - 1, list.length), 0, { text: texts[pos] }));
+    return list;
+  };
+
   /* ---------- One project, opened over the page ---------- */
   const pv = document.getElementById('projectView');
   const pvInfo = document.getElementById('pvInfo');
@@ -518,8 +533,8 @@
       <p class="pv-cat">${esc(LABELS[p.category] || '')}${p.sector ? ' · ' + esc(p.sector) : ''}</p>
       <h2 id="pvTitle">${esc(p.title)}</h2>
       <dl>${DETAILS.filter(([, k2]) => p[k2]).map(([l, k2]) => `<div><dt>${l}</dt><dd>${esc(p[k2])}</dd></div>`).join('')}</dl>`;
-    pvPhotos.innerHTML = p.images.map((src, n) =>
-      `<figure><img src="${esc(src)}" alt="${esc(p.title)} — photo ${n + 1}" loading="${n < 2 || n === photo ? 'eager' : 'lazy'}"></figure>`).join('');
+    pvPhotos.innerHTML = slidesOf(p).map(x => x.src ? `<figure data-i="${x.n}"><img src="${esc(x.src)}" alt="${esc(p.title)} — photo ${x.n + 1}" loading="${x.n < 2 || x.n === photo ? 'eager' : 'lazy'}"></figure>`
+      : `<figure class="pv-text"><div class="slide-text">${textHTML(x.text)}</div></figure>`).join('');
     pvPhotos.querySelectorAll('img').forEach(img => {
       const done = () => img.classList.add('ld');
       if (img.complete && img.naturalWidth) done(); else { img.addEventListener('load', done, { once: true }); img.addEventListener('error', done, { once: true }); }
@@ -531,10 +546,11 @@
       document.documentElement.classList.add('pv-lock');
       pv.querySelector('.pv-close').focus({ preventScroll: true });
     }
+    if (window.UASText) UASText.paginate(pvPhotos); // long text carries on to extra slides
     pvScroll.scrollTop = 0;
     pv.classList.remove('swap'); void pv.offsetWidth; pv.classList.add('swap');
     if (photo > 0) {
-      const fig = pvPhotos.children[photo];
+      const fig = pvPhotos.querySelector(`figure[data-i="${photo}"]`);
       if (fig) requestAnimationFrame(() => fig.scrollIntoView({ block: 'start' }));
     }
     setURL(`${location.pathname}${location.search}#p=${id}`);
@@ -636,7 +652,7 @@
     end.after(panel);
   };
   const strip = () => panel.querySelector('.pd-strip');
-  const photos = () => [...panel.querySelectorAll('.pd-strip img')];
+  const photos = () => [...panel.querySelectorAll('.pd-strip > *')]; // photos and the text slide
   const shownPhoto = () => {
     const s = strip(), imgs = photos();
     if (s.scrollLeft + s.clientWidth >= s.scrollWidth - 4) return imgs.length - 1;
@@ -658,6 +674,7 @@
   const openInline = (id, scroll = true) => {
     const card = cardOf(id), p = byId(id);
     if (!card || !p) return false;
+    const slides = slidesOf(p);
     cards().forEach(c => c.classList.toggle('active', c === card));
     openId = id;
     const th = card.querySelector('.pj-media img');
@@ -674,21 +691,23 @@
         <dl class="pd-facts" style="--d:3">
           ${FACTS.filter(([, k]) => p[k]).map(([l, k], n) => `<div style="--d:${n + 3}"><dt>${l}</dt><dd>${esc(p[k])}</dd></div>`).join('')}
         </dl>
-        ${p.images.length > 1 ? `
+        ${slides.length > 1 ? `
         <div class="pd-nav" style="--d:9">
           <button class="pd-arrow prev" aria-label="Previous photo"><i class="fa-solid fa-arrow-left"></i></button>
-          <span class="pd-count">01 / ${pad(p.images.length)}</span>
+          <span class="pd-count">01 / ${pad(slides.length)}</span>
           <button class="pd-arrow next" aria-label="Next photo"><i class="fa-solid fa-arrow-right"></i></button>
         </div>` : ''}
       </div>
       <div class="pd-strip" tabindex="0" aria-label="Photos of ${esc(p.title)}">
-        ${p.images.map((src, k) => `<img src="${esc(src)}" alt="${esc(p.title)} — photo ${k + 1}" data-i="${k}"${k === 0 ? firstSize : ''} style="--d:${Math.min(k, 5)}">`).join('')}
+        ${slides.map((x, k) => x.src ? `<img src="${esc(x.src)}" alt="${esc(p.title)} — photo ${x.n + 1}" data-i="${x.n}"${k === 0 ? firstSize : ''} style="--d:${Math.min(k, 5)}">`
+          : `<div class="pd-text slide-text" style="--d:1">${textHTML(x.text)}</div>`).join('')}
       </div>`;
     place();
+    if (window.UASText) UASText.paginate(panel); // long text carries on to extra slides
     const shift = card.getBoundingClientRect().top - cardTop;
     if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: 'instant' });
-    const s = strip(), imgs = photos();
-    if (imgs.length > 1) s.addEventListener('scroll', updateCount, { passive: true });
+    const s = strip(), imgs = [...s.querySelectorAll('img')];
+    if (slides.length > 1) s.addEventListener('scroll', updateCount, { passive: true });
     // hold the strip at the first photo while photos are still loading (no width yet)
     s.classList.add('settling');
     const unsettle = () => s.classList.remove('settling');
@@ -704,6 +723,7 @@
     ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(ev => s.addEventListener(ev, unsettle, { passive: true, once: true }));
     settle();
     syncHeight();
+    updateCount();
     setURL(`${location.pathname}${location.search}#p=${id}`);
     if (scroll) {
       fly(card);
@@ -783,6 +803,8 @@
     clearTimeout(gridTimer);
     gridTimer = setTimeout(() => { if (openId !== null) { place(); syncHeight(); } }, 150);
   });
+  // the window changed size and the text slides were split again: the photo count changes
+  document.addEventListener('uas-text-paged', () => { if (openId !== null && panel.isConnected) { updateCount(); syncHeight(); } });
   openGrid = openInline;
 
   /* ---------- Links ---------- */

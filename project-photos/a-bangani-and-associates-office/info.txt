@@ -8,6 +8,9 @@
 #   Featured: yes = show it in "Selected work" on the home page
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as the second slide and on its own page.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
 Title: A. Bangani & Associates Office
 Category: Interior Design
@@ -22,4 +25,7 @@ Status: Completed
 Scope: Design Consultancy
 Featured: no
 Pin:
-Text photos: 3
+Text photos:
+Text 3: UAS has designed a Chartered Accountant's office in Goregaon West, Mumbai, that perfectly blends modern professionalism with warmth and smart functionality. The design language is rooted in clean lines and natural finishes, with sleek white walls, black-framed glass partitions, and polished concrete floors forming a contemporary base. This is balanced by extensive use of light-toned wood in desks, cabinetry, and paneling, lending the space a sense of sophistication that feels approachable and welcoming.
+Text 3: The office emphasizes openness and transparency through glass partitions that maintain connectivity while defining work zones. Creative wall graphics, including finance-inspired doodles and a bold “TEAMWORK” mural, infuse the workspace with energy and reinforce the brand’s values. Biophilic touches with potted greenery add calmness and freshness, while ergonomic furniture ensures employee comfort and well-being.
+Text 3: Every square foot is optimized with a thoughtful layout—long communal desks encourage collaboration, private cabins allow focus, and a well-equipped meeting room supports discussions and decision-making. The result is a workspace that inspires productivity, creativity, and growth in equal measure.

@@ -8,6 +8,9 @@
 #   Featured: yes = show it in "Selected work" on the home page
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as the second slide and on its own page.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
 Title: 2BHK Residence, Malad East
 Category: Interior Design
@@ -22,4 +25,8 @@ Status: Completed
 Scope: Design & Build
 Featured: no
 Pin:
-Text photos: 2
+Text photos:
+Description: The "Doctor's Retreat" apartment, a 2BHK designed by Urban Arch Studio in Malad East, Mumbai, exemplifies a harmonious blend of modern-contemporary style with functional elegance. Perched on the 18th floor, the residence capitalizes on its north and west-facing orientation, offering sweeping views that become an integral part of the living experience.
+Description: The interior design thoughtfully combines natural wood textures with a palette of soft neutrals, creating an inviting and warm ambiance. This serene backdrop is subtly punctuated by select pops of colour, adding depth and visual interest without overwhelming the space.
+Description: The living and dining areas flow seamlessly, showcasing bespoke furniture pieces that are both stylish and practical. The dining table, with its light marble top and elegant chairs, sits adjacent to a feature wall that incorporates both decorative elements and functional storage.
+Description: Throughout the home, clever storage solutions are integrated, ensuring a clutter-free environment that is essential for urban living. Curated décor, from distinctive lighting fixtures to carefully chosen artwork, adds a personal touch, reflecting the clients' refined tastes. The "Doctor's Retreat" is not just an apartment; it's a sophisticated urban sanctuary, meticulously designed to offer both serenity and functionality to its discerning occupants.

@@ -8,6 +8,9 @@
 #   Featured: yes = show it in "Selected work" on the home page
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as the second slide and on its own page.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
 Title: Homoeopathic Clinic
 Category: Interior Design
@@ -22,4 +25,7 @@ Status: Completed
 Scope: Design & Build
 Featured: no
 Pin:
-Text photos: 2
+Text photos:
+Description: The Psoraquest Homoeopathic Clinic, designed by UAS in Mulund West, showcases a contemporary and functional design style with a clear emphasis on warmth, professionalism, and a calming atmosphere.
+Description: Clean lines and neutral colours enhance the brightness and warmth throughout the space, while ample natural light and modern lighting fixtures create an inviting atmosphere ideal for healing and consultation.
+Description: Thoughtfully arranged seating, uncluttered workspaces, and practical cabinetry underscore the clinic’s emphasis on comfort and functionality. Decorative touches, such as select artwork, shelf displays, and indoor plants, add character and a personal feel without overwhelming the minimalist aesthetic. Together, these design choices ensure that every visit to Psoraquest Homoeopathic Clinic is welcoming, serene, and reassuring for patients seeking quality care in a soothing setting.

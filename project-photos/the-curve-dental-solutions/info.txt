@@ -8,6 +8,9 @@
 #   Featured: yes = show it in "Selected work" on the home page
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as the second slide and on its own page.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
 Title: The Curve Dental Solutions
 Category: Interior Design
@@ -22,4 +25,5 @@ Status: Completed
 Scope: Design Consultancy
 Featured: no
 Pin: 4
-Text photos: 2
+Text photos:
+Description: At The Curve Dental Solutions, every detail is designed to bring together precision, comfort, and elegance. Located in the heart of Laxmi Industrial Estate, the clinic is more than just a dental space — it is an experience. Soft curves, soothing pastels, and subtle gold accents create an inviting ambiance, while efficient planning ensures seamless functionality. From the reception to the operatory, every corner reflects a balance of clinical expertise and modern aesthetics. Here, dentistry is redefined — where minimal design meets maximum care, and every smile begins in a space crafted with luxury, light, and lasting comfort.

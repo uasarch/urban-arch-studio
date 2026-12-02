@@ -8,6 +8,9 @@
 #   Featured: yes = show it in "Selected work" on the home page
 #   Pin:      1 to 9 = show it first on the Projects page, in that order (empty = newest first)
 #   Text photos: numbers of the photos that are only text (e.g. 2 or 24, 25), left out of the Gallery view
+#   Description: a few sentences about the project, shown as the second slide and on its own page.
+#             Write it on one line; start another "Description:" line for a new paragraph.
+#             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
 Title: Shree Radhe
 Category: Architecture
@@ -22,4 +25,5 @@ Status: Ongoing
 Scope: Design Consultancy
 Featured: no
 Pin:
-Text photos: 2
+Text photos:
+Description: Shree Radhe is envisioned as architecture that breathes, with every flat designed for cross ventilation, natural light, and comfort. The planning ensures seamless living through efficient layouts, safe segregation of vehicles and pedestrians, and vibrant community amenities. It is a place where smart planning meets healthy, open living, blending functionality with warmth. At its core, the project reflects our philosophy of designing spaces that inspire – ventilated, efficient, and people-centric.
