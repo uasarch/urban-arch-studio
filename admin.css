@@ -140,3 +140,5 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 .ad-dw-file small { display: block; color: var(--muted); }
 @media (max-width: 1000px) { .ad-dw-up { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .ad-dw-up { grid-template-columns: 1fr; padding: 14px; } }
+
+.ad-table tfoot .ad-foot td { border-top: 2px solid var(--line); padding-top: 12px; font-family: var(--head); color: var(--ink); }
