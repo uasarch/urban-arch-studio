@@ -307,3 +307,9 @@
 }
 
 .pt-table tfoot .pay-foot td { border-top: 2px solid var(--line); border-bottom: 0; color: var(--ink); font-family: var(--head); }
+.pay-h { font-family: var(--head); font-weight: 500; font-size: 1.15rem; color: var(--ink); margin: 40px 0 6px; }
+#payHead { margin-top: 0; }
+.pay-note { color: var(--muted); margin: 0 0 12px; font-size: .92rem; }
+.pay-sub-sum { text-align: right; margin: 12px 0 0; color: var(--muted); }
+.pay-sub-sum b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.pt-table small.muted { color: var(--muted); }

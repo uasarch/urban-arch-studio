@@ -52,8 +52,10 @@
     const gstPct = Math.max(0, +((pr.project || {}).gst) || 0), gst = contract * gstPct / 100, total = contract + gst; // payments are shares of the total with GST
     const done = every.reduce((t, i) => t + (+i[1] || 0) * (+i[3] || 0) * (+i[4] || 0) / 100, 0);
     const today = new Date(todayISO + 'T00:00:00');
-    const due = (pr.payments || []).filter(p => !p.paid && p.due && (new Date(p.due + 'T00:00:00') - today) / 86400000 <= 30)
-      .reduce((s, p) => s + (contract + (p.noGst ? 0 : gst)) * (+p.pct || 0) / 100, 0);
+    const soon = p => !p.paid && p.due && (new Date(p.due + 'T00:00:00') - today) / 86400000 <= 30;
+    const fee = Math.max(0, +((pr.project || {}).designFee) || 0), feeGst = fee * Math.max(0, +((pr.project || {}).designGst) || 0) / 100;
+    const due = (pr.payments || []).filter(soon).reduce((s, p) => s + (contract + (p.noGst ? 0 : gst)) * (+p.pct || 0) / 100, 0)
+      + (pr.designPays || []).filter(soon).reduce((s, p) => s + (fee + (p.noGst ? 0 : feeGst)) * (+p.pct || 0) / 100, 0);
     return { contract, gstPct, gst, total, progress: contract ? done / contract * 100 : 0, due };
   };
 
@@ -90,7 +92,8 @@
     // a login shared with other projects opens as "existing client"; a login of its own as "new login"
     cur.loginMode = projectsOn(pr.login.username, pr.id).length ? 'existing' : 'new';
     cur.loginOwn = cur.loginMode === 'new' ? pr.login.username : null; // its own login, which it may rename
-    ['stages', 'boq', 'payments', 'updates', 'drawings'].forEach(k => { cur[k] = cur[k] || []; });
+    ['stages', 'boq', 'payments', 'designPays', 'vendorPays', 'updates', 'drawings'].forEach(k => { cur[k] = cur[k] || []; });
+    paySeg = 'contract';
     cur.removed = { drawings: [], photos: [] }; // stored files to delete once the project is saved without them
     tab = 'details';
     setDirty(false);
@@ -294,62 +297,127 @@
   /* ---------- Payments ---------- */
   const pct2 = n => +(+n || 0).toFixed(2); // shares are kept exact, shown to 2 decimals
   const pctOk = sum => Math.abs(sum - 100) < 0.01;
+  /* Payments has three parts:
+     payments   = the contract, instalments as shares of the BOQ value
+     designPays = the design fee, instalments as shares of a typed lump sum (project.designFee, with its own GST project.designGst)
+     vendorPays = payments to vendors, typed amounts; each one is either shown to the client or kept for the studio */
+  let paySeg = 'contract';
+  const SCHED = {
+    payments: { base: () => totals(cur).contract, gstPct: () => totals(cur).gstPct, word: 'instalment' },
+    designPays: { base: () => Math.max(0, +cur.project.designFee || 0), gstPct: () => Math.max(0, +cur.project.designGst || 0), word: 'stage' }
+  };
   // one instalment's figures: before GST, its GST (none if it is marked "no GST") and its total
-  const payRow = (t, p) => { const f = (+p.pct || 0) / 100, base = t.contract * f, g = p.noGst ? 0 : t.gst * f; return { base, gst: g, total: base + g }; };
+  const payRow = (key, p) => { const base = SCHED[key].base() * (+p.pct || 0) / 100, g = p.noGst ? 0 : base * SCHED[key].gstPct() / 100; return { base, gst: g, total: base + g }; };
   // the last instalment is never typed: it is always what is left of 100%
-  const fixLast = () => { const ps = cur.payments, last = ps.length - 1; if (last >= 0) ps[last].pct = Math.max(0, 100 - ps.slice(0, last).reduce((s, x) => s + (+x.pct || 0), 0)); };
+  const fixLast = key => { const ps = cur[key], last = ps.length - 1; if (last >= 0) ps[last].pct = Math.max(0, 100 - ps.slice(0, last).reduce((s, x) => s + (+x.pct || 0), 0)); };
+  const put = (k, txt) => { const e = document.querySelector(`[data-calc="${k}"]`); if (e) e.textContent = txt; };
   // after a share, amount or GST box changes, refresh every row and the totals (but not the box being typed in)
-  function balancePays(el) {
-    fixLast();
-    const ps = cur.payments, t = totals(cur);
-    const put = (k, txt) => { const e = document.querySelector(`[data-calc="${k}"]`); if (e) e.textContent = txt; };
+  function balancePays(key, el) {
+    fixLast(key);
     const sum = { pct: 0, base: 0, gst: 0, total: 0 };
-    ps.forEach((p, k) => {
-      const a = document.querySelector(`[data-py="${k}:pct"]`), b = document.querySelector(`[data-py="${k}:amt"]`), r = payRow(t, p);
+    cur[key].forEach((p, k) => {
+      const a = document.querySelector(`[data-py="${key}:${k}:pct"]`), b = document.querySelector(`[data-py="${key}:${k}:amt"]`), r = payRow(key, p);
       if (a && a !== el) a.value = pct2(p.pct);
       if (b && b !== el) b.value = Math.round(r.base);
-      put(`pg${k}`, rupees(r.gst)); put(`pt${k}`, rupees(r.total));
+      put(`${key}-g${k}`, rupees(r.gst)); put(`${key}-t${k}`, rupees(r.total));
       sum.pct += +p.pct || 0; sum.base += r.base; sum.gst += r.gst; sum.total += r.total;
     });
-    put('pct', `${pct2(sum.pct)}%`); put('sumPct', `${pct2(sum.pct)}%`);
-    put('sumAmt', rupees(sum.base)); put('sumGst', rupees(sum.gst)); put('sumTot', rupees(sum.total));
-    $('pctWarn').hidden = pctOk(sum.pct);
+    put(`${key}-pct`, `${pct2(sum.pct)}%`); put(`${key}-sumPct`, `${pct2(sum.pct)}%`);
+    put(`${key}-sumAmt`, rupees(sum.base)); put(`${key}-sumGst`, rupees(sum.gst)); put(`${key}-sumTot`, rupees(sum.total));
+    const w = $(`${key}-warn`); if (w) w.hidden = pctOk(sum.pct);
+  }
+  // the instalment table shared by the contract and the design fee
+  function schedTable(key) {
+    const list = cur[key], last = list.length - 1, base = SCHED[key].base(), gp = SCHED[key].gstPct(), word = SCHED[key].word;
+    const before = last >= 0 ? list[last].pct : null;
+    fixLast(key);
+    if (last >= 0 && Math.abs((+before || 0) - list[last].pct) > 1e-9) setDirty(true);
+    const sum = list.reduce((s, p) => s + (+p.pct || 0), 0), rows = list.map(p => payRow(key, p)), S = k => rows.reduce((s, r) => s + r[k], 0);
+    const lock = ' readonly tabindex="-1" title="The last one is what is left of the total"';
+    return `
+      <p class="ad-warn" id="${key}-warn"${pctOk(sum) || !list.length ? ' hidden' : ''}><i class="fa-solid fa-circle-exclamation"></i><span>The shares add up to <b data-calc="${key}-pct">${pct2(sum)}%</b>; they should add up to 100%.</span></p>
+      ${list.length ? `<div class="ad-table-wrap"><table class="ad-table">
+        <thead><tr><th>${key === 'payments' ? 'Milestone' : 'Stage'}</th><th class="n">Share %</th><th class="n">Amount (₹)</th><th class="n">GST${gp ? ` ${gp}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Received on</th><th></th></tr></thead>
+        <tbody>${list.map((p, i) => { const k = `${key}:${i}`; return `
+          <tr>
+            <td><input class="w-name" data-py="${k}:milestone" value="${esc(p.milestone)}" aria-label="${word}"></td>
+            <td><input type="number" min="0" max="100" step="any" class="w-pct" data-py="${k}:pct" value="${pct2(p.pct)}" aria-label="Share percent"${i === last ? lock : ''}></td>
+            <td><input type="number" min="0" step="1" class="w-num" data-py="${k}:amt" value="${Math.round(rows[i].base)}" aria-label="Amount before GST, in rupees"${i === last ? lock : base ? '' : ` disabled title="${key === 'payments' ? 'Fill in the BOQ first' : 'Type the design fee first'}"`}></td>
+            <td class="calc"><label class="ad-gst-tick" title="Charge GST on this ${word}"><input type="checkbox" data-py="${k}:gst"${p.noGst ? '' : ' checked'} aria-label="GST on ${esc(p.milestone || `this ${word}`)}"><span data-calc="${key}-g${i}">${rupees(rows[i].gst)}</span></label></td>
+            <td class="calc"><b data-calc="${key}-t${i}">${rupees(rows[i].total)}</b></td>
+            <td><input type="date" data-py="${k}:due" value="${esc(p.due || '')}" aria-label="Due date"></td>
+            <td><input type="date" data-py="${k}:paid" value="${esc(p.paid || '')}" aria-label="Date received"></td>
+            <td><div class="ad-row-btns">
+              <button class="ad-btn ghost small" data-paidtoday="${k}" type="button"${p.paid ? ' hidden' : ''}>Received today</button>
+              <button class="ad-icon del" data-delpay="${k}" type="button" aria-label="Delete ${word}"><i class="fa-solid fa-trash"></i></button>
+            </div></td>
+          </tr>`; }).join('')}
+        </tbody>
+        <tfoot><tr class="ad-foot"><td>Total</td><td class="calc" data-calc="${key}-sumPct">${pct2(sum)}%</td><td class="calc" data-calc="${key}-sumAmt">${rupees(S('base'))}</td><td class="calc" data-calc="${key}-sumGst">${rupees(S('gst'))}</td><td class="calc"><b data-calc="${key}-sumTot">${rupees(S('total'))}</b></td><td colspan="3"></td></tr></tfoot></table></div>` : `<p class="pt-empty">No ${word}s yet.</p>`}`;
+  }
+  const DESIGN_TEMPLATE = [['Advance on signing', 20], ['Concept design approved', 25], ['Working drawings issued', 35], ['Site visits & handover', 20]];
+  const vendorRow = v => { const base = Math.max(0, +v.amount || 0), g = base * Math.max(0, +v.gst || 0) / 100; return { base, gst: g, total: base + g }; };
+  function showVendorSums() {
+    const rows = cur.vendorPays.map(vendorRow), S = (k, f = () => true) => rows.reduce((s, r, i) => s + (f(cur.vendorPays[i]) ? r[k] : 0), 0);
+    rows.forEach((r, i) => { put(`vp-g${i}`, rupees(r.gst)); put(`vp-t${i}`, rupees(r.total)); });
+    put('vp-sumAmt', rupees(S('base'))); put('vp-sumGst', rupees(S('gst'))); put('vp-sumTot', rupees(S('total')));
+    put('vp-client', rupees(S('total', v => v.show)));
   }
   function tabPayments() {
-    const before = cur.payments.length ? cur.payments[cur.payments.length - 1].pct : null;
-    fixLast();
-    if (cur.payments.length && Math.abs((+before || 0) - cur.payments[cur.payments.length - 1].pct) > 1e-9) setDirty(true);
-    const t = totals(cur), last = cur.payments.length - 1;
-    const sum = cur.payments.reduce((s, p) => s + (+p.pct || 0), 0);
-    const rows = cur.payments.map(p => payRow(t, p)), S = k => rows.reduce((s, r) => s + r[k], 0);
-    $('edPanel').innerHTML = `
-      <h2>Payments</h2>
+    const t = totals(cur);
+    const SEGS = [['contract', 'Contract (BOQ)'], ['design', 'Design fee'], ['vendors', 'Payments to vendors']];
+    let body = '';
+    if (paySeg === 'contract') body = `
       <p class="ad-hint">Each instalment is a share of the contract value from the BOQ (${rupees(t.contract)}${t.gstPct ? `, plus ${t.gstPct}% GST = ${rupees(t.total)}` : ''}). Type either the share or the amount before GST. The last instalment can't be typed: it is always what is left, so the total tallies. Untick GST on an instalment that is paid without GST. Enter the date when a payment is received.</p>
-      <p class="ad-warn" id="pctWarn"${pctOk(sum) || !cur.payments.length ? ' hidden' : ''}><i class="fa-solid fa-circle-exclamation"></i><span>The shares add up to <b data-calc="pct">${pct2(sum)}%</b>; they should add up to 100%.</span></p>
-      ${cur.payments.length ? `<div class="ad-table-wrap"><table class="ad-table">
-        <thead><tr><th>Milestone</th><th class="n">Share %</th><th class="n">Amount (₹)</th><th class="n">GST${t.gstPct ? ` ${t.gstPct}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Received on</th><th></th></tr></thead>
-        <tbody>${cur.payments.map((p, i) => `
-          <tr>
-            <td><input class="w-name" data-py="${i}:milestone" value="${esc(p.milestone)}" aria-label="Milestone"></td>
-            <td><input type="number" min="0" max="100" step="any" class="w-pct" data-py="${i}:pct" value="${pct2(p.pct)}" aria-label="Share percent"${i === last ? ' readonly tabindex="-1" title="The last instalment is what is left of the total"' : ''}></td>
-            <td><input type="number" min="0" step="1" class="w-num" data-py="${i}:amt" value="${Math.round(rows[i].base)}" aria-label="Amount before GST, in rupees"${i === last ? ' readonly tabindex="-1" title="The last instalment is what is left of the total"' : t.contract ? '' : ' disabled title="Fill in the BOQ first"'}></td>
-            <td class="calc"><label class="ad-gst-tick" title="Charge GST on this instalment"><input type="checkbox" data-py="${i}:gst"${p.noGst ? '' : ' checked'} aria-label="GST on ${esc(p.milestone || 'this instalment')}"><span data-calc="pg${i}">${rupees(rows[i].gst)}</span></label></td>
-            <td class="calc"><b data-calc="pt${i}">${rupees(rows[i].total)}</b></td>
-            <td><input type="date" data-py="${i}:due" value="${esc(p.due || '')}" aria-label="Due date"></td>
-            <td><input type="date" data-py="${i}:paid" value="${esc(p.paid || '')}" aria-label="Date received"></td>
-            <td><div class="ad-row-btns">
-              <button class="ad-btn ghost small" data-paidtoday="${i}" type="button"${p.paid ? ' hidden' : ''}>Received today</button>
-              <button class="ad-icon del" data-delpay="${i}" type="button" aria-label="Delete instalment"><i class="fa-solid fa-trash"></i></button>
-            </div></td>
-          </tr>`).join('')}
-        </tbody>
-        <tfoot><tr class="ad-foot"><td>Total</td><td class="calc" data-calc="sumPct">${pct2(sum)}%</td><td class="calc" data-calc="sumAmt">${rupees(S('base'))}</td><td class="calc" data-calc="sumGst">${rupees(S('gst'))}</td><td class="calc"><b data-calc="sumTot">${rupees(S('total'))}</b></td><td colspan="3"></td></tr></tfoot></table></div>` : '<p class="pt-empty">No instalments yet.</p>'}
+      ${schedTable('payments')}
       <div class="ad-btn-row">
-        <button class="ad-btn ghost small ad-add" id="addPay" type="button"><i class="fa-solid fa-plus"></i> Add instalment</button>
+        <button class="ad-btn ghost small ad-add" data-addpay="payments" type="button"><i class="fa-solid fa-plus"></i> Add instalment</button>
         ${!TYPES[cur.project.type] ? (cur.payments.length ? '' : '<span class="ad-hint">Choose the project type in Details to start from its usual payment schedule.</span>')
           : sameAsUsual(cur.payments, cur.project.type) ? ''
           : `<button class="ad-btn ghost small ad-add" id="payTemplate" type="button"><i class="fa-solid fa-list"></i> ${cur.payments.length ? 'Replace with' : 'Start from'} the usual ${TYPES[cur.project.type].label.toLowerCase()} schedule</button>`}
       </div>`;
+    else if (paySeg === 'design') {
+      const fee = SCHED.designPays.base(), dg = SCHED.designPays.gstPct();
+      body = `
+      <p class="ad-hint">The design fee is separate from the BOQ. Type the fee before GST, then split it into stages by share or amount, as with the contract. The client sees it in its own section. Leave the fee empty if this project has no separate design fee.</p>
+      <div class="ad-form ad-fee">
+        <label class="pt-field"><span>Design fee before GST (₹)</span><input type="number" min="0" step="1" data-df="designFee" value="${fee || ''}" placeholder="e.g. 300000"></label>
+        <label class="pt-field"><span>GST on design fee (%)</span><input type="number" min="0" max="100" step="any" data-df="designGst" value="${dg || ''}" placeholder="e.g. 18"></label>
+        <div class="pt-field"><span>Total with GST</span><b class="ad-fee-total" data-calc="df-total">${rupees(fee * (1 + dg / 100))}</b></div>
+      </div>
+      ${schedTable('designPays')}
+      <div class="ad-btn-row">
+        <button class="ad-btn ghost small ad-add" data-addpay="designPays" type="button"><i class="fa-solid fa-plus"></i> Add stage</button>
+        ${cur.designPays.length ? '' : '<button class="ad-btn ghost small ad-add" id="designTemplate" type="button"><i class="fa-solid fa-list"></i> Start from the usual stages</button>'}
+      </div>`;
+    }
+    else {
+      const rows = cur.vendorPays.map(vendorRow), S = (k, f = () => true) => rows.reduce((s, r, i) => s + (f(cur.vendorPays[i]) ? r[k] : 0), 0);
+      body = `
+      <p class="ad-hint">Payments to vendors and contractors, such as a kitchen or furniture supplier. Tick “Client sees” for the ones the client pays or should know about; the others stay on this page for the studio only.</p>
+      ${cur.vendorPays.length ? `<div class="ad-table-wrap"><table class="ad-table">
+        <thead><tr><th>Vendor</th><th>Work</th><th class="n">Amount (₹)</th><th class="n">GST %</th><th class="n">GST</th><th class="n">Total</th><th>Due date</th><th>Paid on</th><th>Client sees</th><th></th></tr></thead>
+        <tbody>${cur.vendorPays.map((v, i) => `
+          <tr>
+            <td><input class="w-cat" data-vp="${i}:vendor" value="${esc(v.vendor || '')}" aria-label="Vendor" placeholder="Vendor name"></td>
+            <td><input class="w-cat" data-vp="${i}:work" value="${esc(v.work || '')}" aria-label="Work" placeholder="e.g. Modular kitchen"></td>
+            <td><input type="number" min="0" step="1" class="w-num" data-vp="${i}:amount" value="${+v.amount || ''}" aria-label="Amount before GST"></td>
+            <td><input type="number" min="0" max="100" step="any" class="w-pct" data-vp="${i}:gst" value="${+v.gst || ''}" aria-label="GST percent" placeholder="0"></td>
+            <td class="calc" data-calc="vp-g${i}">${rupees(rows[i].gst)}</td>
+            <td class="calc"><b data-calc="vp-t${i}">${rupees(rows[i].total)}</b></td>
+            <td><input type="date" data-vp="${i}:due" value="${esc(v.due || '')}" aria-label="Due date"></td>
+            <td><input type="date" data-vp="${i}:paid" value="${esc(v.paid || '')}" aria-label="Paid on"></td>
+            <td class="ad-center"><input type="checkbox" class="ad-tick" data-vp="${i}:show"${v.show ? ' checked' : ''} aria-label="Client sees this payment"></td>
+            <td><div class="ad-row-btns"><button class="ad-icon del" data-delvendor="${i}" type="button" aria-label="Delete vendor payment"><i class="fa-solid fa-trash"></i></button></div></td>
+          </tr>`).join('')}
+        </tbody>
+        <tfoot><tr class="ad-foot"><td colspan="2">Total</td><td class="calc" data-calc="vp-sumAmt">${rupees(S('base'))}</td><td></td><td class="calc" data-calc="vp-sumGst">${rupees(S('gst'))}</td><td class="calc"><b data-calc="vp-sumTot">${rupees(S('total'))}</b></td><td colspan="4" class="ad-muted">Client sees <b data-calc="vp-client">${rupees(S('total', v => v.show))}</b></td></tr></tfoot></table></div>` : '<p class="pt-empty">No vendor payments yet. Add them only if this project needs them.</p>'}
+      <div class="ad-btn-row"><button class="ad-btn ghost small ad-add" id="addVendor" type="button"><i class="fa-solid fa-plus"></i> Add vendor payment</button></div>`;
+    }
+    $('edPanel').innerHTML = `
+      <h2>Payments</h2>
+      <div class="ad-seg" role="tablist" aria-label="Payment type">${SEGS.map(([k, label]) => `<button type="button" role="tab" data-payseg="${k}" aria-selected="${k === paySeg}">${label}</button>`).join('')}</div>
+      ${body}`;
   }
 
   /* ---------- Site updates ---------- */
@@ -495,12 +563,26 @@
     }
     else if (el.dataset.gst !== undefined) { cur.project.gst = v === '' ? null : Math.max(0, +v || 0); showBoqTotals(); }
     else if (el.dataset.py) {
-      const [i, f] = el.dataset.py.split(':'), p = cur.payments[+i];
-      if (f === 'amt') { const c = totals(cur).contract; p.pct = c ? Math.max(0, +v || 0) / c * 100 : 0; }
+      const [key, i, f] = el.dataset.py.split(':'), p = cur[key][+i];
+      if (f === 'amt') { const c = SCHED[key].base(); p.pct = c ? Math.max(0, +v || 0) / c * 100 : 0; }
       else if (f === 'gst') { if (el.checked) delete p.noGst; else p.noGst = true; }
       else p[f] = f === 'pct' ? (v === '' ? 0 : +v) : (v || (f === 'milestone' ? '' : null));
-      if (f === 'pct' || f === 'amt' || f === 'gst') balancePays(el);
-      if (f === 'paid') { const b = document.querySelector(`[data-paidtoday="${i}"]`); if (b) b.hidden = !!p.paid; }
+      if (f === 'pct' || f === 'amt' || f === 'gst') balancePays(key, el);
+      if (f === 'paid') { const b = document.querySelector(`[data-paidtoday="${key}:${i}"]`); if (b) b.hidden = !!p.paid; }
+    }
+    else if (el.dataset.df) {
+      cur.project[el.dataset.df] = v === '' ? null : Math.max(0, +v || 0);
+      const fee = SCHED.designPays.base(); put('df-total', rupees(fee * (1 + SCHED.designPays.gstPct() / 100)));
+      balancePays('designPays');
+      document.querySelectorAll('[data-py^="designPays:"][data-py$=":amt"]').forEach((x, k) => { if (k < cur.designPays.length - 1) x.disabled = !fee; });
+      if (el.dataset.df === 'designGst') { const h = document.querySelector('.ad-table th:nth-child(4)'); if (h) h.textContent = SCHED.designPays.gstPct() ? `GST ${SCHED.designPays.gstPct()}%` : 'GST'; }
+    }
+    else if (el.dataset.vp) {
+      const [i, f] = el.dataset.vp.split(':'), x = cur.vendorPays[+i];
+      if (f === 'show') x.show = el.checked;
+      else if (f === 'amount' || f === 'gst') x[f] = v === '' ? 0 : Math.max(0, +v || 0);
+      else x[f] = f === 'due' || f === 'paid' ? v || null : v;
+      showVendorSums();
     }
     else return;
     setDirty(true);
@@ -562,9 +644,16 @@
       if (cur.payments.length && !confirm(`Replace the ${cur.payments.length} instalments with the usual ${TYPES[cur.project.type].label.toLowerCase()} schedule? Dates already entered will be lost.`)) return;
       restructure(() => { cur.payments = payTemplate(cur.project.type); });
     }
-    else if (b.id === 'addPay') restructure(() => cur.payments.push({ milestone: '', pct: 0, due: null, paid: null }));  // the new last row takes what is left
-    else if (d.paidtoday) restructure(() => { cur.payments[+d.paidtoday].paid = todayISO; });
-    else if (d.delpay) { if (confirm('Delete this instalment?')) restructure(() => cur.payments.splice(+d.delpay, 1)); }
+    else if (d.payseg) { paySeg = d.payseg; renderEditor(); }
+    else if (d.addpay) restructure(() => cur[d.addpay].push({ milestone: '', pct: 0, due: null, paid: null })); // the new last row takes what is left
+    else if (b.id === 'designTemplate') restructure(() => { cur.designPays = DESIGN_TEMPLATE.map(([milestone, pct]) => ({ milestone, pct, due: null, paid: null })); });
+    else if (d.paidtoday) { const [key, i] = d.paidtoday.split(':'); restructure(() => { cur[key][+i].paid = todayISO; }); }
+    else if (d.delpay) { const [key, i] = d.delpay.split(':'); if (confirm(`Delete this ${SCHED[key].word}?`)) restructure(() => cur[key].splice(+i, 1)); }
+    else if (b.id === 'addVendor') {
+      restructure(() => cur.vendorPays.push({ vendor: '', work: '', amount: 0, gst: 0, due: null, paid: null, show: true }));
+      document.querySelector(`[data-vp="${cur.vendorPays.length - 1}:vendor"]`)?.focus();
+    }
+    else if (d.delvendor) { if (confirm('Delete this vendor payment?')) restructure(() => cur.vendorPays.splice(+d.delvendor, 1)); }
     else if (d.delupd) { if (confirm('Delete this site update?')) restructure(() => cur.removed.photos.push(...(cur.updates.splice(+d.delupd, 1)[0].photos || []))); }
     else if (d.deldw) {
       const dw = cur.drawings[+d.deldw];
@@ -708,7 +797,8 @@
       id, login: { username: `client${Math.floor(100 + Math.random() * 900)}`, password: randomPass() }, loginMode: 'new', loginOwn: null, savedLogin: null,
       project: { title: '', type: '', location: '', client: '', architect: '', handover: null, updated: null },
       stages: [], boq: [], updates: [], drawings: [], removed: { drawings: [], photos: [] },
-      payments: [] // filled with the usual schedule once a type is chosen
+      payments: [], // filled with the usual schedule once a type is chosen
+      designPays: [], vendorPays: []
     };
     tab = 'details';
     setDirty(true);

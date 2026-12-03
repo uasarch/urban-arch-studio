@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=37">
-  <link rel="stylesheet" href="portal.css?v=8">
+  <link rel="stylesheet" href="portal.css?v=9">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body class="portal-page">
@@ -153,8 +153,11 @@
       <section class="pt-sec" id="payments">
         <div class="container">
           <div class="pt-sec-head"><h2>Payments</h2></div>
+          <h3 class="pay-h" id="payHead" hidden></h3>
           <div class="pay-sum" id="paySum"></div>
           <div class="pt-table-wrap"><table class="pt-table" id="payTable"></table></div>
+          <div id="designPay"></div>
+          <div id="vendorPay"></div>
         </div>
       </section>
     </div>
@@ -205,10 +208,10 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=3"></script>
-  <script src="portal-report.js?v=8"></script>
+  <script src="portal-db.js?v=4"></script>
+  <script src="portal-report.js?v=9"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="script.js?v=34"></script>
-  <script src="portal.js?v=15"></script>
+  <script src="portal.js?v=16"></script>
 </body>
 </html>

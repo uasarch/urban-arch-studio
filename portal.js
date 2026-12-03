@@ -48,14 +48,27 @@
     const contract = groups.reduce((s, g) => s + g.amount, 0);
     const overall = contract ? groups.reduce((s, g) => s + g.amount * g.done / 100, 0) / contract * 100 : 0;
     const gstPct = Math.max(0, +((pr.project || {}).gst) || 0), gst = contract * gstPct / 100, total = contract + gst; // payments are shares of the total with GST
+    const statusOf = p => (p.paid ? 'paid' : p.due && day(p.due) < TODAY ? 'overdue' : p.due && daysBetween(TODAY, day(p.due)) <= 30 ? 'due' : 'upcoming');
     const pays = (pr.payments || []).map(p => {
       const f = (+p.pct || 0) / 100, base = contract * f, pgst = p.noGst ? 0 : gst * f, amount = base + pgst;
-      const status = p.paid ? 'paid' : p.due && day(p.due) < TODAY ? 'overdue' : p.due && daysBetween(TODAY, day(p.due)) <= 30 ? 'due' : 'upcoming';
-      return { ...p, base, gst: pgst, amount, status };
+      return { ...p, base, gst: pgst, amount, status: statusOf(p) };
+    });
+    // the design fee: a lump sum of its own, split into stages; and the vendor payments the studio chose to show
+    const P0 = pr.project || {}, fee = Math.max(0, +P0.designFee || 0), feeGstPct = Math.max(0, +P0.designGst || 0);
+    const design = fee ? (pr.designPays || []).map(p => {
+      const base = fee * (+p.pct || 0) / 100, g = p.noGst ? 0 : base * feeGstPct / 100;
+      return { ...p, base, gst: g, amount: base + g, status: statusOf(p) };
+    }) : [];
+    const vendors = (pr.vendorPays || []).filter(v => v.show).map(v => {
+      const base = Math.max(0, +v.amount || 0), g = base * Math.max(0, +v.gst || 0) / 100;
+      return { ...v, milestone: [v.vendor, v.work].filter(Boolean).join(' · ') || 'Vendor', gstPct: Math.max(0, +v.gst || 0), base, gst: g, amount: base + g, status: statusOf(v) };
     });
     const payTotal = contract + gst * (1 - pays.filter(p => p.noGst).reduce((s, p) => s + (+p.pct || 0), 0) / 100); // what the client pays
     const paid = pays.filter(p => p.status === 'paid').reduce((s, p) => s + p.amount, 0);
-    const dueNow = pays.filter(p => p.status === 'overdue' || p.status === 'due');
+    const isDue = p => p.status === 'overdue' || p.status === 'due';
+    const cDueAmt = pays.filter(isDue).reduce((s, p) => s + p.amount, 0); // the contract's part, for its payment bar
+    // everything due now: contract instalments, design fee stages and shown vendor payments
+    const dueNow = [...pays.filter(isDue), ...design.filter(isDue).map(p => ({ ...p, milestone: `Design fee: ${p.milestone}` })), ...vendors.filter(isDue).map(p => ({ ...p, milestone: `Vendor: ${p.milestone}` }))];
     const dueAmt = dueNow.reduce((s, p) => s + p.amount, 0);
     const stages = (pr.stages || []).filter(s => s.planned && s.planned[0] && s.planned[1]).map(s => {
       const [ps, pe] = s.planned.map(day), [as, ae] = (s.actual || []).map(day);
@@ -71,7 +84,7 @@
     const behind = lastDone ? Math.max(0, lastDone.late) : 0;
     const updates = [...(pr.updates || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const drawings = (pr.drawings || []).map((d, k) => ({ ...d, k })).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    return { pr, P: pr.project || {}, groups, contract, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, stages, active, behind, updates, drawings };
+    return { pr, P: pr.project || {}, groups, contract, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, stages, active, behind, updates, drawings };
   }
 
   const chip = (kind, icon, text) => `<span class="chip ${kind}"><i class="fa-solid ${icon}"></i>${esc(text)}</span>`;
@@ -91,7 +104,7 @@
 
   /* ---------- Render ---------- */
   function render() {
-    const { P, groups, contract, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, active, behind, updates } = M;
+    const { P, groups, contract, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, active, behind, updates } = M;
     $('ptTitle').textContent = P.title || 'Your project';
     $('ptMeta').textContent = [TYPES[P.type], P.location, P.client, P.updated && `Updated ${fmtDate(P.updated)}`].filter(Boolean).join(' · ');
     $('ptSample').hidden = !M.pr.sample;
@@ -119,7 +132,7 @@
         <span class="kpi-label">Amount due</span>
         <span class="kpi-value">${rupees(dueAmt)}</span>
         ${nextPay ? payChip(nextPay) : chip('good', 'fa-circle-check', 'Nothing due')}
-        ${nextPay ? `<span class="kpi-sub">${dueNow.length > 1 ? `${dueNow.length} instalments: ${dueNow.map(p => esc(p.milestone)).join(', ')}` : esc(nextPay.milestone)}</span>` : ''}
+        ${nextPay ? `<span class="kpi-sub">${dueNow.length > 1 ? `${dueNow.length} payments: ${dueNow.map(p => esc(p.milestone)).join(', ')}` : esc(nextPay.milestone)}</span>` : ''}
       </div>`;
 
     renderGantt();
@@ -159,12 +172,31 @@
       `<div class="boq-total"><span>Total contract value</span><span>${rupees(contract)}</span></div>` +
       (gstPct ? `<div class="boq-total boq-gst"><span>GST ${gstPct}%</span><span>${rupees(gst)}</span></div><div class="boq-total boq-grand"><span>Total including GST</span><span>${rupees(total)}</span></div>` : '') : empty('The bill of quantities will appear here once it is ready.');
 
+    // design fee and vendor tables: Amount | GST | Total per row, and a totals row
+    const payTable = (rows, first, gstHead, share) => `<div class="pt-table-wrap"><table class="pt-table">
+      <thead><tr><th>${first}</th>${share ? '<th class="n">Share</th>' : ''}<th class="n">Amount</th><th class="n">${gstHead}</th><th class="n">Total</th><th>Due date</th><th>Status</th></tr></thead>
+      <tbody>${rows.map(p => `
+        <tr><td class="strong">${esc(p.milestone)}</td>${share ? `<td class="n">${+(+p.pct || 0).toFixed(2)}%</td>` : ''}<td class="n">${rupees(p.base)}</td><td class="n">${p.gst ? rupees(p.gst) : 'No GST'}${!share && p.gstPct ? `<small class="muted"> (${+p.gstPct.toFixed(2)}%)</small>` : ''}</td><td class="n strong">${rupees(p.amount)}</td>
+        <td>${fmtDate(p.due)}</td><td>${payChip(p)}</td></tr>`).join('')}
+      </tbody>
+      <tfoot><tr class="pay-foot"><td class="strong">Total</td>${share ? `<td class="n">${+rows.reduce((s, p) => s + (+p.pct || 0), 0).toFixed(2)}%</td>` : ''}<td class="n">${rupees(rows.reduce((s, p) => s + p.base, 0))}</td><td class="n">${rupees(rows.reduce((s, p) => s + p.gst, 0))}</td><td class="n strong">${rupees(rows.reduce((s, p) => s + p.amount, 0))}</td><td colspan="2"></td></tr></tfoot>
+    </table></div>`;
+    const paidOf = rows => rows.filter(p => p.status === 'paid').reduce((s, p) => s + p.amount, 0), sumOf = rows => rows.reduce((s, p) => s + p.amount, 0);
+    const subSum = rows => `<p class="pay-sub-sum">Paid <b>${rupees(paidOf(rows))}</b> of ${rupees(sumOf(rows))} · Balance <b>${rupees(sumOf(rows) - paidOf(rows))}</b></p>`;
+    $('designPay').innerHTML = design.length ? `<h3 class="pay-h">Design fee</h3>
+      <p class="pay-note">${rupees(fee)}${feeGstPct ? ` plus ${feeGstPct}% GST` : ''}, paid in stages.</p>${payTable(design, 'Stage', feeGstPct ? `GST ${feeGstPct}%` : 'GST', true)}${subSum(design)}` : '';
+    $('vendorPay').innerHTML = vendors.length ? `<h3 class="pay-h">Payments to vendors</h3>
+      <p class="pay-note">Paid directly to these vendors, apart from the contract.</p>${payTable(vendors, 'Vendor', 'GST', false)}${subSum(vendors)}` : '';
+    const anyPay = pays.length || design.length || vendors.length;
+    $('payHead').textContent = design.length || vendors.length ? 'Contract' : '';
+    $('payHead').hidden = !(design.length || vendors.length) || !pays.length || !payTotal;
+
     if (!pays.length || !payTotal) {
-      $('paySum').innerHTML = empty('The payment schedule will appear here once it is ready.');
+      $('paySum').innerHTML = anyPay ? '' : empty('The payment schedule will appear here once it is ready.');
       $('payTable').innerHTML = '';
       return;
     }
-    const up = Math.max(0, payTotal - paid - dueAmt);
+    const up = Math.max(0, payTotal - paid - cDueAmt);
     const sumPct = pays.reduce((s, p) => s + (+p.pct || 0), 0);
     const w = n => `${(n / payTotal * 100).toFixed(2)}%`;
     $('paySum').innerHTML = `
@@ -172,12 +204,12 @@
       <div class="kpi"><span class="kpi-label">Paid so far</span><span class="kpi-value small">${rupees(paid)}</span></div>
       <div class="kpi"><span class="kpi-label">Balance</span><span class="kpi-value small">${rupees(payTotal - paid)}</span></div>
       <div class="pay-bar">
-        <div class="seg" role="img" aria-label="Paid ${rupees(paid)}, due now ${rupees(dueAmt)}, later ${rupees(up)}">
-          ${paid ? `<span class="s-paid" style="width:${w(paid)}"></span>` : ''}${dueAmt ? `<span class="s-due" style="width:${w(dueAmt)}"></span>` : ''}${up ? `<span class="s-up" style="width:${w(up)}"></span>` : ''}
+        <div class="seg" role="img" aria-label="Paid ${rupees(paid)}, due now ${rupees(cDueAmt)}, later ${rupees(up)}">
+          ${paid ? `<span class="s-paid" style="width:${w(paid)}"></span>` : ''}${cDueAmt ? `<span class="s-due" style="width:${w(cDueAmt)}"></span>` : ''}${up ? `<span class="s-up" style="width:${w(up)}"></span>` : ''}
         </div>
         <div class="seg-legend">
           <span><i style="background:var(--ink)"></i>Paid ${lakh(paid)}</span>
-          <span><i style="background:var(--bad)"></i>Due now ${lakh(dueAmt)}</span>
+          <span><i style="background:var(--bad)"></i>Due now ${lakh(cDueAmt)}</span>
           <span><i style="background:var(--plan)"></i>Later ${lakh(up)}</span>
         </div>
       </div>`;

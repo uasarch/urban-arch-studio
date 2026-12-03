@@ -25,8 +25,8 @@
   };
 
   // a row from the database <-> a project as the portal and admin pages use it
-  const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], updates: [], drawings: [] }, r.data, { id: r.id, login: { username: r.client_username } });
-  const toData = p => ({ project: p.project || {}, stages: p.stages || [], boq: p.boq || [], payments: p.payments || [], updates: p.updates || [], drawings: p.drawings || [] });
+  const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], designPays: [], vendorPays: [], updates: [], drawings: [] }, r.data, { id: r.id, login: { username: r.client_username } });
+  const toData = p => ({ project: p.project || {}, stages: p.stages || [], boq: p.boq || [], payments: p.payments || [], designPays: p.designPays || [], vendorPays: p.vendorPays || [], updates: p.updates || [], drawings: p.drawings || [] });
 
   // private photos need short-lived signed links; keep them in a map from "sp:..." to the link
   const photoUrls = new Map();
