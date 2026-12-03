@@ -292,20 +292,35 @@
   }
 
   /* ---------- Payments ---------- */
+  const pct2 = n => +(+n || 0).toFixed(2); // shares are kept exact, shown to 2 decimals
+  const pctOk = sum => Math.abs(sum - 100) < 0.01;
+  // after a share or amount changes on row i, the last instalment takes up the difference, then the other boxes are refreshed
+  function balancePays(i, el) {
+    const ps = cur.payments, last = ps.length - 1, total = totals(cur).total;
+    if (i !== last && last > 0) ps[last].pct = Math.max(0, 100 - ps.slice(0, last).reduce((s, x) => s + (+x.pct || 0), 0));
+    ps.forEach((p, k) => {
+      const a = document.querySelector(`[data-py="${k}:pct"]`), b = document.querySelector(`[data-py="${k}:amt"]`);
+      if (a && a !== el) a.value = pct2(p.pct);
+      if (b && b !== el) b.value = Math.round(total * (+p.pct || 0) / 100);
+    });
+    const sum = ps.reduce((s, x) => s + (+x.pct || 0), 0);
+    document.querySelector('[data-calc="pct"]').textContent = `${pct2(sum)}%`;
+    $('pctWarn').hidden = pctOk(sum);
+  }
   function tabPayments() {
     const t = totals(cur);
     const sum = cur.payments.reduce((s, p) => s + (+p.pct || 0), 0);
     $('edPanel').innerHTML = `
       <h2>Payments</h2>
-      <p class="ad-hint">Each instalment is a share of the contract value${t.gstPct ? ` including ${t.gstPct}% GST` : ''} (${rupees(t.total)}, from the BOQ). Enter the date when a payment is received.</p>
-      <p class="ad-warn" id="pctWarn"${Math.round(sum) === 100 || !cur.payments.length ? ' hidden' : ''}><i class="fa-solid fa-circle-exclamation"></i><span>The shares add up to <b data-calc="pct">${sum}%</b>; they should add up to 100%.</span></p>
+      <p class="ad-hint">Each instalment is a share of the contract value${t.gstPct ? ` including ${t.gstPct}% GST` : ''} (${rupees(t.total)}, from the BOQ). Type either the share or the amount; the last instalment changes by itself so that they add up to the total. Enter the date when a payment is received.</p>
+      <p class="ad-warn" id="pctWarn"${pctOk(sum) || !cur.payments.length ? ' hidden' : ''}><i class="fa-solid fa-circle-exclamation"></i><span>The shares add up to <b data-calc="pct">${pct2(sum)}%</b>; they should add up to 100%.</span></p>
       ${cur.payments.length ? `<div class="ad-table-wrap"><table class="ad-table">
         <thead><tr><th>Milestone</th><th class="n">Share %</th><th class="n">Amount</th><th>Due date</th><th>Received on</th><th></th></tr></thead>
         <tbody>${cur.payments.map((p, i) => `
           <tr>
             <td><input class="w-name" data-py="${i}:milestone" value="${esc(p.milestone)}" aria-label="Milestone"></td>
-            <td><input type="number" min="0" max="100" step="any" class="w-pct" data-py="${i}:pct" value="${esc(p.pct)}" aria-label="Share percent"></td>
-            <td class="calc" data-calc="p${i}">${rupees(t.total * (+p.pct || 0) / 100)}</td>
+            <td><input type="number" min="0" max="100" step="any" class="w-pct" data-py="${i}:pct" value="${pct2(p.pct)}" aria-label="Share percent"></td>
+            <td><input type="number" min="0" step="1" class="w-num" data-py="${i}:amt" value="${Math.round(t.total * (+p.pct || 0) / 100)}" aria-label="Amount in rupees"${t.total ? '' : ' disabled title="Fill in the BOQ first"'}></td>
             <td><input type="date" data-py="${i}:due" value="${esc(p.due || '')}" aria-label="Due date"></td>
             <td><input type="date" data-py="${i}:paid" value="${esc(p.paid || '')}" aria-label="Date received"></td>
             <td><div class="ad-row-btns">
@@ -466,13 +481,9 @@
     else if (el.dataset.gst !== undefined) { cur.project.gst = v === '' ? null : Math.max(0, +v || 0); showBoqTotals(); }
     else if (el.dataset.py) {
       const [i, f] = el.dataset.py.split(':'), p = cur.payments[+i];
-      p[f] = f === 'pct' ? (v === '' ? 0 : +v) : (v || (f === 'milestone' ? '' : null));
-      if (f === 'pct') {
-        const c = totals(cur).total, sum = cur.payments.reduce((s, x) => s + (+x.pct || 0), 0);
-        document.querySelector(`[data-calc="p${i}"]`).textContent = rupees(c * (+p.pct || 0) / 100);
-        document.querySelector('[data-calc="pct"]').textContent = `${sum}%`;
-        $('pctWarn').hidden = Math.round(sum) === 100;
-      }
+      if (f === 'amt') { const c = totals(cur).total; p.pct = c ? Math.max(0, +v || 0) / c * 100 : 0; }
+      else p[f] = f === 'pct' ? (v === '' ? 0 : +v) : (v || (f === 'milestone' ? '' : null));
+      if (f === 'pct' || f === 'amt') balancePays(+i, el);
       if (f === 'paid') { const b = document.querySelector(`[data-paidtoday="${i}"]`); if (b) b.hidden = !!p.paid; }
     }
     else return;

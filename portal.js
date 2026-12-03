@@ -182,7 +182,7 @@
     $('payTable').innerHTML = `
       <thead><tr><th>Milestone</th><th class="n">Share</th><th class="n">Amount</th><th>Due date</th><th>Status</th></tr></thead>
       <tbody>${pays.map((p, k) => `
-        <tr id="py-${k}"><td class="strong">${esc(p.milestone)}</td><td class="n">${+p.pct || 0}%</td><td class="n strong">${rupees(p.amount)}</td>
+        <tr id="py-${k}"><td class="strong">${esc(p.milestone)}</td><td class="n">${+(+p.pct || 0).toFixed(2)}%</td><td class="n strong">${rupees(p.amount)}</td>
         <td>${fmtDate(p.due)}</td><td>${payChip(p)}</td></tr>`).join('')}
       </tbody>`;
   }
@@ -631,7 +631,7 @@
       const p = mile.x;
       const st = { paid: `Paid on ${fmtDate(p.paid)}.`, overdue: `Due ${fmtDate(p.due)}, now ${daysBetween(day(p.due), TODAY)} days overdue.`, due: `Due ${fmtDate(p.due)} (${inDays(daysBetween(TODAY, day(p.due)))}).`, upcoming: p.due ? `Expected around ${fmtDate(p.due)}.` : 'Date to be confirmed.' }[p.status];
       return {
-        html: `<p><b>${esc(p.milestone)}</b> ${payChip(p)}</p><p>${+p.pct || 0}% of the contract: <b>${rupees(p.amount)}</b>. ${st}</p>${jumpBtn(`#py-${mile.k}`, 'Show in payments')}`,
+        html: `<p><b>${esc(p.milestone)}</b> ${payChip(p)}</p><p>${+(+p.pct || 0).toFixed(2)}% of the contract: <b>${rupees(p.amount)}</b>. ${st}</p>${jumpBtn(`#py-${mile.k}`, 'Show in payments')}`,
         chips: ['How much do I owe?', 'What have I paid so far?', 'What is next?']
       };
     }

@@ -102,7 +102,7 @@
           (m.gstPct ? `<p class="total"><span>GST ${m.gstPct}%</span><b>${rupees(m.gst)}</b></p><p class="total"><span>Total including GST</span><b>${rupees(m.total)}</b></p>` : '') : '<p class="none">Not added yet.</p>'}
 
         <h2>Payments</h2>
-        ${table(['Milestone', 'Share', 'Amount', 'Due date', 'Status'], m.pays.map(p => [`<b>${esc(p.milestone)}</b>`, `${+p.pct || 0}%`, rupees(p.amount), fmtDate(p.due) || '–', p.paid ? `Paid ${fmtDate(p.paid)}` : esc(p.status)]), [1, 2])}
+        ${table(['Milestone', 'Share', 'Amount', 'Due date', 'Status'], m.pays.map(p => [`<b>${esc(p.milestone)}</b>`, `${+(+p.pct || 0).toFixed(2)}%`, rupees(p.amount), fmtDate(p.due) || '–', p.paid ? `Paid ${fmtDate(p.paid)}` : esc(p.status)]), [1, 2])}
         ${m.pays.length ? `<p class="total"><span>Paid ${rupees(m.paid)} · Balance</span><b>${rupees(m.total - m.paid)}</b></p>` : ''}
 
         <h2>Drawings</h2>
@@ -195,7 +195,7 @@
       BOQ: [['Project', 'Group', 'Sub-group', 'Item', 'Qty', 'Unit', 'Rate (₹)', 'Amount (₹)', '% done'],
         ...ms.flatMap(m => m.groups.flatMap(g => g.items.map(i => [m.title, g.group, i.sub || '', i.name, i.qty, i.unit, i.rate, i.amount, i.done])))],
       Payments: [['Project', 'Milestone', 'Share %', 'Amount (₹)', 'Due date', 'Received on', 'Status'],
-        ...ms.flatMap(m => m.pays.map(p => [m.title, p.milestone, +p.pct || 0, Math.round(p.amount), D(p.due), D(p.paid), p.status]))],
+        ...ms.flatMap(m => m.pays.map(p => [m.title, p.milestone, +(+p.pct || 0).toFixed(2), Math.round(p.amount), D(p.due), D(p.paid), p.status]))],
       'Site updates': [['Project', 'Date', 'Stage', 'What happened', 'Photos'],
         ...ms.flatMap(m => m.updates.map(u => [m.title, D(u.date), u.stage || 'General', u.note, (u.photos || []).length]))],
       Drawings: [['Project', 'Drawing', 'Category', 'Revision', 'Date', 'File name', 'Size'],
