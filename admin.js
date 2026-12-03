@@ -209,7 +209,7 @@
     $('edPanel').innerHTML = `
       <h2>Timeline</h2>
       <p class="ad-hint">Planned dates come from the schedule. Fill in actual dates as stages start and finish, and the % done as work moves. A stage at 100% counts as finished.</p>
-      ${bad ? '<p class="ad-warn"><i class="fa-solid fa-circle-exclamation"></i>A stage finishes before it starts. Check its planned dates.</p>' : ''}
+      <p class="ad-warn" id="tlWarn"${bad ? '' : ' hidden'}><i class="fa-solid fa-circle-exclamation"></i>A stage finishes before it starts. Check its planned dates.</p>
       ${cur.stages.length ? `<div class="ad-table-wrap"><table class="ad-table">
         <thead><tr><th>Stage</th><th>Planned start</th><th>Planned finish</th><th>Actual start</th><th>Actual finish</th><th class="n">% done</th><th></th></tr></thead>
         <tbody>${rows}</tbody></table></div>` : '<p class="pt-empty">No stages yet.</p>'}
@@ -588,7 +588,18 @@
     setDirty(true);
   });
   // date fields: re-check the "finishes before it starts" warning when they change
-  $('edPanel').addEventListener('change', e => { if (e.target.dataset.st && /:p[se]$/.test(e.target.dataset.st)) tabTimeline(); });
+  // mark a stage that finishes before it starts, in place: redrawing the table would throw away a date box
+  // while its year is still being typed (browsers report each typed digit of the year as a date: 0002, 0020…)
+  $('edPanel').addEventListener('input', e => {
+    const st = e.target.dataset && e.target.dataset.st;
+    if (!st || !/:p[se]$/.test(st)) return;
+    const isBad = x => x.planned[0] && x.planned[1] && x.planned[1] < x.planned[0];
+    setTimeout(() => { // after the main input handler below has stored the date
+      const row = e.target.closest('tr'), s = cur.stages[+st.split(':')[0]];
+      if (row && s) row.classList.toggle('bad', !!isBad(s));
+      const w = $('tlWarn'); if (w) w.hidden = !cur.stages.some(isBad);
+    }, 0);
+  });
 
   /* ---------- Editing: buttons ---------- */
   const restructure = fn => { fn(); setDirty(true); renderEditor(); };
