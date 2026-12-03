@@ -408,7 +408,7 @@
             <td><input type="date" data-vp="${i}:due" value="${esc(v.due || '')}" aria-label="Due date"></td>
             <td><input type="date" data-vp="${i}:paid" value="${esc(v.paid || '')}" aria-label="Paid on"></td>
             <td class="ad-center"><input type="checkbox" class="ad-tick" data-vp="${i}:show"${v.show ? ' checked' : ''} aria-label="Client sees this payment"></td>
-            <td><div class="ad-row-btns"><button class="ad-icon del" data-delvendor="${i}" type="button" aria-label="Delete vendor payment"><i class="fa-solid fa-trash"></i></button></div></td>
+            <td><div class="ad-row-btns">${moveBtns(`data-vmove="${i}`, i, cur.vendorPays.length, 'vendor payment')}<button class="ad-icon del" data-delvendor="${i}" type="button" aria-label="Delete vendor payment"><i class="fa-solid fa-trash"></i></button></div></td>
           </tr>`).join('')}
         </tbody>
         <tfoot><tr class="ad-foot"><td colspan="2">Total</td><td class="calc" data-calc="vp-sumAmt">${rupees(S('base'))}</td><td></td><td class="calc" data-calc="vp-sumGst">${rupees(S('gst'))}</td><td class="calc"><b data-calc="vp-sumTot">${rupees(S('total'))}</b></td><td colspan="4" class="ad-muted">Client sees <b data-calc="vp-client">${rupees(S('total', v => v.show))}</b></td></tr></tfoot></table></div>` : '<p class="pt-empty">No vendor payments yet. Add them only if this project needs them.</p>'}
@@ -653,6 +653,7 @@
       restructure(() => cur.vendorPays.push({ vendor: '', work: '', amount: 0, gst: 0, due: null, paid: null, show: true }));
       document.querySelector(`[data-vp="${cur.vendorPays.length - 1}:vendor"]`)?.focus();
     }
+    else if (d.vmove) restructure(() => { const [i, s] = d.vmove.split(':').map(Number); swap(cur.vendorPays, i, i + s); });
     else if (d.delvendor) { if (confirm('Delete this vendor payment?')) restructure(() => cur.vendorPays.splice(+d.delvendor, 1)); }
     else if (d.delupd) { if (confirm('Delete this site update?')) restructure(() => cur.removed.photos.push(...(cur.updates.splice(+d.delupd, 1)[0].photos || []))); }
     else if (d.deldw) {
