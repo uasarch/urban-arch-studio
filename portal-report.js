@@ -17,16 +17,18 @@
   // everything the downloads show, worked out from one project's data
   function summary(pr) {
     const P = pr.project || {};
-    const groups = (pr.boq || []).map(g => {
-      const items = (g.items || []).map(([name, qty, unit, rate, done]) => ({ name, qty: +qty || 0, unit, rate: +rate || 0, done: +done || 0, amount: (+qty || 0) * (+rate || 0) }));
+    // a group's items come first, then each sub-group's (a room, say), marked with sub
+    const row = sub => ([name, qty, unit, rate, done]) => ({ name, qty: +qty || 0, unit, rate: +rate || 0, done: +done || 0, amount: (+qty || 0) * (+rate || 0), sub });
+    const groups = (pr.boq || []).map(g => ({ g, rows: [...(g.items || []).map(row('')), ...(g.subs || []).flatMap(sg => (sg.items || []).map(row(sg.name || 'Other')))] })).filter(x => x.rows.length).map(({ g, rows: items }) => {
       const amount = items.reduce((s, i) => s + i.amount, 0);
       return { group: g.group, items, amount, done: amount ? items.reduce((s, i) => s + i.amount * i.done / 100, 0) / amount * 100 : 0 };
     });
     const contract = groups.reduce((s, g) => s + g.amount, 0);
     const overall = contract ? groups.reduce((s, g) => s + g.amount * g.done / 100, 0) / contract * 100 : 0;
+    const gstPct = Math.max(0, +P.gst || 0), gst = contract * gstPct / 100, total = contract + gst; // payments are shares of the total with GST
     const pays = (pr.payments || []).map(p => {
       const status = p.paid ? 'Paid' : p.due && day(p.due) < TODAY ? 'Overdue' : p.due && daysBetween(TODAY, day(p.due)) <= 30 ? 'Due soon' : 'Upcoming';
-      return { ...p, amount: contract * (+p.pct || 0) / 100, status };
+      return { ...p, amount: total * (+p.pct || 0) / 100, status };
     });
     const paid = pays.filter(p => p.status === 'Paid').reduce((s, p) => s + p.amount, 0);
     const due = pays.filter(p => p.status === 'Overdue' || p.status === 'Due soon').reduce((s, p) => s + p.amount, 0);
@@ -37,7 +39,7 @@
     });
     const updates = [...(pr.updates || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const drawings = [...(pr.drawings || [])].sort((a, b) => (a.cat || '').localeCompare(b.cat || '') || (b.date || '').localeCompare(a.date || ''));
-    return { P, title: P.title || 'Untitled project', groups, contract, overall, pays, paid, due, stages, updates, drawings };
+    return { P, title: P.title || 'Untitled project', groups, contract, gstPct, gst, total, overall, pays, paid, due, stages, updates, drawings };
   }
 
   const loaded = {};
@@ -82,7 +84,7 @@
         <div class="kpis">
           <div><span>Progress</span><b>${Math.round(m.overall)}%</b></div>
           <div><span>Handover</span><b>${P.handover ? fmtDate(P.handover) : 'To be confirmed'}</b></div>
-          <div><span>Contract value</span><b>${rupees(m.contract)}</b></div>
+          <div><span>Contract value${m.gstPct ? ' with GST' : ''}</span><b>${rupees(m.total)}</b></div>
           <div><span>Paid so far</span><b>${rupees(m.paid)}</b></div>
           <div><span>Due now</span><b>${rupees(m.due)}</b></div>
         </div>
@@ -93,12 +95,15 @@
         <h2>Bill of quantities</h2>
         ${m.groups.length ? m.groups.map(g => `
           <h3>${esc(g.group || 'Items')} <span>${rupees(g.amount)} · ${Math.round(g.done)}% done</span></h3>
-          ${table(['Item', 'Qty', 'Unit', 'Rate', 'Amount', 'Done'], g.items.map(i => [esc(i.name), i.qty.toLocaleString('en-IN'), esc(i.unit), rupees(i.rate), `<b>${rupees(i.amount)}</b>`, `${i.done}%`]), [1, 3, 4, 5])}`).join('') +
-          `<p class="total"><span>Total contract value</span><b>${rupees(m.contract)}</b></p>` : '<p class="none">Not added yet.</p>'}
+          ${table(['Item', 'Qty', 'Unit', 'Rate', 'Amount', 'Done'], g.items.flatMap((i, n) => [
+            ...(i.sub && i.sub !== (g.items[n - 1] || {}).sub ? [[`<b><i>${esc(i.sub)}</i></b>`, '', '', '', `<b><i>${rupees(g.items.filter(x => x.sub === i.sub).reduce((s, x) => s + x.amount, 0))}</i></b>`, '']] : []),
+            [(i.sub ? '&nbsp;&nbsp;&nbsp;' : '') + esc(i.name), i.qty.toLocaleString('en-IN'), esc(i.unit), rupees(i.rate), `<b>${rupees(i.amount)}</b>`, `${i.done}%`]]), [1, 3, 4, 5])}`).join('') +
+          `<p class="total"><span>Total contract value</span><b>${rupees(m.contract)}</b></p>` +
+          (m.gstPct ? `<p class="total"><span>GST ${m.gstPct}%</span><b>${rupees(m.gst)}</b></p><p class="total"><span>Total including GST</span><b>${rupees(m.total)}</b></p>` : '') : '<p class="none">Not added yet.</p>'}
 
         <h2>Payments</h2>
         ${table(['Milestone', 'Share', 'Amount', 'Due date', 'Status'], m.pays.map(p => [`<b>${esc(p.milestone)}</b>`, `${+p.pct || 0}%`, rupees(p.amount), fmtDate(p.due) || '–', p.paid ? `Paid ${fmtDate(p.paid)}` : esc(p.status)]), [1, 2])}
-        ${m.pays.length ? `<p class="total"><span>Paid ${rupees(m.paid)} · Balance</span><b>${rupees(m.contract - m.paid)}</b></p>` : ''}
+        ${m.pays.length ? `<p class="total"><span>Paid ${rupees(m.paid)} · Balance</span><b>${rupees(m.total - m.paid)}</b></p>` : ''}
 
         <h2>Drawings</h2>
         ${table(['Drawing', 'Category', 'Revision', 'Date', 'File'], m.drawings.map(d => [`<b>${esc(d.name)}</b>`, esc(d.cat), esc(d.rev), fmtDate(d.date), esc([d.fname, size(d.size)].filter(Boolean).join(' · '))]))}
@@ -183,12 +188,12 @@
     const D = s => (s ? day(s) : null);
     const ms = projects.map(summary);
     const sheets = {
-      Summary: [['Project', 'Type', 'Location', 'Client', 'Project lead', 'Handover', 'Last updated', 'Progress %', 'Contract value (₹)', 'Paid (₹)', 'Balance (₹)', 'Due now (₹)'],
-        ...ms.map(m => [m.title, TYPES[m.P.type] || '', m.P.location || '', m.P.client || '', m.P.architect || '', D(m.P.handover), D(m.P.updated), Math.round(m.overall), Math.round(m.contract), Math.round(m.paid), Math.round(m.contract - m.paid), Math.round(m.due)])],
+      Summary: [['Project', 'Type', 'Location', 'Client', 'Project lead', 'Handover', 'Last updated', 'Progress %', 'Contract value (₹)', 'GST %', 'Total with GST (₹)', 'Paid (₹)', 'Balance (₹)', 'Due now (₹)'],
+        ...ms.map(m => [m.title, TYPES[m.P.type] || '', m.P.location || '', m.P.client || '', m.P.architect || '', D(m.P.handover), D(m.P.updated), Math.round(m.overall), Math.round(m.contract), m.gstPct, Math.round(m.total), Math.round(m.paid), Math.round(m.total - m.paid), Math.round(m.due)])],
       Timeline: [['Project', 'Stage', 'Planned start', 'Planned finish', 'Actual start', 'Actual finish', '% done', 'Status'],
         ...ms.flatMap(m => m.stages.map(s => [m.title, s.name, D(s.ps), D(s.pe), D(s.as), D(s.ae), s.progress, s.status]))],
-      BOQ: [['Project', 'Group', 'Item', 'Qty', 'Unit', 'Rate (₹)', 'Amount (₹)', '% done'],
-        ...ms.flatMap(m => m.groups.flatMap(g => g.items.map(i => [m.title, g.group, i.name, i.qty, i.unit, i.rate, i.amount, i.done])))],
+      BOQ: [['Project', 'Group', 'Sub-group', 'Item', 'Qty', 'Unit', 'Rate (₹)', 'Amount (₹)', '% done'],
+        ...ms.flatMap(m => m.groups.flatMap(g => g.items.map(i => [m.title, g.group, i.sub || '', i.name, i.qty, i.unit, i.rate, i.amount, i.done])))],
       Payments: [['Project', 'Milestone', 'Share %', 'Amount (₹)', 'Due date', 'Received on', 'Status'],
         ...ms.flatMap(m => m.pays.map(p => [m.title, p.milestone, +p.pct || 0, Math.round(p.amount), D(p.due), D(p.paid), p.status]))],
       'Site updates': [['Project', 'Date', 'Stage', 'What happened', 'Photos'],

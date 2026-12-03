@@ -147,6 +147,11 @@
 .boq-g summary > i { color: var(--muted); transition: transform .3s; }
 .boq-g[open] summary > i { transform: rotate(180deg); }
 .boq-total { display: flex; justify-content: space-between; gap: 20px; padding: 18px 0 0; font-family: var(--head); color: var(--ink); font-size: 1.1rem; }
+.boq-total + .boq-total { padding-top: 6px; }
+.boq-gst { font-size: .95rem; color: var(--muted); }
+.pt-table tr.boq-sub td { background: var(--surface, rgba(0,0,0,.03)); font-family: var(--head); font-weight: 500; color: var(--ink); padding-top: 14px; }
+.pt-table tr.in-sub td:first-child { padding-left: 28px; }
+.boq-grand { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 12px !important; }
 .pt-table-wrap { overflow-x: auto; }
 .pt-table { width: 100%; border-collapse: collapse; font-size: .92rem; min-width: 640px; }
 .pt-table th { text-align: left; font-family: var(--head); font-weight: 500; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }

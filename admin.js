@@ -47,12 +47,14 @@
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   const totals = pr => {
-    const contract = (pr.boq || []).reduce((s, g) => s + (g.items || []).reduce((t, i) => t + (+i[1] || 0) * (+i[3] || 0), 0), 0);
-    const done = (pr.boq || []).reduce((s, g) => s + (g.items || []).reduce((t, i) => t + (+i[1] || 0) * (+i[3] || 0) * (+i[4] || 0) / 100, 0), 0);
+    const every = (pr.boq || []).flatMap(g => [...(g.items || []), ...(g.subs || []).flatMap(sg => sg.items || [])]);
+    const contract = every.reduce((t, i) => t + (+i[1] || 0) * (+i[3] || 0), 0);
+    const gstPct = Math.max(0, +((pr.project || {}).gst) || 0), gst = contract * gstPct / 100, total = contract + gst; // payments are shares of the total with GST
+    const done = every.reduce((t, i) => t + (+i[1] || 0) * (+i[3] || 0) * (+i[4] || 0) / 100, 0);
     const today = new Date(todayISO + 'T00:00:00');
     const due = (pr.payments || []).filter(p => !p.paid && p.due && (new Date(p.due + 'T00:00:00') - today) / 86400000 <= 30)
-      .reduce((s, p) => s + contract * (+p.pct || 0) / 100, 0);
-    return { contract, progress: contract ? done / contract * 100 : 0, due };
+      .reduce((s, p) => s + total * (+p.pct || 0) / 100, 0);
+    return { contract, gstPct, gst, total, progress: contract ? done / contract * 100 : 0, due };
   };
 
   /* ---------- Views ---------- */
@@ -217,36 +219,71 @@
   }
 
   /* ---------- BOQ ---------- */
+  // BOQ: a group (e.g. Carpentry) holds items of its own and/or sub-groups (e.g. Master bedroom), each with items
+  const amt = it => (+it[1] || 0) * (+it[3] || 0);
+  const subsOf = g => (g.subs || []);
+  const allItems = g => [...(g.items || []), ...subsOf(g).flatMap(sg => sg.items || [])];
+  const listOf = (gi, si) => (si < 0 ? cur.boq[gi].items : cur.boq[gi].subs[si].items);
+  const itemTable = (items, gi, si) => !items.length ? '' : `
+          <div class="ad-table-wrap"><table class="ad-table">
+            <thead><tr><th>Item</th><th class="n">Qty</th><th>Unit</th><th class="n">Rate (₹)</th><th class="n">Amount</th><th class="n">% done</th><th></th></tr></thead>
+            <tbody>${items.map((it, ii) => { const k = `${gi}:${si}:${ii}`; return `
+              <tr>
+                <td><input class="w-name" data-bi="${k}:0" value="${esc(it[0])}" aria-label="Item"></td>
+                <td><input type="number" min="0" step="any" class="w-num" data-bi="${k}:1" value="${esc(it[1])}" aria-label="Quantity"></td>
+                <td><input class="w-unit" data-bi="${k}:2" value="${esc(it[2])}" aria-label="Unit" list="units"></td>
+                <td><input type="number" min="0" step="any" class="w-num" data-bi="${k}:3" value="${esc(it[3])}" aria-label="Rate"></td>
+                <td class="calc" data-calc="i${gi}-${si}-${ii}">${rupees(amt(it))}</td>
+                <td><input type="number" min="0" max="100" step="5" class="w-pct" data-bi="${k}:4" value="${+it[4] || 0}" aria-label="Percent done"></td>
+                <td><div class="ad-row-btns"><button class="ad-icon del" data-delitem="${k}" type="button" aria-label="Delete item"><i class="fa-solid fa-trash"></i></button></div></td>
+              </tr>`; }).join('')}
+            </tbody></table></div>`;
+  const addBtn = (attr, label) => `<button class="ad-btn ghost small ad-add" ${attr} type="button"><i class="fa-solid fa-plus"></i> ${label}</button>`;
   function tabBoq() {
     const t = totals(cur);
     $('edPanel').innerHTML = `
       <h2>Bill of quantities</h2>
-      <p class="ad-hint">Group items by trade. Amounts work out from quantity × rate. “% done” drives the client's overall progress.</p>
+      <p class="ad-hint">Make a group for each trade (Carpentry, False ceiling…). Inside a group you can add items directly, or add sub-groups for rooms (Master bedroom, Guest bedroom…) with their own items. You can add all the groups first and fill in the items later. Amounts work out from quantity × rate. “% done” drives the client's overall progress. Empty groups are not shown to the client.</p>
       ${cur.boq.map((g, gi) => `
         <div class="ad-group">
           <div class="ad-group-head">
             <input class="ad-in" data-bg="${gi}" value="${esc(g.group)}" aria-label="Group name" placeholder="Group, e.g. Carpentry">
-            <span class="ad-sub" data-calc="g${gi}">${rupees((g.items || []).reduce((s, i) => s + (+i[1] || 0) * (+i[3] || 0), 0))}</span>
+            <span class="ad-sub" data-calc="g${gi}">${rupees(allItems(g).reduce((s, i) => s + amt(i), 0))}</span>
             <button class="ad-icon del" data-delgroup="${gi}" type="button" aria-label="Delete group"><i class="fa-solid fa-trash"></i></button>
           </div>
-          <div class="ad-table-wrap"><table class="ad-table">
-            <thead><tr><th>Item</th><th class="n">Qty</th><th>Unit</th><th class="n">Rate (₹)</th><th class="n">Amount</th><th class="n">% done</th><th></th></tr></thead>
-            <tbody>${(g.items || []).map((it, ii) => `
-              <tr>
-                <td><input class="w-name" data-bi="${gi}:${ii}:0" value="${esc(it[0])}" aria-label="Item"></td>
-                <td><input type="number" min="0" step="any" class="w-num" data-bi="${gi}:${ii}:1" value="${esc(it[1])}" aria-label="Quantity"></td>
-                <td><input class="w-unit" data-bi="${gi}:${ii}:2" value="${esc(it[2])}" aria-label="Unit" list="units"></td>
-                <td><input type="number" min="0" step="any" class="w-num" data-bi="${gi}:${ii}:3" value="${esc(it[3])}" aria-label="Rate"></td>
-                <td class="calc" data-calc="i${gi}-${ii}">${rupees((+it[1] || 0) * (+it[3] || 0))}</td>
-                <td><input type="number" min="0" max="100" step="5" class="w-pct" data-bi="${gi}:${ii}:4" value="${+it[4] || 0}" aria-label="Percent done"></td>
-                <td><div class="ad-row-btns"><button class="ad-icon del" data-delitem="${gi}:${ii}" type="button" aria-label="Delete item"><i class="fa-solid fa-trash"></i></button></div></td>
-              </tr>`).join('')}
-            </tbody></table></div>
-          <button class="ad-btn ghost small ad-add" data-additem="${gi}" type="button"><i class="fa-solid fa-plus"></i> Add item</button>
+          ${allItems(g).length || subsOf(g).length ? '' : '<p class="ad-hint ad-empty-group">No items yet.</p>'}
+          ${itemTable(g.items || [], gi, -1)}
+          ${(g.items || []).length ? `<div class="ad-group-btns">${addBtn(`data-additem="${gi}:-1"`, 'Add item')}</div>` : ''}
+          ${subsOf(g).map((sg, si) => `
+          <div class="ad-subgroup">
+            <div class="ad-group-head">
+              <input class="ad-in" data-bsn="${gi}:${si}" value="${esc(sg.name)}" aria-label="Sub-group name" placeholder="Sub-group, e.g. Master bedroom">
+              <span class="ad-sub" data-calc="s${gi}-${si}">${rupees((sg.items || []).reduce((s, i) => s + amt(i), 0))}</span>
+              <button class="ad-icon del" data-delsub="${gi}:${si}" type="button" aria-label="Delete sub-group"><i class="fa-solid fa-trash"></i></button>
+            </div>
+            ${(sg.items || []).length ? '' : '<p class="ad-hint ad-empty-group">No items yet.</p>'}
+            ${itemTable(sg.items || [], gi, si)}
+            <div class="ad-group-btns">
+              ${addBtn(`data-additem="${gi}:${si}"`, 'Add item')}
+              ${addBtn(`data-addsub="${gi}:${si + 1}"`, 'Add sub-group below')}
+            </div>
+          </div>`).join('')}
+          <div class="ad-group-btns">
+            ${(g.items || []).length ? '' : addBtn(`data-additem="${gi}:-1"`, subsOf(g).length ? 'Add item (no sub-group)' : 'Add item')}
+            ${addBtn(`data-addsub="${gi}:${subsOf(g).length}"`, 'Add sub-group')}
+            ${addBtn(`data-addgroupafter="${gi}"`, 'Add group below')}
+          </div>
         </div>`).join('')}
       <datalist id="units"><option value="sq ft"><option value="rft"><option value="nos"><option value="LS"><option value="points"><option value="sets"><option value="cu m"></datalist>
       <button class="ad-btn ghost small" id="addGroup" type="button"><i class="fa-solid fa-plus"></i> Add group</button>
-      <div class="ad-sum"><span>Total contract value</span><b data-calc="total">${rupees(t.contract)}</b></div>`;
+      <div class="ad-sum"><span>Total contract value</span><b data-calc="total">${rupees(t.contract)}</b></div>
+      <div class="ad-sum ad-gst"><label for="gstPct">GST</label><span class="ad-gst-in"><input id="gstPct" type="number" min="0" max="100" step="any" data-gst value="${t.gstPct || ''}" placeholder="0" aria-label="GST percent"> %</span><b data-calc="gst">${rupees(t.gst)}</b></div>
+      <div class="ad-sum ad-grand"><span>Total including GST</span><b data-calc="grand">${rupees(t.total)}</b></div>`;
+  }
+
+  function showBoqTotals() {
+    const t = totals(cur), put = (k, n) => { const e = document.querySelector(`[data-calc="${k}"]`); if (e) e.textContent = rupees(n); };
+    put('total', t.contract); put('gst', t.gst); put('grand', t.total);
   }
 
   /* ---------- Payments ---------- */
@@ -255,7 +292,7 @@
     const sum = cur.payments.reduce((s, p) => s + (+p.pct || 0), 0);
     $('edPanel').innerHTML = `
       <h2>Payments</h2>
-      <p class="ad-hint">Each instalment is a share of the contract value (${rupees(t.contract)}, from the BOQ). Enter the date when a payment is received.</p>
+      <p class="ad-hint">Each instalment is a share of the contract value${t.gstPct ? ` including ${t.gstPct}% GST` : ''} (${rupees(t.total)}, from the BOQ). Enter the date when a payment is received.</p>
       <p class="ad-warn" id="pctWarn"${Math.round(sum) === 100 || !cur.payments.length ? ' hidden' : ''}><i class="fa-solid fa-circle-exclamation"></i><span>The shares add up to <b data-calc="pct">${sum}%</b>; they should add up to 100%.</span></p>
       ${cur.payments.length ? `<div class="ad-table-wrap"><table class="ad-table">
         <thead><tr><th>Milestone</th><th class="n">Share %</th><th class="n">Amount</th><th>Due date</th><th>Received on</th><th></th></tr></thead>
@@ -263,7 +300,7 @@
           <tr>
             <td><input class="w-name" data-py="${i}:milestone" value="${esc(p.milestone)}" aria-label="Milestone"></td>
             <td><input type="number" min="0" max="100" step="any" class="w-pct" data-py="${i}:pct" value="${esc(p.pct)}" aria-label="Share percent"></td>
-            <td class="calc" data-calc="p${i}">${rupees(t.contract * (+p.pct || 0) / 100)}</td>
+            <td class="calc" data-calc="p${i}">${rupees(t.total * (+p.pct || 0) / 100)}</td>
             <td><input type="date" data-py="${i}:due" value="${esc(p.due || '')}" aria-label="Due date"></td>
             <td><input type="date" data-py="${i}:paid" value="${esc(p.paid || '')}" aria-label="Date received"></td>
             <td><div class="ad-row-btns">
@@ -334,16 +371,18 @@
   /* ---------- Drawings ---------- */
   const DW_CATS = ['Architectural', 'Structural', 'Electrical', 'Plumbing & drainage', 'Interior', 'Landscape', 'Approvals', 'Other'];
   const DW_MAX = 50 * 1024 * 1024; // the free plan's limit per file
-  const dwDraft = { cat: 'Architectural', rev: 'R0', date: todayISO }; // the upload settings, kept between uploads
+  const dwDraft = { cat: '', rev: 'R0', date: todayISO }; // the upload settings, kept between uploads
   const fileSize = n => (window.UASReport ? window.UASReport.size(n) : '');
-  const catOptions = sel => [...DW_CATS, ...(sel && !DW_CATS.includes(sel) ? [sel] : [])].map(c => `<option${c === sel ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  // the type is typed freely; the datalist only suggests, including types already used in this project
+  const catList = () => [...new Set([...DW_CATS, ...cur.drawings.map(d => (d.cat || '').trim()).filter(Boolean)])].map(c => `<option value="${esc(c)}">`).join('');
   function tabDrawings() {
     const list = cur.drawings.map((d, i) => ({ d, i })).sort((a, b) => (a.d.cat || '').localeCompare(b.d.cat || '') || (b.d.date || '').localeCompare(a.d.date || ''));
     $('edPanel').innerHTML = `
       <h2>Drawings</h2>
       <p class="ad-hint">Upload the drawings the client should have: PDFs, CAD files (DWG, DXF) or images, up to 50 MB each. The client can view and download them, one by one or all together. New drawings reach the client when you click Save. The free storage holds about 1 GB in all, so PDFs are best for large sets.</p>
       <div class="ad-form ad-dw-up">
-        <label class="pt-field"><span>Type of drawing</span><select data-dwd="cat">${catOptions(dwDraft.cat)}</select></label>
+        <label class="pt-field"><span>Type of drawing</span><input data-dwd="cat" value="${esc(dwDraft.cat)}" list="dwCats" placeholder="Type, e.g. Structural" autocomplete="off"></label>
+        <datalist id="dwCats">${catList()}</datalist>
         <label class="pt-field"><span>Revision</span><input data-dwd="rev" value="${esc(dwDraft.rev)}" placeholder="e.g. R1"></label>
         <label class="pt-field"><span>Date</span><input type="date" data-dwd="date" value="${esc(dwDraft.date)}"></label>
         <div class="pt-field"><span>Files</span>
@@ -355,7 +394,7 @@
         <tbody>${list.map(({ d, i }) => `
           <tr>
             <td><input class="w-name" data-dw="${i}:name" value="${esc(d.name)}" aria-label="Drawing name"></td>
-            <td><select data-dw="${i}:cat" aria-label="Type of drawing">${catOptions(d.cat)}</select></td>
+            <td><input class="w-cat" data-dw="${i}:cat" value="${esc(d.cat || '')}" list="dwCats" aria-label="Type of drawing" autocomplete="off"></td>
             <td><input class="w-unit" data-dw="${i}:rev" value="${esc(d.rev)}" aria-label="Revision"></td>
             <td><input type="date" data-dw="${i}:date" value="${esc(d.date || '')}" aria-label="Date"></td>
             <td class="ad-dw-file">${esc(d.fname || '')}<small>${esc(fileSize(d.size))}${d.file ? '' : ' · sample, no file'}</small></td>
@@ -409,19 +448,22 @@
     else if (el.dataset.dwd) { dwDraft[el.dataset.dwd] = v; return; } // upload settings, not the project
     else if (el.dataset.dw) { const [i, f] = el.dataset.dw.split(':'); cur.drawings[+i][f] = f === 'date' ? v || null : v; }
     else if (el.dataset.bg !== undefined) cur.boq[+el.dataset.bg].group = v;
+    else if (el.dataset.bsn) { const [g, si] = el.dataset.bsn.split(':').map(Number); cur.boq[g].subs[si].name = v; }
     else if (el.dataset.bi) {
-      const [g, i, c] = el.dataset.bi.split(':').map(Number);
-      cur.boq[g].items[i][c] = c === 0 || c === 2 ? v : (c === 4 ? Math.max(0, Math.min(100, +v || 0)) : (v === '' ? 0 : +v));
-      const it = cur.boq[g].items[i];
-      document.querySelector(`[data-calc="i${g}-${i}"]`).textContent = rupees((+it[1] || 0) * (+it[3] || 0));
-      document.querySelector(`[data-calc="g${g}"]`).textContent = rupees(cur.boq[g].items.reduce((s, x) => s + (+x[1] || 0) * (+x[3] || 0), 0));
-      document.querySelector('[data-calc="total"]').textContent = rupees(totals(cur).contract);
+      const [g, si, i, c] = el.dataset.bi.split(':').map(Number), list = listOf(g, si);
+      list[i][c] = c === 0 || c === 2 ? v : (c === 4 ? Math.max(0, Math.min(100, +v || 0)) : (v === '' ? 0 : +v));
+      const put = (k, n) => { const e = document.querySelector(`[data-calc="${k}"]`); if (e) e.textContent = rupees(n); };
+      put(`i${g}-${si}-${i}`, amt(list[i]));
+      if (si >= 0) put(`s${g}-${si}`, list.reduce((s, x) => s + amt(x), 0));
+      put(`g${g}`, allItems(cur.boq[g]).reduce((s, x) => s + amt(x), 0));
+      showBoqTotals();
     }
+    else if (el.dataset.gst !== undefined) { cur.project.gst = v === '' ? null : Math.max(0, +v || 0); showBoqTotals(); }
     else if (el.dataset.py) {
       const [i, f] = el.dataset.py.split(':'), p = cur.payments[+i];
       p[f] = f === 'pct' ? (v === '' ? 0 : +v) : (v || (f === 'milestone' ? '' : null));
       if (f === 'pct') {
-        const c = totals(cur).contract, sum = cur.payments.reduce((s, x) => s + (+x.pct || 0), 0);
+        const c = totals(cur).total, sum = cur.payments.reduce((s, x) => s + (+x.pct || 0), 0);
         document.querySelector(`[data-calc="p${i}"]`).textContent = rupees(c * (+p.pct || 0) / 100);
         document.querySelector('[data-calc="pct"]').textContent = `${sum}%`;
         $('pctWarn').hidden = Math.round(sum) === 100;
@@ -462,9 +504,25 @@
     else if (b.id === 'stageTemplate') restructure(() => { cur.stages = (STAGE_TEMPLATES[cur.project.type] || STAGE_TEMPLATES.interior).map(name => ({ name, planned: [null, null], actual: [null, null], progress: 0 })); });
     else if (d.move) restructure(() => { const [i, s] = d.move.split(':').map(Number); const a = cur.stages; [a[i], a[i + s]] = [a[i + s], a[i]]; });
     else if (d.delstage) { if (confirm('Delete this stage?')) restructure(() => cur.stages.splice(+d.delstage, 1)); }
-    else if (b.id === 'addGroup') restructure(() => cur.boq.push({ group: '', items: [['', 1, 'nos', 0, 0]] }));
-    else if (d.additem) restructure(() => cur.boq[+d.additem].items.push(['', 1, 'nos', 0, 0]));
-    else if (d.delitem) restructure(() => { const [g, i] = d.delitem.split(':').map(Number); cur.boq[g].items.splice(i, 1); });
+    else if (b.id === 'addGroup' || d.addgroupafter !== undefined) {
+      const at = b.id === 'addGroup' ? cur.boq.length : +d.addgroupafter + 1;
+      restructure(() => cur.boq.splice(at, 0, { group: '', items: [], subs: [] }));
+      document.querySelector(`[data-bg="${at}"]`)?.focus();
+    }
+    else if (d.additem) {
+      const [g, si] = d.additem.split(':').map(Number);
+      if (si < 0 && !cur.boq[g].items) cur.boq[g].items = [];
+      const list = listOf(g, si);
+      restructure(() => list.push(['', 1, 'nos', 0, 0]));
+      document.querySelector(`[data-bi="${g}:${si}:${list.length - 1}:0"]`)?.focus();
+    }
+    else if (d.delitem) restructure(() => { const [g, si, i] = d.delitem.split(':').map(Number); listOf(g, si).splice(i, 1); });
+    else if (d.addsub) {
+      const [g, at] = d.addsub.split(':').map(Number);
+      restructure(() => { cur.boq[g].subs = subsOf(cur.boq[g]); cur.boq[g].subs.splice(at, 0, { name: '', items: [] }); });
+      document.querySelector(`[data-bsn="${g}:${at}"]`)?.focus();
+    }
+    else if (d.delsub) { const [g, si] = d.delsub.split(':').map(Number); if (confirm('Delete this sub-group and all its items?')) restructure(() => cur.boq[g].subs.splice(si, 1)); }
     else if (d.delgroup) { if (confirm('Delete this group and all its items?')) restructure(() => cur.boq.splice(+d.delgroup, 1)); }
     else if (b.id === 'payTemplate') {
       if (cur.payments.length && !confirm(`Replace the ${cur.payments.length} instalments with the usual ${TYPES[cur.project.type].label.toLowerCase()} schedule? Dates already entered will be lost.`)) return;
@@ -489,6 +547,7 @@
     if (e.target.id !== 'dwFiles') return;
     const files = [...e.target.files];
     e.target.value = '';
+    if (!dwDraft.cat.trim()) { toast('Type the type of drawing first, then choose the files.'); document.querySelector('[data-dwd="cat"]')?.focus(); return; }
     const big = files.filter(f => f.size > DW_MAX);
     if (big.length) toast(`Too big to upload (over 50 MB): ${big.map(f => f.name).join(', ')}. Save it as a smaller PDF or split it.`);
     const ok = files.filter(f => f.size <= DW_MAX && f.size > 0);
@@ -498,7 +557,7 @@
       for (const f of ok) {
         toast(`Uploading ${f.name} (${n + 1} of ${ok.length})…`);
         const meta = await DB.uploadDrawing(cur.id, f);
-        cur.drawings.push({ name: f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim() || f.name, cat: dwDraft.cat, rev: dwDraft.rev, date: dwDraft.date || todayISO, ...meta });
+        cur.drawings.push({ name: f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim() || f.name, cat: dwDraft.cat.trim(), rev: dwDraft.rev, date: dwDraft.date || todayISO, ...meta });
         n++;
       }
     });
