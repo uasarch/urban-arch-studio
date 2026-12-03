@@ -142,3 +142,6 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 @media (max-width: 760px) { .ad-dw-up { grid-template-columns: 1fr; padding: 14px; } }
 
 .ad-table tfoot .ad-foot td { border-top: 2px solid var(--line); padding-top: 12px; font-family: var(--head); color: var(--ink); }
+.ad-gst-tick { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; justify-content: flex-end; }
+.ad-gst-tick input { width: 18px; height: 18px; accent-color: var(--ink); }
+.ad-table input[readonly] { background: var(--surface); color: var(--muted); border-style: dashed; cursor: not-allowed; }

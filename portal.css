@@ -305,3 +305,5 @@
   .pt-dl { padding: 18px 16px; }
   .pt-dl-scope { grid-template-columns: 1fr; }
 }
+
+.pt-table tfoot .pay-foot td { border-top: 2px solid var(--line); border-bottom: 0; color: var(--ink); font-family: var(--head); }
