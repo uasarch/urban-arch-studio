@@ -238,6 +238,9 @@
                 <td><div class="ad-row-btns"><button class="ad-icon del" data-delitem="${k}" type="button" aria-label="Delete item"><i class="fa-solid fa-trash"></i></button></div></td>
               </tr>`; }).join('')}
             </tbody></table></div>`;
+  // up/down buttons; attr is left open so the direction can be appended
+  const moveBtns = (attr, i, n, what) => `<button class="ad-icon" ${attr}:-1" type="button" aria-label="Move ${what} up" title="Move up"${i === 0 ? ' disabled' : ''}><i class="fa-solid fa-arrow-up"></i></button><button class="ad-icon" ${attr}:1" type="button" aria-label="Move ${what} down" title="Move down"${i === n - 1 ? ' disabled' : ''}><i class="fa-solid fa-arrow-down"></i></button>`;
+  const swap = (a, i, j) => { if (j >= 0 && j < a.length) [a[i], a[j]] = [a[j], a[i]]; };
   const addBtn = (attr, label) => `<button class="ad-btn ghost small ad-add" ${attr} type="button"><i class="fa-solid fa-plus"></i> ${label}</button>`;
   function tabBoq() {
     const t = totals(cur);
@@ -249,6 +252,7 @@
           <div class="ad-group-head">
             <input class="ad-in" data-bg="${gi}" value="${esc(g.group)}" aria-label="Group name" placeholder="Group, e.g. Carpentry">
             <span class="ad-sub" data-calc="g${gi}">${rupees(allItems(g).reduce((s, i) => s + amt(i), 0))}</span>
+            ${moveBtns(`data-gmove="${gi}`, gi, cur.boq.length, 'group')}
             <button class="ad-icon del" data-delgroup="${gi}" type="button" aria-label="Delete group"><i class="fa-solid fa-trash"></i></button>
           </div>
           ${allItems(g).length || subsOf(g).length ? '' : '<p class="ad-hint ad-empty-group">No items yet.</p>'}
@@ -259,6 +263,7 @@
             <div class="ad-group-head">
               <input class="ad-in" data-bsn="${gi}:${si}" value="${esc(sg.name)}" aria-label="Sub-group name" placeholder="Sub-group, e.g. Master bedroom">
               <span class="ad-sub" data-calc="s${gi}-${si}">${rupees((sg.items || []).reduce((s, i) => s + amt(i), 0))}</span>
+              ${moveBtns(`data-smove="${gi}:${si}`, si, subsOf(g).length, 'sub-group')}
               <button class="ad-icon del" data-delsub="${gi}:${si}" type="button" aria-label="Delete sub-group"><i class="fa-solid fa-trash"></i></button>
             </div>
             ${(sg.items || []).length ? '' : '<p class="ad-hint ad-empty-group">No items yet.</p>'}
@@ -522,6 +527,8 @@
       restructure(() => { cur.boq[g].subs = subsOf(cur.boq[g]); cur.boq[g].subs.splice(at, 0, { name: '', items: [] }); });
       document.querySelector(`[data-bsn="${g}:${at}"]`)?.focus();
     }
+    else if (d.gmove) restructure(() => { const [i, s] = d.gmove.split(':').map(Number); swap(cur.boq, i, i + s); });
+    else if (d.smove) restructure(() => { const [g, i, s] = d.smove.split(':').map(Number); swap(cur.boq[g].subs, i, i + s); });
     else if (d.delsub) { const [g, si] = d.delsub.split(':').map(Number); if (confirm('Delete this sub-group and all its items?')) restructure(() => cur.boq[g].subs.splice(si, 1)); }
     else if (d.delgroup) { if (confirm('Delete this group and all its items?')) restructure(() => cur.boq.splice(+d.delgroup, 1)); }
     else if (b.id === 'payTemplate') {
