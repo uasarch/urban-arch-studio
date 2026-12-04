@@ -76,6 +76,8 @@
         <div class="ad-num">Progress<b>${Math.round(t.progress)}%</b><div class="meter thin"><span style="width:${t.progress}%"></span></div></div>
         <div class="ad-num">Due in 30 days<b>${rupees(t.due)}</b></div>
         <div class="ad-actions">
+          <button class="ad-btn ghost small" data-pdf="${esc(pr.id)}" type="button" title="This project as a PDF report"><i class="fa-regular fa-file-pdf"></i> PDF</button>
+          <button class="ad-btn ghost small" data-xls="${esc(pr.id)}" type="button" title="This project as an Excel file"><i class="fa-regular fa-file-excel"></i> Excel</button>
           <button class="ad-btn ghost small" data-view="${esc(pr.id)}" type="button"><i class="fa-solid fa-eye"></i> View as client</button>
           <button class="ad-btn small" data-edit="${esc(pr.id)}" type="button"><i class="fa-solid fa-pen"></i> Edit</button>
         </div>
@@ -106,7 +108,35 @@
     $('edEyebrow').textContent = cur.sample ? 'Project · sample data' : 'Project';
     document.querySelectorAll('#edTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
     ({ details: tabDetails, timeline: tabTimeline, boq: tabBoq, payments: tabPayments, updates: tabUpdates, drawings: tabDrawings })[tab]();
+    const part = DL_PARTS[tab];
+    if (part) $('edPanel').insertAdjacentHTML('afterbegin', `
+      <div class="ad-dlbar"><span>Download the ${part.what} of this project</span>
+        <button class="ad-btn ghost small" data-dlpart="pdf" type="button"><i class="fa-regular fa-file-pdf"></i> PDF</button>
+        <button class="ad-btn ghost small" data-dlpart="excel" type="button"><i class="fa-regular fa-file-excel"></i> Excel</button>
+      </div>`);
   }
+
+  /* ---------- Downloads: one project, or one part of it ---------- */
+  // what each editor tab downloads on its own; the payments tab takes the design fee and vendor payments too
+  const DL_PARTS = {
+    timeline: { label: 'Timeline', what: 'timeline', parts: ['timeline'] },
+    boq: { label: 'BOQ', what: 'BOQ', parts: ['boq'] },
+    payments: { label: 'Payments', what: 'payments (contract, design fee and vendors)', parts: ['payments', 'design', 'vendors'] }
+  };
+  function download(kind, pr, opts = {}) {
+    const R = window.UASReport;
+    if (!R) return toast("The download tool didn't load. Refresh the page and try again.");
+    if (kind === 'pdf') {
+      if (!R.pdf([pr], { photoUrl: PH, client: pr.project.client || '', ...opts })) toast('The report tab was blocked. Allow pop-ups for this site and try again.');
+      return;
+    }
+    busy(async () => { await R.excel([pr], opts); toast('Excel file downloaded.'); });
+  }
+  // the open project downloads as it is on screen, unsaved changes included
+  $('edPanel').addEventListener('click', e => {
+    const b = e.target.closest('[data-dlpart]'), part = DL_PARTS[tab];
+    if (b && cur && part) download(b.dataset.dlpart, cur, { parts: part.parts, label: part.label });
+  });
 
   /* ---------- Details ---------- */
   const TYPES = {
@@ -794,6 +824,8 @@
     if (!b) return;
     if (b.dataset.edit) openProject(b.dataset.edit);
     if (b.dataset.view) viewAsClient(b.dataset.view);
+    const one = data.projects.find(p => p.id === (b.dataset.pdf || b.dataset.xls));
+    if (one) download(b.dataset.pdf ? 'pdf' : 'excel', one);
   });
   $('dlPdf').addEventListener('click', () => {
     if (!data.projects.length) return toast('No projects to download yet.');

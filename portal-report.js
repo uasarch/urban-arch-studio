@@ -66,6 +66,7 @@
     const d = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
     return d.toISOString().slice(0, 10);
   };
+  // opts.label names a download of one part ("BOQ"): it goes on the file name and the report's cover
   // opts.parts lists the parts to include (timeline, boq, payments, design, vendors, drawings, updates, photos); none given = all
   const wants = opts => { const p = opts && Array.isArray(opts.parts) ? opts.parts : null; return k => !p || p.includes(k); };
   const baseName = projects => (projects.length === 1 ? fileSafe(summary(projects[0]).title) : 'All projects');
@@ -140,7 +141,7 @@
       </section>`;
     }).join('');
 
-    const docTitle = `${baseName(projects)} - project report - ${stamp()}`;
+    const docTitle = `${baseName(projects)} - ${(opts.label || 'project report').toLowerCase()} - ${stamp()}`;
     w.document.open();
     w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(docTitle)}</title>
@@ -189,7 +190,7 @@
 <div class="page">
   <div class="cover">
     <img src="${esc(logo)}" alt="${STUDIO.name}">
-    <p><b>Project report</b>${esc([opts.client, `${projects.length} project${projects.length === 1 ? '' : 's'}`].filter(Boolean).join(' · '))}<br>Prepared ${fmtDate(stamp())}</p>
+    <p><b>${esc(opts.label || 'Project report')}</b>${esc([opts.client, `${projects.length} project${projects.length === 1 ? '' : 's'}`].filter(Boolean).join(' · '))}<br>Prepared ${fmtDate(stamp())}</p>
   </div>
   ${body}
   <p class="foot">${STUDIO.name} · ${STUDIO.phone} · ${STUDIO.email}. Figures are as recorded in the client portal on ${fmtDate(stamp())}.</p>
@@ -237,7 +238,7 @@
       (money[name] || []).forEach(c => { for (let r = 1; r < rows.length; r++) { const cell = ws[X.utils.encode_cell({ r, c })]; if (cell) cell.z = '#,##0'; } });
       X.utils.book_append_sheet(wb, ws, name);
     });
-    X.writeFile(wb, `${baseName(projects)} - project details - ${stamp()}.xlsx`);
+    X.writeFile(wb, `${baseName(projects)} - ${opts.label || 'project details'} - ${stamp()}.xlsx`);
   }
 
   /* ---------- All drawings as one ZIP ---------- */

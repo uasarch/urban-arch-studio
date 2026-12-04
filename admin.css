@@ -155,3 +155,5 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 .ad-tick { width: 18px !important; height: 18px; accent-color: var(--ink); }
 .ad-muted { color: var(--muted); font-family: var(--body); }
 @media (max-width: 760px) { .ad-fee { grid-template-columns: 1fr; } }
+.ad-dlbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; margin: -8px 0 20px; color: var(--muted); font-size: .85rem; }
+.ad-dlbar span { margin-right: auto; }
