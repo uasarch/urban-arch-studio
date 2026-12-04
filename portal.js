@@ -86,7 +86,7 @@
     const behind = lastDone ? Math.max(0, lastDone.late) : 0;
     const updates = [...(pr.updates || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const drawings = (pr.drawings || []).map((d, k) => ({ ...d, k })).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    return { pr, P: pr.project || {}, groups, contract, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, stages, active, behind, updates, drawings };
+    return { pr, P: pr.project || {}, groups, contract, payBase, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, stages, active, behind, updates, drawings };
   }
 
   const chip = (kind, icon, text) => `<span class="chip ${kind}"><i class="fa-solid ${icon}"></i>${esc(text)}</span>`;
@@ -641,7 +641,7 @@
   }
 
   function answer(q) {
-    const { P, groups, contract, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, stages, active, behind, updates } = M;
+    const { P, groups, contract, payBase, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, stages, active, behind, updates } = M;
     const Q = readQuestion(q);
     const t = Q.top, sc = Q.score;
     const handover = P.handover ? `<b>${fmtDate(P.handover)}</b>` : 'not fixed yet';
@@ -789,6 +789,13 @@
       };
     }
     if (t === 'cost') {
+      // no BOQ yet, but the instalments were typed as amounts: their total is the contract value
+      if (!groups.length && payBase > 0) return {
+        html: `<p>The total contract value is <b>${rupees(payBase)}</b>${payTotal !== payBase ? `, or <b>${rupees(payTotal)}</b> with ${gstPct}% GST` : ''}, paid in ${pays.length} instalment${pays.length === 1 ? '' : 's'}.</p>
+          <p class="ask-sub">A detailed bill of quantities hasn't been added for this project.</p>
+          ${jumpBtn('#payments', 'Show payments')}`,
+        chips: ['What have I paid so far?', 'How much do I owe?', 'What is the next payment?']
+      };
       if (!groups.length) return notYet('bill of quantities');
       const top = [...groups].sort((a, b) => b.amount - a.amount).slice(0, 3);
       return {
