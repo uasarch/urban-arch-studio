@@ -26,9 +26,11 @@
     const contract = groups.reduce((s, g) => s + g.amount, 0);
     const overall = contract ? groups.reduce((s, g) => s + g.amount * g.done / 100, 0) / contract * 100 : 0;
     const gstPct = Math.max(0, +P.gst || 0), gst = contract * gstPct / 100, total = contract + gst; // payments are shares of the total with GST
+    // a project without a BOQ has typed instalment amounts (amt): the payments' total is their sum
+    const payBase = contract > 0 ? contract : (pr.payments || []).reduce((s, p) => s + Math.max(0, +p.amt || 0), 0), payGst = payBase * gstPct / 100;
     const pays = (pr.payments || []).map(p => {
       const status = p.paid ? 'Paid' : p.due && day(p.due) < TODAY ? 'Overdue' : p.due && daysBetween(TODAY, day(p.due)) <= 30 ? 'Due soon' : 'Upcoming';
-      const f = (+p.pct || 0) / 100, base = contract * f, pgst = p.noGst ? 0 : gst * f;
+      const f = (+p.pct || 0) / 100, base = payBase * f, pgst = p.noGst ? 0 : payGst * f;
       return { ...p, base, gst: pgst, amount: base + pgst, status };
     });
     const statusOf = p => (p.paid ? 'Paid' : p.due && day(p.due) < TODAY ? 'Overdue' : p.due && daysBetween(TODAY, day(p.due)) <= 30 ? 'Due soon' : 'Upcoming');
@@ -46,7 +48,7 @@
     });
     const updates = [...(pr.updates || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const drawings = [...(pr.drawings || [])].sort((a, b) => (a.cat || '').localeCompare(b.cat || '') || (b.date || '').localeCompare(a.date || ''));
-    return { P, title: P.title || 'Untitled project', groups, contract, gstPct, gst, total, payTotal: contract + gst * (1 - (pr.payments || []).filter(p => p.noGst).reduce((s, p) => s + (+p.pct || 0), 0) / 100), overall, pays, paid, due, fee, feeGstPct, design, vendors, stages, updates, drawings };
+    return { P, title: P.title || 'Untitled project', groups, contract, gstPct, gst, total, payTotal: payBase + payGst * (1 - (pr.payments || []).filter(p => p.noGst).reduce((s, p) => s + (+p.pct || 0), 0) / 100), overall, pays, paid, due, fee, feeGstPct, design, vendors, stages, updates, drawings };
   }
 
   const loaded = {};

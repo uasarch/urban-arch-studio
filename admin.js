@@ -54,9 +54,11 @@
     const today = new Date(todayISO + 'T00:00:00');
     const soon = p => !p.paid && p.due && (new Date(p.due + 'T00:00:00') - today) / 86400000 <= 30;
     const fee = Math.max(0, +((pr.project || {}).designFee) || 0), feeGst = fee * Math.max(0, +((pr.project || {}).designGst) || 0) / 100;
-    const due = (pr.payments || []).filter(soon).reduce((s, p) => s + (contract + (p.noGst ? 0 : gst)) * (+p.pct || 0) / 100, 0)
+    // without a BOQ the instalments are typed amounts (amt), and the payments' total is their sum
+    const payBase = contract > 0 ? contract : (pr.payments || []).reduce((s, p) => s + Math.max(0, +p.amt || 0), 0), payGst = payBase * gstPct / 100;
+    const due = (pr.payments || []).filter(soon).reduce((s, p) => s + (payBase + (p.noGst ? 0 : payGst)) * (+p.pct || 0) / 100, 0)
       + (pr.designPays || []).filter(soon).reduce((s, p) => s + (fee + (p.noGst ? 0 : feeGst)) * (+p.pct || 0) / 100, 0);
-    return { contract, gstPct, gst, total, progress: contract ? done / contract * 100 : 0, due };
+    return { contract, gstPct, gst, total, payBase, progress: contract ? done / contract * 100 : 0, due };
   };
 
   /* ---------- Views ---------- */
@@ -333,13 +335,19 @@
      vendorPays = payments to vendors, typed amounts; each one is either shown to the client or kept for the studio */
   let paySeg = 'contract';
   const SCHED = {
-    payments: { base: () => totals(cur).contract, gstPct: () => totals(cur).gstPct, word: 'instalment' },
+    payments: { base: () => totals(cur).payBase, gstPct: () => totals(cur).gstPct, word: 'instalment' },
     designPays: { base: () => Math.max(0, +cur.project.designFee || 0), gstPct: () => Math.max(0, +cur.project.designGst || 0), word: 'stage' }
   };
   // one instalment's figures: before GST, its GST (none if it is marked "no GST") and its total
   const payRow = (key, p) => { const base = SCHED[key].base() * (+p.pct || 0) / 100, g = p.noGst ? 0 : base * SCHED[key].gstPct() / 100; return { base, gst: g, total: base + g }; };
-  // the last instalment is never typed: it is always what is left of 100%
-  const fixLast = key => { const ps = cur[key], last = ps.length - 1; if (last >= 0) ps[last].pct = Math.max(0, 100 - ps.slice(0, last).reduce((s, x) => s + (+x.pct || 0), 0)); };
+  // a project with no BOQ yet: the contract instalments are typed as amounts, and their shares follow from them
+  const byAmount = key => key === 'payments' && !(totals(cur).contract > 0);
+  // the last instalment is never typed: it is always what is left of 100% (typed amounts: every share is worked out)
+  const fixLast = key => {
+    const ps = cur[key], last = ps.length - 1;
+    if (byAmount(key)) { const s = ps.reduce((t, x) => t + Math.max(0, +x.amt || 0), 0); if (s > 0) ps.forEach(x => { x.pct = Math.max(0, +x.amt || 0) / s * 100; }); return; }
+    if (last >= 0) ps[last].pct = Math.max(0, 100 - ps.slice(0, last).reduce((s, x) => s + (+x.pct || 0), 0));
+  };
   const put = (k, txt) => { const e = document.querySelector(`[data-calc="${k}"]`); if (e) e.textContent = txt; };
   // after a share, amount or GST box changes, refresh every row and the totals (but not the box being typed in)
   function balancePays(key, el) {
@@ -354,7 +362,7 @@
     });
     put(`${key}-pct`, `${pct2(sum.pct)}%`); put(`${key}-sumPct`, `${pct2(sum.pct)}%`);
     put(`${key}-sumAmt`, rupees(sum.base)); put(`${key}-sumGst`, rupees(sum.gst)); put(`${key}-sumTot`, rupees(sum.total));
-    const w = $(`${key}-warn`); if (w) w.hidden = pctOk(sum.pct);
+    const w = $(`${key}-warn`); if (w) w.hidden = pctOk(sum.pct) || byAmount(key);
   }
   // the instalment table shared by the contract and the design fee
   function schedTable(key) {
@@ -363,16 +371,17 @@
     fixLast(key);
     if (last >= 0 && Math.abs((+before || 0) - list[last].pct) > 1e-9) setDirty(true);
     const sum = list.reduce((s, p) => s + (+p.pct || 0), 0), rows = list.map(p => payRow(key, p)), S = k => rows.reduce((s, r) => s + r[k], 0);
-    const lock = ' readonly tabindex="-1" title="The last one is what is left of the total"';
+    const am = byAmount(key);
+    const lock = ' readonly tabindex="-1" title="The last one is what is left of the total"', pctLock = ' readonly tabindex="-1" title="Worked out from the amounts"';
     return `
-      <p class="ad-warn" id="${key}-warn"${pctOk(sum) || !list.length ? ' hidden' : ''}><i class="fa-solid fa-circle-exclamation"></i><span>The shares add up to <b data-calc="${key}-pct">${pct2(sum)}%</b>; they should add up to 100%.</span></p>
+      <p class="ad-warn" id="${key}-warn"${pctOk(sum) || !list.length || am ? ' hidden' : ''}><i class="fa-solid fa-circle-exclamation"></i><span>The shares add up to <b data-calc="${key}-pct">${pct2(sum)}%</b>; they should add up to 100%.</span></p>
       ${list.length ? `<div class="ad-table-wrap"><table class="ad-table">
         <thead><tr><th>${key === 'payments' ? 'Milestone' : 'Stage'}</th><th class="n">Share %</th><th class="n">Amount (₹)</th><th class="n">GST${gp ? ` ${gp}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Received on</th><th></th></tr></thead>
         <tbody>${list.map((p, i) => { const k = `${key}:${i}`; return `
           <tr>
             <td><input class="w-name" data-py="${k}:milestone" value="${esc(p.milestone)}" aria-label="${word}"></td>
-            <td><input type="number" min="0" max="100" step="any" class="w-pct" data-py="${k}:pct" value="${pct2(p.pct)}" aria-label="Share percent"${i === last ? lock : ''}></td>
-            <td><input type="number" min="0" step="1" class="w-num" data-py="${k}:amt" value="${Math.round(rows[i].base)}" aria-label="Amount before GST, in rupees"${i === last ? lock : base ? '' : ` disabled title="${key === 'payments' ? 'Fill in the BOQ first' : 'Type the design fee first'}"`}></td>
+            <td><input type="number" min="0" max="100" step="any" class="w-pct" data-py="${k}:pct" value="${pct2(p.pct)}" aria-label="Share percent"${am ? pctLock : i === last ? lock : ''}></td>
+            <td><input type="number" min="0" step="1" class="w-num" data-py="${k}:amt" value="${Math.round(rows[i].base)}" aria-label="Amount before GST, in rupees"${am ? '' : i === last ? lock : base ? '' : ` disabled title="${key === 'payments' ? 'Fill in the BOQ first' : 'Type the design fee first'}"`}></td>
             <td class="calc"><label class="ad-gst-tick" title="Charge GST on this ${word}"><input type="checkbox" data-py="${k}:gst"${p.noGst ? '' : ' checked'} aria-label="GST on ${esc(p.milestone || `this ${word}`)}"><span data-calc="${key}-g${i}">${rupees(rows[i].gst)}</span></label></td>
             <td class="calc"><b data-calc="${key}-t${i}">${rupees(rows[i].total)}</b></td>
             <td><input type="date" data-py="${k}:due" value="${esc(p.due || '')}" aria-label="Due date"></td>
@@ -398,7 +407,9 @@
     const SEGS = [['contract', 'Contract (BOQ)'], ['design', 'Design fee'], ['vendors', 'Payments to vendors']];
     let body = '';
     if (paySeg === 'contract') body = `
-      <p class="ad-hint">Each instalment is a share of the contract value from the BOQ (${rupees(t.contract)}${t.gstPct ? `, plus ${t.gstPct}% GST = ${rupees(t.total)}` : ''}). Type either the share or the amount before GST. The last instalment can't be typed: it is always what is left, so the total tallies. Untick GST on an instalment that is paid without GST. Enter the date when a payment is received.</p>
+      <p class="ad-hint">${t.contract > 0
+        ? `Each instalment is a share of the contract value from the BOQ (${rupees(t.contract)}${t.gstPct ? `, plus ${t.gstPct}% GST = ${rupees(t.total)}` : ''}). Type either the share or the amount before GST. The last instalment can't be typed: it is always what is left, so the total tallies.`
+        : `This project has no BOQ yet, so type each instalment's amount before GST, the last one too. The contract value is their total, and the shares are worked out for you. GST${t.gstPct ? ` (${t.gstPct}%)` : ''} is set on the BOQ tab. Once a BOQ is added, the instalments become the same shares of the BOQ value.`} Untick GST on an instalment that is paid without GST. Enter the date when a payment is received.</p>
       ${schedTable('payments')}
       <div class="ad-btn-row">
         <button class="ad-btn ghost small ad-add" data-addpay="payments" type="button"><i class="fa-solid fa-plus"></i> Add instalment</button>
@@ -594,7 +605,8 @@
     else if (el.dataset.gst !== undefined) { cur.project.gst = v === '' ? null : Math.max(0, +v || 0); showBoqTotals(); }
     else if (el.dataset.py) {
       const [key, i, f] = el.dataset.py.split(':'), p = cur[key][+i];
-      if (f === 'amt') { const c = SCHED[key].base(); p.pct = c ? Math.max(0, +v || 0) / c * 100 : 0; }
+      if (f === 'amt' && byAmount(key)) p.amt = Math.max(0, +v || 0);
+      else if (f === 'amt') { const c = SCHED[key].base(); p.pct = c ? Math.max(0, +v || 0) / c * 100 : 0; }
       else if (f === 'gst') { if (el.checked) delete p.noGst; else p.noGst = true; }
       else p[f] = f === 'pct' ? (v === '' ? 0 : +v) : (v || (f === 'milestone' ? '' : null));
       if (f === 'pct' || f === 'amt' || f === 'gst') balancePays(key, el);

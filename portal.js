@@ -49,8 +49,10 @@
     const overall = contract ? groups.reduce((s, g) => s + g.amount * g.done / 100, 0) / contract * 100 : 0;
     const gstPct = Math.max(0, +((pr.project || {}).gst) || 0), gst = contract * gstPct / 100, total = contract + gst; // payments are shares of the total with GST
     const statusOf = p => (p.paid ? 'paid' : p.due && day(p.due) < TODAY ? 'overdue' : p.due && daysBetween(TODAY, day(p.due)) <= 30 ? 'due' : 'upcoming');
+    // instalments are shares of the BOQ value; a project without a BOQ has typed amounts (amt), and its total is their sum
+    const payBase = contract > 0 ? contract : (pr.payments || []).reduce((s, p) => s + Math.max(0, +p.amt || 0), 0), payGst = payBase * gstPct / 100;
     const pays = (pr.payments || []).map(p => {
-      const f = (+p.pct || 0) / 100, base = contract * f, pgst = p.noGst ? 0 : gst * f, amount = base + pgst;
+      const f = (+p.pct || 0) / 100, base = payBase * f, pgst = p.noGst ? 0 : payGst * f, amount = base + pgst;
       return { ...p, base, gst: pgst, amount, status: statusOf(p) };
     });
     // the design fee: a lump sum of its own, split into stages; and the vendor payments the studio chose to show
@@ -63,7 +65,7 @@
       const base = Math.max(0, +v.amount || 0), g = base * Math.max(0, +v.gst || 0) / 100;
       return { ...v, milestone: [v.vendor, v.work].filter(Boolean).join(' · ') || 'Vendor', gstPct: Math.max(0, +v.gst || 0), base, gst: g, amount: base + g, status: statusOf(v) };
     });
-    const payTotal = contract + gst * (1 - pays.filter(p => p.noGst).reduce((s, p) => s + (+p.pct || 0), 0) / 100); // what the client pays
+    const payTotal = payBase + payGst * (1 - pays.filter(p => p.noGst).reduce((s, p) => s + (+p.pct || 0), 0) / 100); // what the client pays
     const paid = pays.filter(p => p.status === 'paid').reduce((s, p) => s + p.amount, 0);
     const isDue = p => p.status === 'overdue' || p.status === 'due';
     const cDueAmt = pays.filter(isDue).reduce((s, p) => s + p.amount, 0); // the contract's part, for its payment bar
