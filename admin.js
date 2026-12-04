@@ -144,7 +144,8 @@
   const TYPES = {
     architecture: { label: 'Architecture', icon: 'fa-building' },
     interior: { label: 'Interior Design', icon: 'fa-couch' },
-    landscape: { label: 'Landscape Design', icon: 'fa-tree' }
+    landscape: { label: 'Landscape Design', icon: 'fa-tree' },
+    management: { label: 'Project Management', icon: 'fa-clipboard-list' }
   };
   function tabDetails() {
     const P = cur.project;
@@ -199,7 +200,8 @@
   const STAGE_TEMPLATES = {
     architecture: ['Concept design', 'Approvals & permits', 'Working drawings', 'Foundation & plinth', 'Structure (RCC frame)', 'Masonry & plastering', 'Electrical & plumbing', 'Flooring & finishes', 'Painting & exterior', 'Handover'],
     interior: ['Design & approvals', 'Demolition & civil', 'Electrical & plumbing', 'False ceiling', 'Flooring & tiling', 'Carpentry & furniture', 'Painting & polish', 'Lights, fixtures & handover'],
-    landscape: ['Site survey & concept', 'Design development', 'Earthwork & grading', 'Hardscape (paving, paths, walls)', 'Irrigation & drainage', 'Softscape (planting & lawn)', 'Lighting & features', 'Handover & maintenance']
+    landscape: ['Site survey & concept', 'Design development', 'Earthwork & grading', 'Hardscape (paving, paths, walls)', 'Irrigation & drainage', 'Softscape (planting & lawn)', 'Lighting & features', 'Handover & maintenance'],
+    management: ['Project brief & budget', 'Consultant & contractor selection', 'Tendering & contracts', 'Approvals & permits', 'Site mobilisation', 'Construction monitoring', 'Quality checks & snag list', 'Handover & closeout']
   };
   // the usual payment schedule for each type of project: [milestone, share %]
   const PAY_TEMPLATES = {
@@ -208,7 +210,9 @@
     interior: [['Booking advance', 10], ['Design sign-off', 15], ['Civil & services complete', 25], ['Flooring & ceiling complete', 20],
       ['Carpentry complete', 20], ['Handover', 10]],
     landscape: [['Booking advance', 15], ['Design sign-off', 15], ['Earthwork & grading complete', 15], ['Hardscape complete', 25],
-      ['Irrigation & planting complete', 20], ['Handover', 10]]
+      ['Irrigation & planting complete', 20], ['Handover', 10]],
+    management: [['Appointment advance', 15], ['Contracts awarded', 15], ['Construction 25% complete', 15], ['Construction 50% complete', 15],
+      ['Construction 75% complete', 15], ['Completion & snag clearance', 15], ['Handover & closeout', 10]]
   };
   const payTemplate = type => (PAY_TEMPLATES[type] || []).map(([milestone, pct]) => ({ milestone, pct, due: null, paid: null }));
   // still exactly one of the usual schedules, with no dates entered: safe to swap for another type's
@@ -774,7 +778,7 @@
     if (u === 'demo' || u === 'studio') return stop(`“${u}” is kept for the studio. Choose a different username.`);
     if (brandNew && !pass) return stop('The new login needs a password. Click “New” to make one.');
     if (pass && pass.length < 6) return stop('A password needs at least 6 characters.');
-    if (!TYPES[cur.project.type]) return stop('Choose the project type: Architecture, Interior Design or Landscape Design.');
+    if (!TYPES[cur.project.type]) return stop('Choose the project type: Architecture, Interior Design, Landscape Design or Project Management.');
     // a new login can't take a username another client already has (their own login may keep its name)
     if (cur.loginMode === 'new' && clientOf(u) && !same(u, cur.loginOwn)) {
       return stop(`“${u}” is already another client's login. Choose a different username, or pick “Existing client” to add this project to their login.`);

@@ -31,7 +31,7 @@
   let DATA = { clients: [], projects: [] };
   let MODE = null; // 'demo', 'client' (a real client) or 'staff' (studio staff using "View as client")
   const PH = src => (window.UASDB ? window.UASDB.photoUrl(src) : src); // private site photos -> signed links
-  const TYPES = { architecture: 'Architecture', interior: 'Interior Design', landscape: 'Landscape Design' };
+  const TYPES = { architecture: 'Architecture', interior: 'Interior Design', landscape: 'Landscape Design', management: 'Project Management' };
   const projectsOf = user => DATA.projects.filter(x => x.login && String(x.login.username).toLowerCase() === String(user).toLowerCase());
   let USER = null; // username of the logged-in client
 
