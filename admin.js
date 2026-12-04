@@ -217,6 +217,7 @@
       ['Retainer (after NOC)', 25, 50000]]
   };
   // [milestone, share %, amount]: the amount (if given) fills in a project with no BOQ, whose instalments are typed as amounts
+  const sameStages = (st, type) => { const t = STAGE_TEMPLATES[type]; return !!t && t.length === st.length && t.every((n, i) => st[i].name === n); };
   const payTemplate = type => (PAY_TEMPLATES[type] || []).map(([milestone, pct, amt]) => ({ milestone, pct, ...(amt ? { amt } : {}), due: null, paid: null }));
   // still exactly one of the usual schedules, with no dates entered: safe to swap for another type's
   const isUsualSchedule = ps => !ps.length || Object.values(PAY_TEMPLATES).some(t => t.length === ps.length &&
@@ -254,8 +255,8 @@
         <tbody>${rows}</tbody></table></div>` : '<p class="pt-empty">No stages yet.</p>'}
       <div class="ad-actions ad-add">
         <button class="ad-btn ghost small" id="addStage" type="button"><i class="fa-solid fa-plus"></i> Add stage</button>
-        ${cur.stages.length ? '' : TYPES[cur.project.type]
-          ? `<button class="ad-btn ghost small" id="stageTemplate" type="button"><i class="fa-solid fa-list"></i> Start from the usual ${TYPES[cur.project.type].label.toLowerCase()} stages</button>`
+        ${TYPES[cur.project.type]
+          ? (sameStages(cur.stages, cur.project.type) ? '' : `<button class="ad-btn ghost small" id="stageTemplate" type="button"><i class="fa-solid fa-list"></i> ${cur.stages.length ? 'Replace with' : 'Start from'} the usual ${TYPES[cur.project.type].label.toLowerCase()} stages</button>`)
           : '<span class="ad-hint">Choose the project type in Details to start from its usual stages.</span>'}
       </div>`;
   }
@@ -416,7 +417,11 @@
     if (paySeg === 'contract') body = `
       <p class="ad-hint">${t.contract > 0
         ? `Each instalment is a share of the contract value from the BOQ (${rupees(t.contract)}${t.gstPct ? `, plus ${t.gstPct}% GST = ${rupees(t.total)}` : ''}). Type either the share or the amount before GST. The last instalment can't be typed: it is always what is left, so the total tallies.`
-        : `This project has no BOQ yet, so type each instalment's amount before GST, the last one too. The contract value is their total, and the shares are worked out for you. GST${t.gstPct ? ` (${t.gstPct}%)` : ''} is set on the BOQ tab. Once a BOQ is added, the instalments become the same shares of the BOQ value.`} Untick GST on an instalment that is paid without GST. Enter the date when a payment is received.</p>
+        : `This project has no BOQ yet, so type each instalment's amount before GST, the last one too. The contract value is their total, and the shares are worked out for you. Once a BOQ is added, the instalments become the same shares of the BOQ value.`} Untick GST on an instalment that is paid without GST. Enter the date when a payment is received.</p>
+      <div class="ad-form ad-fee">
+        <label class="pt-field"><span>GST on contract (%)</span><input type="number" min="0" max="100" step="any" data-gst value="${t.gstPct || ''}" placeholder="e.g. 18"></label>
+        <p class="ad-hint">The same GST as on the BOQ tab: changing it here changes it there too.</p>
+      </div>
       ${schedTable('payments')}
       <div class="ad-btn-row">
         <button class="ad-btn ghost small ad-add" data-addpay="payments" type="button"><i class="fa-solid fa-plus"></i> Add instalment</button>
@@ -609,7 +614,13 @@
       put(`g${g}`, allItems(cur.boq[g]).reduce((s, x) => s + amt(x), 0));
       showBoqTotals();
     }
-    else if (el.dataset.gst !== undefined) { cur.project.gst = v === '' ? null : Math.max(0, +v || 0); showBoqTotals(); }
+    else if (el.dataset.gst !== undefined) {
+      cur.project.gst = v === '' ? null : Math.max(0, +v || 0); showBoqTotals();
+      if (tab === 'payments' && paySeg === 'contract') {
+        balancePays('payments');
+        const h = document.querySelector('.ad-table th:nth-child(4)'), gp = totals(cur).gstPct; if (h) h.textContent = gp ? `GST ${gp}%` : 'GST';
+      }
+    }
     else if (el.dataset.py) {
       const [key, i, f] = el.dataset.py.split(':'), p = cur[key][+i];
       if (f === 'amt' && byAmount(key)) p.amt = Math.max(0, +v || 0);
@@ -675,7 +686,9 @@
       });
     }
     else if (b.id === 'addStage') restructure(() => cur.stages.push({ name: '', planned: [null, null], actual: [null, null], progress: 0 }));
-    else if (b.id === 'stageTemplate') restructure(() => { cur.stages = (STAGE_TEMPLATES[cur.project.type] || STAGE_TEMPLATES.interior).map(name => ({ name, planned: [null, null], actual: [null, null], progress: 0 })); });
+    else if (b.id === 'stageTemplate') {
+      if (cur.stages.length && !confirm(`Replace the ${cur.stages.length} stages with the usual ${TYPES[cur.project.type].label.toLowerCase()} stages? Dates and % done already entered will be lost.`)) return;
+      restructure(() => { cur.stages = (STAGE_TEMPLATES[cur.project.type] || STAGE_TEMPLATES.interior).map(name => ({ name, planned: [null, null], actual: [null, null], progress: 0 })); }); }
     else if (d.move) restructure(() => { const [i, s] = d.move.split(':').map(Number); const a = cur.stages; [a[i], a[i + s]] = [a[i + s], a[i]]; });
     else if (d.delstage) { if (confirm('Delete this stage?')) restructure(() => cur.stages.splice(+d.delstage, 1)); }
     else if (b.id === 'addGroup' || d.addgroupafter !== undefined) {
