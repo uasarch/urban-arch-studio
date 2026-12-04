@@ -201,7 +201,7 @@
     architecture: ['Concept design', 'Approvals & permits', 'Working drawings', 'Foundation & plinth', 'Structure (RCC frame)', 'Masonry & plastering', 'Electrical & plumbing', 'Flooring & finishes', 'Painting & exterior', 'Handover'],
     interior: ['Design & approvals', 'Demolition & civil', 'Electrical & plumbing', 'False ceiling', 'Flooring & tiling', 'Carpentry & furniture', 'Painting & polish', 'Lights, fixtures & handover'],
     landscape: ['Site survey & concept', 'Design development', 'Earthwork & grading', 'Hardscape (paving, paths, walls)', 'Irrigation & drainage', 'Softscape (planting & lawn)', 'Lighting & features', 'Handover & maintenance'],
-    management: ['Project brief & budget', 'Consultant & contractor selection', 'Tendering & contracts', 'Approvals & permits', 'Site mobilisation', 'Construction monitoring', 'Quality checks & snag list', 'Handover & closeout']
+    management: ['Appointment & site start', 'Foundation up to 2nd slab', '3rd & 4th slab', '5th & 6th slab', '7th & 8th slab', '9th & 10th slab', 'Finishing & NOC', 'Handover']
   };
   // the usual payment schedule for each type of project: [milestone, share %]
   const PAY_TEMPLATES = {
@@ -211,10 +211,13 @@
       ['Carpentry complete', 20], ['Handover', 10]],
     landscape: [['Booking advance', 15], ['Design sign-off', 15], ['Earthwork & grading complete', 15], ['Hardscape complete', 25],
       ['Irrigation & planting complete', 20], ['Handover', 10]],
-    management: [['Appointment advance', 15], ['Contracts awarded', 15], ['Construction 25% complete', 15], ['Construction 50% complete', 15],
-      ['Construction 75% complete', 15], ['Completion & snag clearance', 15], ['Handover & closeout', 10]]
+    // the studio's own schedule (Dec 2026): fixed amounts before GST, ₹2,00,000 in all; the shares follow from them
+    management: [['Advance', 12.5, 25000], ['Completion of 2nd slab', 12.5, 25000], ['Completion of 4th slab', 12.5, 25000],
+      ['Completion of 6th slab', 12.5, 25000], ['Completion of 8th slab', 12.5, 25000], ['Completion of 10th slab', 12.5, 25000],
+      ['Retainer (after NOC)', 25, 50000]]
   };
-  const payTemplate = type => (PAY_TEMPLATES[type] || []).map(([milestone, pct]) => ({ milestone, pct, due: null, paid: null }));
+  // [milestone, share %, amount]: the amount (if given) fills in a project with no BOQ, whose instalments are typed as amounts
+  const payTemplate = type => (PAY_TEMPLATES[type] || []).map(([milestone, pct, amt]) => ({ milestone, pct, ...(amt ? { amt } : {}), due: null, paid: null }));
   // still exactly one of the usual schedules, with no dates entered: safe to swap for another type's
   const isUsualSchedule = ps => !ps.length || Object.values(PAY_TEMPLATES).some(t => t.length === ps.length &&
     t.every(([m, pct], i) => ps[i].milestone === m && +ps[i].pct === pct && !ps[i].due && !ps[i].paid));
