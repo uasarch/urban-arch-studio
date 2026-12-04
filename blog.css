@@ -1,0 +1,80 @@
+/* Urban Voices blog (urban-voices/, built by tools/build_blog.py from blog-posts/). Uses the colours and
+   fonts of styles.css, so dark mode works the same. Photos are 16:9, like the rest of the site. */
+
+/* ---------- All posts ---------- */
+.bv { padding-top: 72px; }
+.bv-intro { max-width: 62ch; margin: 14px 0 0; font-size: 1.05rem; color: var(--text); text-wrap: pretty; }
+.bv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 28px; padding-bottom: 40px; }
+.bv-card { display: flex; flex-direction: column; gap: 18px; color: inherit; text-decoration: none; }
+.bv-media { aspect-ratio: 16 / 9; overflow: hidden; background: var(--tint); }
+.bv-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease-out, ease); }
+.bv-card:hover .bv-media img { transform: scale(1.03); }
+.bv-noimg { display: grid; place-items: center; }
+.bv-noimg span { font-family: var(--head); font-size: 1.1rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.bv-meta, .bp-meta { font-family: var(--head); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.bv-card h2 { font-size: 1.3rem; line-height: 1.3; margin: 8px 0 10px; text-wrap: balance; }
+.bv-card:hover h2 { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.bv-sum { margin: 0; font-size: .95rem; line-height: 1.65; color: var(--text); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.bv-big { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: 40px; }
+.bv-big h2 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
+.bv-big .bv-sum { -webkit-line-clamp: 5; font-size: 1.02rem; }
+
+/* ---------- One post ---------- */
+.bp { padding-top: 72px; }
+.bp-article { max-width: 760px; margin: 0 auto; padding: 56px 24px 24px; }
+.bp-head h1 { font-size: clamp(2rem, 4.2vw, 3rem); line-height: 1.12; margin: 14px 0 18px; text-wrap: balance; }
+.bp-lead { font-size: 1.2rem; line-height: 1.6; color: var(--ink); margin: 0 0 18px; text-wrap: pretty; }
+.bp-author { font-size: .92rem; color: var(--muted); margin: 0; }
+.bp-cover { width: min(1120px, calc(100vw - 48px)); margin: 40px 0 8px 50%; transform: translateX(-50%); aspect-ratio: 16 / 9; background: var(--tint); overflow: hidden; }
+.bp-cover img { width: 100%; height: 100%; object-fit: cover; }
+.bp-body { margin-top: 40px; }
+.bp-body p, .bp-body li { font-size: 1.08rem; line-height: 1.85; color: var(--text); text-wrap: pretty; }
+.bp-body p { margin: 0 0 1.3em; }
+.bp-body h2 { font-size: clamp(1.35rem, 2.2vw, 1.65rem); margin: 2.2em 0 .7em; }
+.bp-body ul { margin: 0 0 1.4em; padding-left: 1.3em; }
+.bp-body li { margin-bottom: .45em; }
+.bp-body a { color: var(--ink); text-underline-offset: 3px; }
+.bp-body strong { color: var(--ink); font-weight: 500; }
+.bp-body blockquote { margin: 2em 0; padding: 4px 0 4px 24px; border-left: 2px solid var(--ink); }
+.bp-body blockquote p { font-family: var(--head); font-size: clamp(1.2rem, 2vw, 1.45rem); line-height: 1.5; color: var(--ink); margin: 0; }
+.bp-fig { margin: 2.2em 0; }
+.bp-fig img { width: 100%; height: auto; display: block; background: var(--tint); }
+.bp-fig figcaption { font-size: .88rem; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+.bp-video { margin: 2.2em 0; aspect-ratio: 16 / 9; background: var(--tint); }
+.bp-video iframe { width: 100%; height: 100%; border: 0; display: block; }
+.bp-linkcard, .bp-source { display: inline-flex; align-items: center; gap: 10px; font-family: var(--head); font-weight: 500; color: var(--ink); }
+.bp-source { display: block; margin: 2.4em 0 0; padding: 20px 24px; border: 1px solid var(--line); text-decoration: none; transition: border-color .25s; }
+.bp-source:hover { border-color: var(--ink); }
+.bp-source span { display: block; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 400; margin-bottom: 6px; }
+.bp-foot { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--line); display: grid; gap: 22px; }
+.bp-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.bp-tags li { font-size: .82rem; padding: 4px 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); }
+.bp-share { display: flex; align-items: center; gap: 10px; }
+.bp-share span { font-size: .88rem; color: var(--muted); margin-right: 6px; }
+.bp-share a { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--ink); transition: border-color .25s; }
+.bp-share a:hover { border-color: var(--ink); }
+.bp-cta { margin: 0; }
+.bp-cta a { font-family: var(--head); font-weight: 500; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.bp-more { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; max-width: 1120px; margin: 40px auto; padding: 32px 24px 0; border-top: 1px solid var(--line); }
+.bp-more a { color: var(--ink); font-family: var(--head); font-weight: 500; line-height: 1.35; text-decoration: none; }
+.bp-more a span { display: block; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; font-weight: 400; }
+.bp-more a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.bp-next { text-align: right; }
+.bp-all { border: 1px solid var(--line); border-radius: 999px; padding: 8px 20px; }
+
+@media (max-width: 900px) {
+  .bv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bv-big { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}
+@media (max-width: 600px) {
+  .bv, .bp { padding-top: 48px; }
+  .bv-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .bp-article { padding-top: 32px; }
+  .bp-cover { width: calc(100vw - 32px); margin-top: 28px; }
+  .bp-body p, .bp-body li { font-size: 1.02rem; line-height: 1.8; }
+  .bp-more { grid-template-columns: 1fr 1fr; }
+  .bp-all { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bv-media img { transition: none; }
+}

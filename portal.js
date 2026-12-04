@@ -278,6 +278,20 @@
     return scope === 'one' && M ? [M.pr] : projectsOf(USER);
   };
   const dlStatus = t => { $('dlStatus').textContent = t; };
+  // which parts go into the PDF / Excel (remembered on this device)
+  const partBoxes = [...$('dlParts').querySelectorAll('input[type="checkbox"]')];
+  const PARTS_KEY = 'uas-portal-dl-parts';
+  try { const saved = JSON.parse(localStorage.getItem(PARTS_KEY)); if (Array.isArray(saved)) partBoxes.forEach(b => { b.checked = saved.includes(b.value); }); } catch (e) { /* keep all ticked */ }
+  const dlParts = () => partBoxes.filter(b => b.checked && !b.disabled).map(b => b.value);
+  const partsRefresh = () => {
+    const photos = partBoxes.find(b => b.value === 'photos'), updates = partBoxes.find(b => b.value === 'updates');
+    photos.disabled = !updates.checked;
+    $('dlPartsAll').textContent = partBoxes.every(b => b.checked) ? 'Clear all' : 'Select all';
+    try { localStorage.setItem(PARTS_KEY, JSON.stringify(partBoxes.filter(b => b.checked).map(b => b.value))); } catch (e) { /* private mode */ }
+  };
+  $('dlPartsAll').addEventListener('click', () => { const all = partBoxes.every(b => b.checked); partBoxes.forEach(b => { b.checked = !all; }); partsRefresh(); });
+  $('dlParts').addEventListener('change', partsRefresh);
+  partsRefresh();
   const dlRefresh = () => {
     const n = dlProjects().reduce((s, p) => s + (p.drawings || []).filter(d => d.file).length, 0);
     $('dlZipNote').textContent = n ? `${n} file${n === 1 ? '' : 's'}, in folders by type of drawing.` : 'No drawing files to download yet.';
@@ -310,14 +324,14 @@
     const list = dlProjects();
     const c = (DATA.clients || []).find(x => String(x.username).toLowerCase() === String(USER).toLowerCase());
     if (b.dataset.dl === 'pdf') {
-      dlStatus(R.pdf(list, { photoUrl: PH, client: (c && c.name) || (M && M.P.client) || '' })
+      dlStatus(R.pdf(list, { photoUrl: PH, client: (c && c.name) || (M && M.P.client) || '', parts: dlParts() })
         ? 'The report opened in a new tab. In the print window, choose “Save as PDF”.'
         : 'Your browser blocked the report tab. Allow pop-ups for this site and try again.');
       return;
     }
     dlBusy = true; b.disabled = true;
     try {
-      if (b.dataset.dl === 'excel') { dlStatus('Preparing the spreadsheet…'); await R.excel(list); dlStatus('Excel file downloaded.'); }
+      if (b.dataset.dl === 'excel') { dlStatus('Preparing the spreadsheet…'); await R.excel(list, { parts: dlParts() }); dlStatus('Excel file downloaded.'); }
       else {
         dlStatus('Preparing the drawings…');
         const n = await R.drawingsZip(list, d => window.UASDB.drawingBlob(dbKind(), d), (k, t) => dlStatus(`Downloading drawings: ${k} of ${t}…`));

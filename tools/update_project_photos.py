@@ -394,6 +394,7 @@ if __name__ == "__main__":
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import update_slideshow
         update_slideshow.update()
-        # one page per project for search engines (projects/<project>/) and sitemap.xml
-        import build_project_pages
-        build_project_pages.build()
+        # the Urban Voices blog (blog-posts/), then one page per project for search engines
+        # (projects/<project>/) and sitemap.xml; build_blog runs build_project_pages at its end
+        import build_blog
+        build_blog.build()

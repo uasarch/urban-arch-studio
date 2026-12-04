@@ -289,6 +289,12 @@
 .pt-dl-scope input { margin-top: 4px; accent-color: var(--ink); }
 .pt-dl-scope span { display: grid; gap: 2px; color: var(--ink); font-family: var(--head); }
 .pt-dl-scope small { font-family: inherit; font-size: .82rem; color: var(--muted); }
+.pt-dl-parts { border: 0; padding: 0; margin: 0 0 16px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 12px; }
+.pt-dl-parts legend { display: flex; justify-content: space-between; align-items: baseline; width: 100%; font-family: var(--head); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.pt-dl-parts label { display: flex; gap: 8px; align-items: center; cursor: pointer; color: var(--ink); font-size: .95rem; }
+.pt-dl-parts input { accent-color: var(--ink); }
+.pt-dl-parts small { color: var(--muted); font-size: .8rem; }
+.pt-dl-all { font: inherit; letter-spacing: .08em; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
 .pt-dl-opts { display: grid; gap: 10px; }
 .pt-dl-opts button { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; text-align: left; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; cursor: pointer; transition: border-color .2s; }
 .pt-dl-opts button:hover:not(:disabled) { border-color: var(--ink); }

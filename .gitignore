@@ -2,3 +2,5 @@
 project-photos/**/*.mp4
 project-photos/**/*.mov
 project-photos/**/*.m4v
+blog-posts/**/*.mp4
+blog-posts/**/*.mov

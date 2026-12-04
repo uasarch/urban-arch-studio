@@ -1,0 +1,45 @@
+# A first post, written by Claude from your own project text for Rêve. Read it, change anything
+# that isn't how you would say it, then change "Draft: yes" to "Draft: no" to publish it.
+# How to write posts: see blog-posts/_example/post.txt
+
+Title: Designing with the monsoon: a hillside home in Karjat
+Date: 2026-12-02
+Type: Article
+Summary: How the site, the sun and the rain shaped Rêve, a bungalow in the Sahyadri hills, from where the services sit to how the parking disappears under a garden.
+Tags: Architecture, Climate-responsive design, Residential, Karjat
+Author:
+Link:
+Source:
+Draft: yes
+---
+In the hills of Jambrung, near Karjat, the Sahyadri ranges surround the site on every side. For most of the year it is a quiet, open landscape. In the monsoon it changes completely: more than a hundred waterfalls run down the mountainsides, and the whole valley turns green.
+
+A site like this sets the brief before the client does. Rêve, a private bungalow we designed here, started from one question: how can a home make the most of the views and the rain while staying comfortable through the heat of the year?
+
+## Let the sun decide where things go
+
+The south side of the site gets the strongest sun. That is where we placed everything that does not need a view: toilets, utility passages and the back kitchen. These rooms form a buffer that takes the heat before it reaches the living spaces.
+
+The north side, which gets soft, even light, opens up completely. Living rooms, bedrooms and the pool all face this way.
+
+## A pool that stays usable
+
+The L-shaped swimming pool sits on the north side, partly in the shadow of the house. The building shades the water through the late morning and early afternoon, so the pool stays comfortable to use for more of the day, and less water is lost to evaporation.
+
+Photo 2: The L-shaped pool on the north side, shaded by the house for much of the day.
+
+## Hide the cars, keep the garden
+
+The ground slopes gently across the site. Instead of levelling it, we used the slope to tuck the parking below the main plinth. A garden runs over the top of it, so from the approach road there are no cars in view, just one continuous landscape leading up to the house.
+
+> Good climate-responsive design is rarely about technology. It is about putting each room where the sun, the wind and the view want it to be.
+
+## Planting as part of the architecture
+
+Dense planting and mature trees along the south edge add a second layer of shade and keep the house cool. A small forest area within the site gives a quiet place to sit, and the pool deck is screened from outside views, so the family has privacy without walls.
+
+Photo 3: The entrance court on a monsoon evening.
+
+The result is a house that feels open and generous, but also comfortable in every season. Most of that comes from decisions made on the first day on site, long before any finishes were chosen.
+
+See the full project, with plans and photos: https://urbanarchstudio.in/projects/reve-your-serene-abode/

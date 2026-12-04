@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=37">
-  <link rel="stylesheet" href="portal.css?v=9">
+  <link rel="stylesheet" href="portal.css?v=10">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body class="portal-page">
@@ -26,6 +26,7 @@
     <nav class="nav-links">
       <a href="index.html">Home</a>
       <a href="projects.html">Projects</a>
+      <a href="urban-voices/">Urban Voices</a>
       <a href="contact.html">Contact Us</a>
       <a href="portal.html" class="active">Client Login</a>
     </nav>
@@ -195,9 +196,20 @@
       <label><input type="radio" name="dlscope" value="one" checked><span>This project<small id="dlOneName"></small></span></label>
       <label><input type="radio" name="dlscope" value="all"><span>All my projects<small id="dlAllCount"></small></span></label>
     </fieldset>
+    <fieldset class="pt-dl-parts" id="dlParts">
+      <legend>What to include <button type="button" class="pt-dl-all" id="dlPartsAll">Select all</button></legend>
+      <label><input type="checkbox" value="timeline" checked> Timeline</label>
+      <label><input type="checkbox" value="boq" checked> BOQ</label>
+      <label><input type="checkbox" value="payments" checked> Payments</label>
+      <label><input type="checkbox" value="design" checked> Design fee</label>
+      <label><input type="checkbox" value="vendors" checked> Vendor payments</label>
+      <label><input type="checkbox" value="drawings" checked> Drawing list</label>
+      <label><input type="checkbox" value="updates" checked> Site updates</label>
+      <label><input type="checkbox" value="photos" checked> Site photos <small>(PDF)</small></label>
+    </fieldset>
     <div class="pt-dl-opts">
-      <button type="button" data-dl="pdf"><i class="fa-regular fa-file-pdf"></i><span><b>PDF report</b><small>Details, timeline, BOQ, payments, drawing list and site updates with photos. A print window opens: choose “Save as PDF”.</small></span></button>
-      <button type="button" data-dl="excel"><i class="fa-regular fa-file-excel"></i><span><b>Excel spreadsheet</b><small>The same details, one sheet each for the summary, timeline, BOQ, payments, site updates and drawings.</small></span></button>
+      <button type="button" data-dl="pdf"><i class="fa-regular fa-file-pdf"></i><span><b>PDF report</b><small>The project overview and the parts ticked above. A print window opens: choose “Save as PDF”.</small></span></button>
+      <button type="button" data-dl="excel"><i class="fa-regular fa-file-excel"></i><span><b>Excel spreadsheet</b><small>A summary sheet, plus one sheet for each part ticked above.</small></span></button>
       <button type="button" data-dl="zip"><i class="fa-regular fa-file-zipper"></i><span><b>All drawings (ZIP)</b><small id="dlZipNote"></small></span></button>
     </div>
     <p class="pt-dl-status" id="dlStatus" role="status"></p>
@@ -209,9 +221,9 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
   <script src="portal-db.js?v=4"></script>
-  <script src="portal-report.js?v=9"></script>
+  <script src="portal-report.js?v=10"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="script.js?v=34"></script>
-  <script src="portal.js?v=16"></script>
+  <script src="portal.js?v=17"></script>
 </body>
 </html>

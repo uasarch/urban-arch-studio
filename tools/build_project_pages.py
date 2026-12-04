@@ -292,6 +292,13 @@ def write_sitemap(ids, changed):
     for path in MAIN_PAGES:
         loc = SITE + path
         lines.append(f"  <url><loc>{loc}</loc><lastmod>{old.get(loc, today)}</lastmod></url>")
+    try:  # the Urban Voices blog (tools/build_blog.py), if it has posts
+        import build_blog
+        for path, date in build_blog.blog_urls():
+            loc = SITE + path
+            lines.append(f"  <url><loc>{loc}</loc><lastmod>{date or old.get(loc, today)}</lastmod></url>")
+    except ImportError:
+        pass
     for pid in ids:
         loc = f"{SITE}/projects/{pid}/"
         mod = today if pid in changed or loc not in old else old[loc]

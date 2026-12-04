@@ -66,6 +66,8 @@
     const d = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
     return d.toISOString().slice(0, 10);
   };
+  // opts.parts lists the parts to include (timeline, boq, payments, design, vendors, drawings, updates, photos); none given = all
+  const wants = opts => { const p = opts && Array.isArray(opts.parts) ? opts.parts : null; return k => !p || p.includes(k); };
   const baseName = projects => (projects.length === 1 ? fileSafe(summary(projects[0]).title) : 'All projects');
 
   /* ---------- PDF report ---------- */
@@ -88,6 +90,7 @@
           ['<b>Total</b>', ...(share ? [`<b>${+T('pct').toFixed(2)}%</b>`] : []), `<b>${rupees(T('base'))}</b>`, `<b>${rupees(T('gst'))}</b>`, `<b>${rupees(T('amount'))}</b>`, '', '']],
         share ? [1, 2, 3, 4] : [1, 2, 3]) + `<p class="total"><span>Paid ${rupees(paidAmt)} · Balance</span><b>${rupees(T('amount') - paidAmt)}</b></p>`;
     };
+    const has = wants(opts);
     const dates = (a, b) => (a || b ? `${fmtDate(a) || '–'} → ${fmtDate(b) || (a ? 'ongoing' : '–')}` : '–');
 
     const body = projects.map((pr, k) => {
@@ -105,11 +108,11 @@
           <div><span>Due now</span><b>${rupees(m.due)}</b></div>
         </div>
 
-        <h2>Timeline</h2>
-        ${table(['Stage', 'Planned', 'Actual', '% done', 'Status'], m.stages.map(s => [`<b>${esc(s.name)}</b>`, dates(s.ps, s.pe), dates(s.as, s.ae), `${s.progress}%`, esc(s.status)]), [3])}
+        ${has('timeline') ? `<h2>Timeline</h2>
+        ${table(['Stage', 'Planned', 'Actual', '% done', 'Status'], m.stages.map(s => [`<b>${esc(s.name)}</b>`, dates(s.ps, s.pe), dates(s.as, s.ae), `${s.progress}%`, esc(s.status)]), [3])}` : ''}
 
-        <h2>Bill of quantities</h2>
-        ${m.groups.length ? m.groups.map(g => `
+        ${!has('boq') ? '' : `<h2>Bill of quantities</h2>`}
+        ${!has('boq') ? '' : m.groups.length ? m.groups.map(g => `
           <h3>${esc(g.group || 'Items')} <span>${rupees(g.amount)} · ${Math.round(g.done)}% done</span></h3>
           ${table(['Item', 'Qty', 'Unit', 'Rate', 'Amount', 'Done'], g.items.flatMap((i, n) => [
             ...(i.sub && i.sub !== (g.items[n - 1] || {}).sub ? [[`<b><i>${esc(i.sub)}</i></b>`, '', '', '', `<b><i>${rupees(g.items.filter(x => x.sub === i.sub).reduce((s, x) => s + x.amount, 0))}</i></b>`, '']] : []),
@@ -117,22 +120,22 @@
           `<p class="total"><span>Total contract value</span><b>${rupees(m.contract)}</b></p>` +
           (m.gstPct ? `<p class="total"><span>GST ${m.gstPct}%</span><b>${rupees(m.gst)}</b></p><p class="total"><span>Total including GST</span><b>${rupees(m.total)}</b></p>` : '') : '<p class="none">Not added yet.</p>'}
 
-        <h2>Payments</h2>
+        ${has('payments') ? `<h2>Payments</h2>
         ${table(['Milestone', 'Share', 'Amount', m.gstPct ? `GST ${m.gstPct}%` : 'GST', 'Total', 'Due date', 'Status'], [...m.pays.map(p => [`<b>${esc(p.milestone)}</b>`, `${+(+p.pct || 0).toFixed(2)}%`, rupees(p.base), p.noGst ? 'No GST' : rupees(p.gst), `<b>${rupees(p.amount)}</b>`, fmtDate(p.due) || '–', p.paid ? `Paid ${fmtDate(p.paid)}` : esc(p.status)]),
           ...(m.pays.length ? [(T => ['<b>Total</b>', `<b>${+T('pct').toFixed(2)}%</b>`, `<b>${rupees(T('base'))}</b>`, `<b>${rupees(T('gst'))}</b>`, `<b>${rupees(T('amount'))}</b>`, '', ''])(k => m.pays.reduce((s, p) => s + (+p[k] || 0), 0))] : [])], [1, 2, 3, 4])}
-        ${m.pays.length ? `<p class="total"><span>Paid ${rupees(m.paid)} · Balance</span><b>${rupees(m.payTotal - m.paid)}</b></p>` : ''}
-        ${m.design.length ? `<h2>Design fee</h2><p class="meta">${rupees(m.fee)}${m.feeGstPct ? ` plus ${m.feeGstPct}% GST` : ''}, paid in stages.</p>${subPays(m.design, 'Stage', m.feeGstPct ? `GST ${m.feeGstPct}%` : 'GST', true)}` : ''}
-        ${m.vendors.length ? `<h2>Payments to vendors</h2>${subPays(m.vendors, 'Vendor', 'GST', false)}` : ''}
+        ${m.pays.length ? `<p class="total"><span>Paid ${rupees(m.paid)} · Balance</span><b>${rupees(m.payTotal - m.paid)}</b></p>` : ''}` : ''}
+        ${has('design') && m.design.length ? `<h2>Design fee</h2><p class="meta">${rupees(m.fee)}${m.feeGstPct ? ` plus ${m.feeGstPct}% GST` : ''}, paid in stages.</p>${subPays(m.design, 'Stage', m.feeGstPct ? `GST ${m.feeGstPct}%` : 'GST', true)}` : ''}
+        ${has('vendors') && m.vendors.length ? `<h2>Payments to vendors</h2>${subPays(m.vendors, 'Vendor', 'GST', false)}` : ''}
 
-        <h2>Drawings</h2>
-        ${table(['Drawing', 'Category', 'Revision', 'Date', 'File'], m.drawings.map(d => [`<b>${esc(d.name)}</b>`, esc(d.cat), esc(d.rev), fmtDate(d.date), esc([d.fname, size(d.size)].filter(Boolean).join(' · '))]))}
+        ${has('drawings') ? `<h2>Drawings</h2>
+        ${table(['Drawing', 'Category', 'Revision', 'Date', 'File'], m.drawings.map(d => [`<b>${esc(d.name)}</b>`, esc(d.cat), esc(d.rev), fmtDate(d.date), esc([d.fname, size(d.size)].filter(Boolean).join(' · '))]))}` : ''}
 
-        <h2>Site updates</h2>
-        ${m.updates.length ? m.updates.map(u => `
+        ${!has('updates') ? '' : `<h2>Site updates</h2>`}
+        ${!has('updates') ? '' : m.updates.length ? m.updates.map(u => `
           <div class="up">
             <p class="up-head"><b>${fmtDate(u.date)}</b>${u.stage ? ` · ${esc(u.stage)}` : ''}</p>
             <p>${esc(u.note)}</p>
-            ${(u.photos || []).length ? `<div class="photos">${u.photos.map(src => `<img src="${esc(photo(src))}" alt="">`).join('')}</div>` : ''}
+            ${has('photos') && (u.photos || []).length ? `<div class="photos">${u.photos.map(src => `<img src="${esc(photo(src))}" alt="">`).join('')}</div>` : ''}
           </div>`).join('') : '<p class="none">No site updates yet.</p>'}
       </section>`;
     }).join('');
@@ -201,7 +204,9 @@
   }
 
   /* ---------- Excel ---------- */
-  async function excel(projects) {
+  async function excel(projects, opts = {}) {
+    const has = wants(opts);
+    const SHEET_PART = { Timeline: 'timeline', BOQ: 'boq', Payments: 'payments', 'Design fee': 'design', Vendors: 'vendors', 'Site updates': 'updates', Drawings: 'drawings' };
     await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
     const X = window.XLSX;
     const D = s => (s ? day(s) : null);
@@ -226,7 +231,7 @@
     };
     const money = { Summary: [8, 9, 10, 11], BOQ: [5, 6], Payments: [3] };
     const wb = X.utils.book_new();
-    Object.entries(sheets).forEach(([name, rows]) => {
+    Object.entries(sheets).filter(([name]) => !SHEET_PART[name] || has(SHEET_PART[name])).forEach(([name, rows]) => {
       const ws = X.utils.aoa_to_sheet(rows, { cellDates: true, dateNF: 'dd-mmm-yyyy' });
       ws['!cols'] = rows[0].map((h, c) => ({ wch: Math.min(60, Math.max(10, ...rows.map(r => String(r[c] instanceof Date ? '00-Mmm-0000' : r[c] ?? '').length + 2))) }));
       (money[name] || []).forEach(c => { for (let r = 1; r < rows.length; r++) { const cell = ws[X.utils.encode_cell({ r, c })]; if (cell) cell.z = '#,##0'; } });

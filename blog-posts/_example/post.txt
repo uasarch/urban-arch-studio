@@ -1,0 +1,52 @@
+# HOW TO WRITE A POST FOR URBAN VOICES
+# Copy this whole _example folder, give the copy a short name in lowercase with hyphens
+# (for example "monsoon-houses"), then change the text below. The folder name becomes the
+# web address: urbanarchstudio.in/urban-voices/monsoon-houses/
+# Put photos in the same folder as 01.jpg, 02.jpg ... (01 is the cover, shown at the top and on the list).
+# Folders starting with _ (like this one) are never published. Lines starting with # are ignored.
+#
+#   Title:    the headline
+#   Date:     the publishing date as year-month-day, e.g. 2026-12-15 (newest posts are shown first)
+#   Type:     Article  or  We liked this  (for a post about someone else's article, video or project)
+#   Summary:  one or two sentences, shown on the list of posts and in Google results
+#   Tags:     a few words, separated by commas
+#   Author:   empty = Urban Arch Studio
+#   Link:     for "We liked this": the web address of the original
+#   Source:   for "We liked this": who made the original (e.g. ArchDaily, or the architect's name)
+#   Draft:    yes = not published yet; change to no when it is ready
+#
+# The text goes below the line ---
+#   An empty line starts a new paragraph.
+#   ## A heading           starts a new section
+#   - an item              lines starting with "- " make a list
+#   > a quote              a line starting with ">" is a highlighted quote
+#   Photo 2: a caption     puts photo 02 here, with a caption (the caption is optional)
+#   Video: https://...     a YouTube video is shown in the post; other videos become a link
+#   **some words**         bold
+#   [some words](https://...)  a link; plain web addresses become links too
+#
+# For "We liked this": never copy someone else's text or photos. Write what you liked about it
+# in your own words, and use the Link line (or a Video: line) to show the original.
+
+Title: The title of the post
+Date: 2026-12-15
+Type: Article
+Summary: One or two sentences about what the post says.
+Tags: Architecture, Ranchi
+Author:
+Link:
+Source:
+Draft: yes
+---
+The first paragraph. Say what the post is about and why it matters to the reader.
+
+## A heading for the next part
+
+More text. An empty line starts a new paragraph.
+
+- a point
+- another point
+
+> A sentence worth highlighting.
+
+Photo 2: What the photo shows.
