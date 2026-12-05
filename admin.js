@@ -97,6 +97,7 @@
     cur.loginMode = projectsOn(pr.login.username, pr.id).length ? 'existing' : 'new';
     cur.loginOwn = cur.loginMode === 'new' ? pr.login.username : null; // its own login, which it may rename
     ['stages', 'boq', 'payments', 'designPays', 'vendorPays', 'updates', 'drawings'].forEach(k => { cur[k] = cur[k] || []; });
+    freezePays(); // the amounts as they stand now; from here a BOQ change moves only the last instalment
     paySeg = 'contract';
     cur.removed = { drawings: [], photos: [] }; // stored files to delete once the project is saved without them
     cur.savedInv = invFiles(cur); // invoices on the server, to clear away those no longer used after a Save
@@ -107,6 +108,7 @@
   }
 
   function renderEditor() {
+    fixLast('payments');
     $('edTitle').textContent = cur.project.title || 'Untitled project';
     $('edEyebrow').textContent = cur.sample ? 'Project · sample data' : 'Project';
     document.querySelectorAll('#edTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
@@ -219,13 +221,15 @@
   };
   // [milestone, share %, amount]: the amount (if given) fills in a project with no BOQ, whose instalments are typed as amounts
   const sameStages = (st, type) => { const t = STAGE_TEMPLATES[type]; return !!t && t.length === st.length && t.every((n, i) => st[i].name === n); };
-  const payTemplate = type => (PAY_TEMPLATES[type] || []).map(([milestone, pct, amt]) => ({ milestone, pct, ...(amt ? { amt } : {}), due: null, paid: null }));
+  // with a BOQ the shares apply to its value (the amounts are then fixed from them)
+  const payTemplate = type => { const boq = totals(cur).contract > 0; return (PAY_TEMPLATES[type] || []).map(([milestone, pct, amt]) => ({ milestone, pct, ...(amt && !boq ? { amt } : {}), due: null, paid: null })); };
+  const samePct = (a, b) => Math.abs((+a || 0) - b) < 1e-6; // shares worked out from amounts can be off in the last decimals
   // still exactly one of the usual schedules, with no dates entered: safe to swap for another type's
   const isUsualSchedule = ps => !ps.length || Object.values(PAY_TEMPLATES).some(t => t.length === ps.length &&
-    t.every(([m, pct], i) => ps[i].milestone === m && +ps[i].pct === pct && !ps[i].due && !ps[i].paid));
+    t.every(([m, pct], i) => ps[i].milestone === m && samePct(ps[i].pct, pct) && !ps[i].due && !ps[i].paid));
   const sameAsUsual = (ps, type) => {
     const t = PAY_TEMPLATES[type];
-    return !!t && t.length === ps.length && t.every(([m, pct], i) => ps[i].milestone === m && +ps[i].pct === pct);
+    return !!t && t.length === ps.length && t.every(([m, pct], i) => ps[i].milestone === m && samePct(ps[i].pct, pct));
   };
 
   function tabTimeline() {
@@ -333,6 +337,7 @@
   function showBoqTotals() {
     const t = totals(cur), put = (k, n) => { const e = document.querySelector(`[data-calc="${k}"]`); if (e) e.textContent = rupees(n); };
     put('total', t.contract); put('gst', t.gst); put('grand', t.total);
+    fixLast('payments'); // a new BOQ value changes only the last instalment
   }
 
   /* ---------- Payments ---------- */
@@ -352,11 +357,26 @@
   // a project with no BOQ yet: the contract instalments are typed as amounts, and their shares follow from them
   const byAmount = key => key === 'payments' && !(totals(cur).contract > 0);
   // the last instalment is never typed: it is always what is left of 100% (typed amounts: every share is worked out)
+  // Contract with a BOQ: each instalment keeps its rupee amount (amt) and its share follows from it, so a change to the
+  // BOQ value moves only the last instalment.
   const fixLast = key => {
     const ps = cur[key], last = ps.length - 1;
     if (byAmount(key)) { const s = ps.reduce((t, x) => t + Math.max(0, +x.amt || 0), 0); if (s > 0) ps.forEach(x => { x.pct = Math.max(0, +x.amt || 0) / s * 100; }); return; }
+    if (key === 'payments' && last >= 0) {
+      const c = totals(cur).contract;
+      ps.forEach((p, i) => {
+        if (i === last) return;
+        if (p.amt == null || p.amt === '') p.amt = c * (+p.pct || 0) / 100; // a new row, or one from a schedule template
+        p.pct = Math.max(0, +p.amt || 0) / c * 100;
+      });
+      const rest = Math.max(0, 100 - ps.slice(0, last).reduce((s, x) => s + (+x.pct || 0), 0));
+      ps[last].pct = rest; ps[last].amt = c * rest / 100;
+      return;
+    }
     if (last >= 0) ps[last].pct = Math.max(0, 100 - ps.slice(0, last).reduce((s, x) => s + (+x.pct || 0), 0));
   };
+  // when a project opens, or a schedule is swapped in: fix each contract instalment's amount at today's BOQ value
+  const freezePays = () => { const c = totals(cur).contract; if (c > 0) cur.payments.forEach(p => { p.amt = c * (+p.pct || 0) / 100; }); };
   const put = (k, txt) => { const e = document.querySelector(`[data-calc="${k}"]`); if (e) e.textContent = txt; };
   // after a share, amount or GST box changes, refresh every row and the totals (but not the box being typed in)
   function balancePays(key, el) {
@@ -632,9 +652,10 @@
     else if (el.dataset.py) {
       const [key, i, f] = el.dataset.py.split(':'), p = cur[key][+i];
       if (f === 'amt' && byAmount(key)) p.amt = Math.max(0, +v || 0);
-      else if (f === 'amt') { const c = SCHED[key].base(); p.pct = c ? Math.max(0, +v || 0) / c * 100 : 0; }
+      else if (f === 'amt') { const c = SCHED[key].base(); p.pct = c ? Math.max(0, +v || 0) / c * 100 : 0; if (key === 'payments') p.amt = Math.max(0, +v || 0); }
       else if (f === 'gst') { if (el.checked) delete p.noGst; else p.noGst = true; }
       else p[f] = f === 'pct' ? (v === '' ? 0 : +v) : (v || (f === 'milestone' ? '' : null));
+      if (f === 'pct' && key === 'payments') p.amt = SCHED.payments.base() * (+p.pct || 0) / 100; // a typed share fixes the amount it is today
       if (f === 'pct' || f === 'amt' || f === 'gst') balancePays(key, el);
       if (f === 'paid') { const b = document.querySelector(`[data-paidtoday="${key}:${i}"]`); if (b) b.hidden = !!p.paid; }
     }
@@ -850,6 +871,7 @@
       } else if (pass) await DB.manage('password', { username: u, password: pass });
       cur.login.username = u;
       cur.project.updated = todayISO;
+      fixLast('payments');
       await DB.saveProject(cur);
       // invoices dropped since the last Save (removed, or their payment row deleted or replaced)
       const invNow = invFiles(cur);
