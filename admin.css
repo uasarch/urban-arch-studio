@@ -157,3 +157,7 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 @media (max-width: 760px) { .ad-fee { grid-template-columns: 1fr; } }
 .ad-dlbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; margin: -8px 0 20px; color: var(--muted); font-size: .85rem; }
 .ad-dlbar span { margin-right: auto; }
+/* invoice attached to a payment row */
+.ad-inv { display: inline-flex; gap: 2px; }
+.ad-inv .ad-icon:not(.del) { color: var(--ink); }
+.ad-inv-up { justify-content: center; position: relative; }

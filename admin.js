@@ -99,6 +99,7 @@
     ['stages', 'boq', 'payments', 'designPays', 'vendorPays', 'updates', 'drawings'].forEach(k => { cur[k] = cur[k] || []; });
     paySeg = 'contract';
     cur.removed = { drawings: [], photos: [] }; // stored files to delete once the project is saved without them
+    cur.savedInv = invFiles(cur); // invoices on the server, to clear away those no longer used after a Save
     tab = 'details';
     setDirty(false);
     showView('editView');
@@ -384,7 +385,7 @@
     return `
       <p class="ad-warn" id="${key}-warn"${pctOk(sum) || !list.length || am ? ' hidden' : ''}><i class="fa-solid fa-circle-exclamation"></i><span>The shares add up to <b data-calc="${key}-pct">${pct2(sum)}%</b>; they should add up to 100%.</span></p>
       ${list.length ? `<div class="ad-table-wrap"><table class="ad-table">
-        <thead><tr><th>${key === 'payments' ? 'Milestone' : 'Stage'}</th><th class="n">Share %</th><th class="n">Amount (₹)</th><th class="n">GST${gp ? ` ${gp}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Received on</th><th></th></tr></thead>
+        <thead><tr><th>${key === 'payments' ? 'Milestone' : 'Stage'}</th><th class="n">Share %</th><th class="n">Amount (₹)</th><th class="n">GST${gp ? ` ${gp}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Received on</th><th>Invoice</th><th></th></tr></thead>
         <tbody>${list.map((p, i) => { const k = `${key}:${i}`; return `
           <tr>
             <td><input class="w-name" data-py="${k}:milestone" value="${esc(p.milestone)}" aria-label="${word}"></td>
@@ -394,15 +395,21 @@
             <td class="calc"><b data-calc="${key}-t${i}">${rupees(rows[i].total)}</b></td>
             <td><input type="date" data-py="${k}:due" value="${esc(p.due || '')}" aria-label="Due date"></td>
             <td><input type="date" data-py="${k}:paid" value="${esc(p.paid || '')}" aria-label="Date received"></td>
+            <td class="ad-center">${invCell(key, i, p)}</td>
             <td><div class="ad-row-btns">
               <button class="ad-btn ghost small" data-paidtoday="${k}" type="button"${p.paid ? ' hidden' : ''}>Received today</button>
               <button class="ad-icon del" data-delpay="${k}" type="button" aria-label="Delete ${word}"><i class="fa-solid fa-trash"></i></button>
             </div></td>
           </tr>`; }).join('')}
         </tbody>
-        <tfoot><tr class="ad-foot"><td>Total</td><td class="calc" data-calc="${key}-sumPct">${pct2(sum)}%</td><td class="calc" data-calc="${key}-sumAmt">${rupees(S('base'))}</td><td class="calc" data-calc="${key}-sumGst">${rupees(S('gst'))}</td><td class="calc"><b data-calc="${key}-sumTot">${rupees(S('total'))}</b></td><td colspan="3"></td></tr></tfoot></table></div>` : `<p class="pt-empty">No ${word}s yet.</p>`}`;
+        <tfoot><tr class="ad-foot"><td>Total</td><td class="calc" data-calc="${key}-sumPct">${pct2(sum)}%</td><td class="calc" data-calc="${key}-sumAmt">${rupees(S('base'))}</td><td class="calc" data-calc="${key}-sumGst">${rupees(S('gst'))}</td><td class="calc"><b data-calc="${key}-sumTot">${rupees(S('total'))}</b></td><td colspan="4"></td></tr></tfoot></table></div>` : `<p class="pt-empty">No ${word}s yet.</p>`}`;
   }
   const DESIGN_TEMPLATE = [['Advance on signing', 20], ['Concept design approved', 25], ['Working drawings issued', 35], ['Site visits & handover', 20]];
+  // an invoice attached to a payment row: kept in the drawings store under the project's folder, as p.inv {file, fname, size, mime}
+  const invCell = (key, i, p) => p.inv && p.inv.file
+    ? `<div class="ad-inv"><button class="ad-icon" data-invopen="${key}:${i}" type="button" title="Download ${esc(p.inv.fname || 'invoice')}" aria-label="Download invoice ${esc(p.inv.fname || '')}"><i class="fa-solid fa-file-invoice"></i></button><button class="ad-icon del" data-invdel="${key}:${i}" type="button" title="Remove invoice" aria-label="Remove invoice"><i class="fa-solid fa-xmark"></i></button></div>`
+    : `<label class="ad-icon ad-file ad-inv-up" title="Attach invoice (PDF or photo)"><i class="fa-solid fa-paperclip"></i><input type="file" data-invup="${key}:${i}" accept=".pdf,image/*" aria-label="Attach invoice"></label>`;
+  const invFiles = p => ['payments', 'designPays', 'vendorPays'].flatMap(k => (p[k] || []).map(x => x.inv && x.inv.file).filter(Boolean));
   const vendorRow = v => { const base = Math.max(0, +v.amount || 0), g = base * Math.max(0, +v.gst || 0) / 100; return { base, gst: g, total: base + g }; };
   function showVendorSums() {
     const rows = cur.vendorPays.map(vendorRow), S = (k, f = () => true) => rows.reduce((s, r, i) => s + (f(cur.vendorPays[i]) ? r[k] : 0), 0);
@@ -417,7 +424,7 @@
     if (paySeg === 'contract') body = `
       <p class="ad-hint">${t.contract > 0
         ? `Each instalment is a share of the contract value from the BOQ (${rupees(t.contract)}${t.gstPct ? `, plus ${t.gstPct}% GST = ${rupees(t.total)}` : ''}). Type either the share or the amount before GST. The last instalment can't be typed: it is always what is left, so the total tallies.`
-        : `This project has no BOQ yet, so type each instalment's amount before GST, the last one too. The contract value is their total, and the shares are worked out for you. Once a BOQ is added, the instalments become the same shares of the BOQ value.`} Untick GST on an instalment that is paid without GST. Enter the date when a payment is received.</p>
+        : `This project has no BOQ yet, so type each instalment's amount before GST, the last one too. The contract value is their total, and the shares are worked out for you. Once a BOQ is added, the instalments become the same shares of the BOQ value.`} Untick GST on an instalment that is paid without GST. Enter the date when a payment is received, and attach its invoice with the clip (PDF or photo); the client can open it once you Save.</p>
       <div class="ad-form ad-fee">
         <label class="pt-field"><span>GST on contract (%)</span><input type="number" min="0" max="100" step="any" data-gst value="${t.gstPct || ''}" placeholder="e.g. 18"></label>
         <p class="ad-hint">The same GST as on the BOQ tab: changing it here changes it there too.</p>
@@ -447,9 +454,9 @@
     else {
       const rows = cur.vendorPays.map(vendorRow), S = (k, f = () => true) => rows.reduce((s, r, i) => s + (f(cur.vendorPays[i]) ? r[k] : 0), 0);
       body = `
-      <p class="ad-hint">Payments to vendors and contractors, such as a kitchen or furniture supplier. Tick “Client sees” for the ones the client pays or should know about; the others stay on this page for the studio only.</p>
+      <p class="ad-hint">Payments to vendors and contractors, such as a kitchen or furniture supplier. Tick “Client sees” for the ones the client pays or should know about; the others stay on this page for the studio only. Attach a vendor's invoice with the clip; the client sees it only on payments they can see.</p>
       ${cur.vendorPays.length ? `<div class="ad-table-wrap"><table class="ad-table">
-        <thead><tr><th>Vendor</th><th>Work</th><th class="n">Amount (₹)</th><th class="n">GST %</th><th class="n">GST</th><th class="n">Total</th><th>Due date</th><th>Paid on</th><th>Client sees</th><th></th></tr></thead>
+        <thead><tr><th>Vendor</th><th>Work</th><th class="n">Amount (₹)</th><th class="n">GST %</th><th class="n">GST</th><th class="n">Total</th><th>Due date</th><th>Paid on</th><th>Invoice</th><th>Client sees</th><th></th></tr></thead>
         <tbody>${cur.vendorPays.map((v, i) => `
           <tr>
             <td><input class="w-cat" data-vp="${i}:vendor" value="${esc(v.vendor || '')}" aria-label="Vendor" placeholder="Vendor name"></td>
@@ -460,11 +467,12 @@
             <td class="calc"><b data-calc="vp-t${i}">${rupees(rows[i].total)}</b></td>
             <td><input type="date" data-vp="${i}:due" value="${esc(v.due || '')}" aria-label="Due date"></td>
             <td><input type="date" data-vp="${i}:paid" value="${esc(v.paid || '')}" aria-label="Paid on"></td>
+            <td class="ad-center">${invCell('vendorPays', i, v)}</td>
             <td class="ad-center"><input type="checkbox" class="ad-tick" data-vp="${i}:show"${v.show ? ' checked' : ''} aria-label="Client sees this payment"></td>
             <td><div class="ad-row-btns">${moveBtns(`data-vmove="${i}`, i, cur.vendorPays.length, 'vendor payment')}<button class="ad-icon del" data-delvendor="${i}" type="button" aria-label="Delete vendor payment"><i class="fa-solid fa-trash"></i></button></div></td>
           </tr>`).join('')}
         </tbody>
-        <tfoot><tr class="ad-foot"><td colspan="2">Total</td><td class="calc" data-calc="vp-sumAmt">${rupees(S('base'))}</td><td></td><td class="calc" data-calc="vp-sumGst">${rupees(S('gst'))}</td><td class="calc"><b data-calc="vp-sumTot">${rupees(S('total'))}</b></td><td colspan="4" class="ad-muted">Client sees <b data-calc="vp-client">${rupees(S('total', v => v.show))}</b></td></tr></tfoot></table></div>` : '<p class="pt-empty">No vendor payments yet. Add them only if this project needs them.</p>'}
+        <tfoot><tr class="ad-foot"><td colspan="2">Total</td><td class="calc" data-calc="vp-sumAmt">${rupees(S('base'))}</td><td></td><td class="calc" data-calc="vp-sumGst">${rupees(S('gst'))}</td><td class="calc"><b data-calc="vp-sumTot">${rupees(S('total'))}</b></td><td colspan="5" class="ad-muted">Client sees <b data-calc="vp-client">${rupees(S('total', v => v.show))}</b></td></tr></tfoot></table></div>` : '<p class="pt-empty">No vendor payments yet. Add them only if this project needs them.</p>'}
       <div class="ad-btn-row"><button class="ad-btn ghost small ad-add" id="addVendor" type="button"><i class="fa-solid fa-plus"></i> Add vendor payment</button></div>`;
     }
     $('edPanel').innerHTML = `
@@ -676,7 +684,7 @@
         if (login) {
           await DB.deleteProject(cur.id);
           await DB.removeFiles({
-            drawings: [...cur.drawings.map(x => x.file).filter(Boolean), ...cur.removed.drawings],
+            drawings: [...cur.drawings.map(x => x.file).filter(Boolean), ...cur.removed.drawings, ...invFiles(cur), ...(cur.savedInv || [])],
             photos: [...cur.updates.flatMap(u => u.photos || []), ...cur.removed.photos]
           });
           if (!left) await DB.manage('delete', { username: login });
@@ -737,7 +745,34 @@
       const dw = cur.drawings[+d.dwopen];
       busy(async () => { const a = document.createElement('a'); a.href = await DB.drawingUrl('staff', dw, true); document.body.appendChild(a); a.click(); a.remove(); });
     }
+    else if (d.invopen) {
+      const [key, i] = d.invopen.split(':'), inv = cur[key][+i].inv;
+      busy(async () => { const a = document.createElement('a'); a.href = await DB.drawingUrl('staff', inv, true); document.body.appendChild(a); a.click(); a.remove(); });
+    }
+    else if (d.invdel) {
+      const [key, i] = d.invdel.split(':'), p = cur[key][+i];
+      if (confirm(`Remove the invoice “${p.inv.fname || ''}”? The client won't see it any more once you Save.`)) restructure(() => { if (p.inv.file) cur.removed.drawings.push(p.inv.file); delete p.inv; });
+    }
     else if (d.undraft) { draftPhotos.splice(+d.undraft, 1); drawDraft(); }
+  });
+  // an invoice uploads straight away; it reaches the client on Save
+  $('edPanel').addEventListener('change', async e => {
+    const up = e.target.dataset && e.target.dataset.invup;
+    if (!up) return;
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f || !f.size) return;
+    if (f.size > DW_MAX) { toast(`${f.name} is over 50 MB. Save it as a smaller PDF.`); return; }
+    const [key, i] = up.split(':'), p = cur[key][+i];
+    if (!p) return;
+    await busy(async () => {
+      toast(`Uploading ${f.name}…`);
+      const meta = await DB.uploadDrawing(cur.id, f);
+      if (p.inv && p.inv.file) cur.removed.drawings.push(p.inv.file);
+      p.inv = meta;
+      setDirty(true); renderEditor();
+      toast(`Invoice attached. Click Save to share it with the client.`);
+    });
   });
   // drawings upload straight away (they can be large); the list reaches the client on Save
   $('edPanel').addEventListener('change', async e => {
@@ -816,6 +851,10 @@
       cur.login.username = u;
       cur.project.updated = todayISO;
       await DB.saveProject(cur);
+      // invoices dropped since the last Save (removed, or their payment row deleted or replaced)
+      const invNow = invFiles(cur);
+      cur.removed.drawings = [...new Set([...cur.removed.drawings, ...(cur.savedInv || []).filter(f => !invNow.includes(f))])].filter(f => !invNow.includes(f));
+      cur.savedInv = invNow;
       if (cur.removed && (cur.removed.drawings.length || cur.removed.photos.length)) {
         await DB.removeFiles(cur.removed);
         cur.removed = { drawings: [], photos: [] };
@@ -872,7 +911,7 @@
     cur = {
       id, login: { username: `client${Math.floor(100 + Math.random() * 900)}`, password: randomPass() }, loginMode: 'new', loginOwn: null, savedLogin: null,
       project: { title: '', type: '', location: '', client: '', architect: '', handover: null, updated: null },
-      stages: [], boq: [], updates: [], drawings: [], removed: { drawings: [], photos: [] },
+      stages: [], boq: [], updates: [], drawings: [], removed: { drawings: [], photos: [] }, savedInv: [],
       payments: [], // filled with the usual schedule once a type is chosen
       designPays: [], vendorPays: []
     };

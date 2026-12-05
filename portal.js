@@ -54,14 +54,14 @@
     const pays = (pr.payments || []).map(p => {
       const f = (+p.pct || 0) / 100, base = payBase * f, pgst = p.noGst ? 0 : payGst * f, amount = base + pgst;
       return { ...p, base, gst: pgst, amount, status: statusOf(p) };
-    });
+    }).map((p, i) => ({ ...p, src: `payments:${i}` }));
     // the design fee: a lump sum of its own, split into stages; and the vendor payments the studio chose to show
     const P0 = pr.project || {}, fee = Math.max(0, +P0.designFee || 0), feeGstPct = Math.max(0, +P0.designGst || 0);
     const design = fee ? (pr.designPays || []).map(p => {
       const base = fee * (+p.pct || 0) / 100, g = p.noGst ? 0 : base * feeGstPct / 100;
       return { ...p, base, gst: g, amount: base + g, status: statusOf(p) };
-    }) : [];
-    const vendors = (pr.vendorPays || []).filter(v => v.show).map(v => {
+    }).map((p, i) => ({ ...p, src: `designPays:${i}` })) : [];
+    const vendors = (pr.vendorPays || []).map((v, i) => ({ ...v, src: `vendorPays:${i}` })).filter(v => v.show).map(v => {
       const base = Math.max(0, +v.amount || 0), g = base * Math.max(0, +v.gst || 0) / 100;
       return { ...v, milestone: [v.vendor, v.work].filter(Boolean).join(' · ') || 'Vendor', gstPct: Math.max(0, +v.gst || 0), base, gst: g, amount: base + g, status: statusOf(v) };
     });
@@ -175,13 +175,16 @@
       (gstPct ? `<div class="boq-total boq-gst"><span>GST ${gstPct}%</span><span>${rupees(gst)}</span></div><div class="boq-total boq-grand"><span>Total including GST</span><span>${rupees(total)}</span></div>` : '') : empty('The bill of quantities will appear here once it is ready.');
 
     // design fee and vendor tables: Amount | GST | Total per row, and a totals row
+    // an invoice column, only when at least one row of that table has one
+    const hasInv = rows => rows.some(p => p.inv && p.inv.file);
+    const invTd = p => `<td>${p.inv && p.inv.file ? `<button class="pt-logout small" type="button" data-inv="${p.src}" title="${esc(p.inv.fname || 'Invoice')}"><i class="fa-solid fa-file-invoice"></i> Invoice</button>` : ''}</td>`;
     const payTable = (rows, first, gstHead, share) => `<div class="pt-table-wrap"><table class="pt-table">
-      <thead><tr><th>${first}</th>${share ? '<th class="n">Share</th>' : ''}<th class="n">Amount</th><th class="n">${gstHead}</th><th class="n">Total</th><th>Due date</th><th>Status</th></tr></thead>
+      <thead><tr><th>${first}</th>${share ? '<th class="n">Share</th>' : ''}<th class="n">Amount</th><th class="n">${gstHead}</th><th class="n">Total</th><th>Due date</th><th>Status</th>${hasInv(rows) ? '<th>Invoice</th>' : ''}</tr></thead>
       <tbody>${rows.map(p => `
         <tr><td class="strong">${esc(p.milestone)}</td>${share ? `<td class="n">${+(+p.pct || 0).toFixed(2)}%</td>` : ''}<td class="n">${rupees(p.base)}</td><td class="n">${p.gst ? rupees(p.gst) : 'No GST'}${!share && p.gstPct ? `<small class="muted"> (${+p.gstPct.toFixed(2)}%)</small>` : ''}</td><td class="n strong">${rupees(p.amount)}</td>
-        <td>${fmtDate(p.due)}</td><td>${payChip(p)}</td></tr>`).join('')}
+        <td>${fmtDate(p.due)}</td><td>${payChip(p)}</td>${hasInv(rows) ? invTd(p) : ''}</tr>`).join('')}
       </tbody>
-      <tfoot><tr class="pay-foot"><td class="strong">Total</td>${share ? `<td class="n">${+rows.reduce((s, p) => s + (+p.pct || 0), 0).toFixed(2)}%</td>` : ''}<td class="n">${rupees(rows.reduce((s, p) => s + p.base, 0))}</td><td class="n">${rupees(rows.reduce((s, p) => s + p.gst, 0))}</td><td class="n strong">${rupees(rows.reduce((s, p) => s + p.amount, 0))}</td><td colspan="2"></td></tr></tfoot>
+      <tfoot><tr class="pay-foot"><td class="strong">Total</td>${share ? `<td class="n">${+rows.reduce((s, p) => s + (+p.pct || 0), 0).toFixed(2)}%</td>` : ''}<td class="n">${rupees(rows.reduce((s, p) => s + p.base, 0))}</td><td class="n">${rupees(rows.reduce((s, p) => s + p.gst, 0))}</td><td class="n strong">${rupees(rows.reduce((s, p) => s + p.amount, 0))}</td><td colspan="${hasInv(rows) ? 3 : 2}"></td></tr></tfoot>
     </table></div>`;
     const paidOf = rows => rows.filter(p => p.status === 'paid').reduce((s, p) => s + p.amount, 0), sumOf = rows => rows.reduce((s, p) => s + p.amount, 0);
     const subSum = rows => `<p class="pay-sub-sum">Paid <b>${rupees(paidOf(rows))}</b> of ${rupees(sumOf(rows))} · Balance <b>${rupees(sumOf(rows) - paidOf(rows))}</b></p>`;
@@ -216,12 +219,12 @@
         </div>
       </div>`;
     $('payTable').innerHTML = `
-      <thead><tr><th>Milestone</th><th class="n">Share</th><th class="n">Amount</th><th class="n">GST${gstPct ? ` ${gstPct}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Status</th></tr></thead>
+      <thead><tr><th>Milestone</th><th class="n">Share</th><th class="n">Amount</th><th class="n">GST${gstPct ? ` ${gstPct}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Status</th>${hasInv(pays) ? '<th>Invoice</th>' : ''}</tr></thead>
       <tbody>${pays.map((p, k) => `
         <tr id="py-${k}"><td class="strong">${esc(p.milestone)}</td><td class="n">${+(+p.pct || 0).toFixed(2)}%</td><td class="n">${rupees(p.base)}</td><td class="n">${p.noGst ? 'No GST' : rupees(p.gst)}</td><td class="n strong">${rupees(p.amount)}</td>
-        <td>${fmtDate(p.due)}</td><td>${payChip(p)}</td></tr>`).join('')}
+        <td>${fmtDate(p.due)}</td><td>${payChip(p)}</td>${hasInv(pays) ? invTd(p) : ''}</tr>`).join('')}
       </tbody>
-      <tfoot><tr class="pay-foot"><td class="strong">Total</td><td class="n">${+sumPct.toFixed(2)}%</td><td class="n">${rupees(pays.reduce((s, p) => s + p.base, 0))}</td><td class="n">${rupees(pays.reduce((s, p) => s + p.gst, 0))}</td><td class="n strong">${rupees(pays.reduce((s, p) => s + p.amount, 0))}</td><td colspan="2"></td></tr></tfoot>`;
+      <tfoot><tr class="pay-foot"><td class="strong">Total</td><td class="n">${+sumPct.toFixed(2)}%</td><td class="n">${rupees(pays.reduce((s, p) => s + p.base, 0))}</td><td class="n">${rupees(pays.reduce((s, p) => s + p.gst, 0))}</td><td class="n strong">${rupees(pays.reduce((s, p) => s + p.amount, 0))}</td><td colspan="${hasInv(pays) ? 3 : 2}"></td></tr></tfoot>`;
   }
 
   /* ---------- Drawings ---------- */
@@ -271,6 +274,23 @@
     } finally { b.disabled = false; }
   });
   $('dwZip').addEventListener('click', () => openDownloads('one', 'zip'));
+  // invoices attached to payments: open in a new tab (PDFs and photos show in the browser)
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-inv]');
+    if (!b || !window.UASDB || !M) return;
+    const [key, i] = b.dataset.inv.split(':'), inv = ((M.pr[key] || [])[+i] || {}).inv;
+    if (!inv || !inv.file) return;
+    const w = viewable(inv) ? window.open('', '_blank') : null;
+    b.disabled = true;
+    try {
+      const url = await window.UASDB.drawingUrl(dbKind(), inv, !w);
+      if (w) w.location.href = url;
+      else { const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+    } catch (x) {
+      if (w) w.close();
+      alert(`${x.message}. Please try again, or call the studio.`);
+    } finally { b.disabled = false; }
+  });
 
   /* ---------- Download project details (PDF / Excel / drawings ZIP) ---------- */
   const dl = $('dlDialog');
