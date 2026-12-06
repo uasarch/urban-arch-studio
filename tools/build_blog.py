@@ -35,7 +35,7 @@ OUT = ROOT / "urban-voices"
 ORIGINALS = ROOT.parent / "blog-photos-originals"
 SITE = "https://urbanarchstudio.in"
 MARK = "<!-- built by tools/build_blog.py -->"
-NAV_PAGES = ["index.html", "projects.html", "contact.html", "portal.html", "admin.html"]
+NAV_PAGES = ["index.html", "projects.html", "about.html", "contact.html", "portal.html", "admin.html"]
 NAV_LINK = '<a href="urban-voices/">Urban Voices</a>'
 IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_SIDE, MAX_BYTES = 2400, 1_200_000

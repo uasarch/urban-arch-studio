@@ -24,7 +24,7 @@ OUT = ROOT / "projects"
 SITEMAP = ROOT / "sitemap.xml"
 SITE = "https://urbanarchstudio.in"
 MARK = "<!-- built by tools/build_project_pages.py -->"
-MAIN_PAGES = ["/", "/projects.html", "/contact.html"]
+MAIN_PAGES = ["/", "/projects.html", "/about.html", "/contact.html"]
 LABELS = {"architecture": "Architecture", "interior": "Interior Design", "landscape": "Landscape",
           "urban": "Urban Design & Planning"}
 DETAILS = [("Client", "client"), ("Type", "type"), ("Year", "year"), ("Area", "area"),
