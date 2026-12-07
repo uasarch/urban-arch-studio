@@ -16,7 +16,8 @@
   const boqRows = g => {
     const out = [];
     const walk = (node, trail) => {
-      (node.items || []).forEach(([name, qty, unit, rate, done]) => out.push({ name, qty: +qty || 0, unit, rate: +rate || 0, done: +done || 0, amount: (+qty || 0) * (+rate || 0), trail, sub: trail.map(t => t.name).join(' › ') }));
+      // key names the item within its group (the sub-group it sits in and its place there), for picking items to download
+      (node.items || []).forEach(([name, qty, unit, rate, done], n) => out.push({ key: `${trail.length ? trail[trail.length - 1].key : 'r'}:${n}`, name, qty: +qty || 0, unit, rate: +rate || 0, done: +done || 0, amount: (+qty || 0) * (+rate || 0), trail, sub: trail.map(t => t.name).join(' › ') }));
       (node.subs || []).forEach((s, k) => walk(s, [...trail, { key: `${trail.length ? trail[trail.length - 1].key + '.' : ''}${k}`, name: s.name || 'Other' }]));
     };
     walk(g, []);
@@ -29,16 +30,20 @@
       .map(x => ({ name: x.name, depth: x.depth, amount: items.filter(i => i.trail.some(y => y.key === x.key)).reduce((s, i) => s + i.amount, 0) }));
   };
   window.portalBoq = { rows: boqRows, heads: boqHeads };
+  const boqGroup = (group, gi, items) => {
+    const amount = items.reduce((s, i) => s + i.amount, 0);
+    return { group, gi, items, amount, done: amount ? items.reduce((s, i) => s + i.amount * i.done / 100, 0) / amount * 100 : 0 };
+  };
+  // opts.boqPick(project, groupIndex, item) says whether a BOQ item goes into the download; none given = every item
+  const pickedGroups = (pr, m, opts) => (!opts || !opts.boqPick ? m.groups
+    : m.groups.map(g => boqGroup(g.group, g.gi, g.items.filter(i => opts.boqPick(pr, g.gi, i)))).filter(g => g.items.length));
   const size = n => (!n ? '' :n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
   const fileSafe = s => String(s || 'project').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80) || 'project';
 
   // everything the downloads show, worked out from one project's data
   function summary(pr) {
     const P = pr.project || {};
-    const groups = (pr.boq || []).map(g => ({ g, rows: boqRows(g) })).filter(x => x.rows.length).map(({ g, rows: items }) => {
-      const amount = items.reduce((s, i) => s + i.amount, 0);
-      return { group: g.group, items, amount, done: amount ? items.reduce((s, i) => s + i.amount * i.done / 100, 0) / amount * 100 : 0 };
-    });
+    const groups = (pr.boq || []).map((g, gi) => ({ g, gi, rows: boqRows(g) })).filter(x => x.rows.length).map(({ g, gi, rows: items }) => boqGroup(g.group, gi, items));
     const contract = groups.reduce((s, g) => s + g.amount, 0);
     const overall = contract ? groups.reduce((s, g) => s + g.amount * g.done / 100, 0) / contract * 100 : 0;
     const gstPct = Math.max(0, +P.gst || 0), gst = contract * gstPct / 100, total = contract + gst; // payments are shares of the total with GST
@@ -117,6 +122,9 @@
 
     const body = projects.map((pr, k) => {
       const m = summary(pr), P = m.P;
+      // the BOQ part: only the items picked for this download, with totals of those items
+      const bg = pickedGroups(pr, m, opts), all = m.groups.reduce((s, g) => s + g.items.length, 0), nPicked = bg.reduce((s, g) => s + g.items.length, 0);
+      const part = nPicked < all, bSum = bg.reduce((s, g) => s + g.amount, 0), bGst = bSum * m.gstPct / 100;
       return `
       <section class="proj"${k ? ' style="break-before:page"' : ''}>
         <p class="eyebrow">${esc(TYPES[P.type] || 'Project')}</p>
@@ -133,14 +141,14 @@
         ${has('timeline') ? `<h2>Timeline</h2>
         ${table(['Stage', 'Planned', 'Actual', '% done', 'Status'], m.stages.map(s => [`<b>${esc(s.name)}</b>`, dates(s.ps, s.pe), dates(s.as, s.ae), `${s.progress}%`, esc(s.status)]), [3])}` : ''}
 
-        ${!has('boq') ? '' : `<h2>Bill of quantities</h2>`}
-        ${!has('boq') ? '' : m.groups.length ? m.groups.map(g => `
+        ${!has('boq') ? '' : `<h2>Bill of quantities</h2>${part && nPicked ? `<p class="meta">Selected items only: ${nPicked} of ${all}.</p>` : ''}`}
+        ${!has('boq') ? '' : bg.length ? bg.map(g => `
           <h3>${esc(g.group || 'Items')} <span>${rupees(g.amount)} · ${Math.round(g.done)}% done</span></h3>
           ${table(['Item', 'Qty', 'Unit', 'Rate', 'Amount', 'Done'], g.items.flatMap((i, n) => [
             ...boqHeads(g.items, n).map(h => [`${'&nbsp;&nbsp;&nbsp;'.repeat(h.depth)}<b><i>${esc(h.name)}</i></b>`, '', '', '', `<b><i>${rupees(h.amount)}</i></b>`, '']),
             ['&nbsp;&nbsp;&nbsp;'.repeat(i.trail.length) + esc(i.name), i.qty.toLocaleString('en-IN'), esc(i.unit), rupees(i.rate), `<b>${rupees(i.amount)}</b>`, `${i.done}%`]]), [1, 3, 4, 5])}`).join('') +
-          `<p class="total"><span>Total contract value</span><b>${rupees(m.contract)}</b></p>` +
-          (m.gstPct ? `<p class="total"><span>GST ${m.gstPct}%</span><b>${rupees(m.gst)}</b></p><p class="total"><span>Total including GST</span><b>${rupees(m.total)}</b></p>` : '') : '<p class="none">Not added yet.</p>'}
+          `<p class="total"><span>${part ? 'Total of selected items' : 'Total contract value'}</span><b>${rupees(bSum)}</b></p>` +
+          (m.gstPct ? `<p class="total"><span>GST ${m.gstPct}%</span><b>${rupees(bGst)}</b></p><p class="total"><span>${part ? 'Selected items including GST' : 'Total including GST'}</span><b>${rupees(bSum + bGst)}</b></p>` : '') : `<p class="none">${all ? 'No items selected.' : 'Not added yet.'}</p>`}
 
         ${has('payments') ? `<h2>Payments</h2>
         ${table(['Milestone', 'Share', 'Amount', m.gstPct ? `GST ${m.gstPct}%` : 'GST', 'Total', 'Due date', 'Status', ...invCol(m.pays)], [...m.pays.map(p => [`<b>${esc(p.milestone)}</b>`, `${+(+p.pct || 0).toFixed(2)}%`, rupees(p.base), p.noGst ? 'No GST' : rupees(p.gst), `<b>${rupees(p.amount)}</b>`, fmtDate(p.due) || '–', p.paid ? `Paid ${fmtDate(p.paid)}` : esc(p.status), ...invOf(m.pays, p)]),
@@ -240,7 +248,7 @@
       Timeline: [['Project', 'Stage', 'Planned start', 'Planned finish', 'Actual start', 'Actual finish', '% done', 'Status'],
         ...ms.flatMap(m => m.stages.map(s => [m.title, s.name, D(s.ps), D(s.pe), D(s.as), D(s.ae), s.progress, s.status]))],
       BOQ: [['Project', 'Group', 'Sub-group', 'Item', 'Qty', 'Unit', 'Rate (₹)', 'Amount (₹)', '% done'],
-        ...ms.flatMap(m => m.groups.flatMap(g => g.items.map(i => [m.title, g.group, i.sub || '', i.name, i.qty, i.unit, i.rate, i.amount, i.done])))],
+        ...ms.flatMap((m, k) => pickedGroups(projects[k], m, opts).flatMap(g => g.items.map(i => [m.title, g.group, i.sub || '', i.name, i.qty, i.unit, i.rate, i.amount, i.done])))],
       Payments: [['Project', 'Milestone', 'Share %', 'Amount before GST (₹)', 'GST (₹)', 'Total (₹)', 'Due date', 'Received on', 'Status', 'Invoice'],
         ...ms.flatMap(m => m.pays.map(p => [m.title, p.milestone, +(+p.pct || 0).toFixed(2), Math.round(p.base), Math.round(p.gst), Math.round(p.amount), D(p.due), D(p.paid), p.status, inv(p)]))],
       'Design fee': [['Project', 'Stage', 'Share %', 'Amount before GST (₹)', 'GST (₹)', 'Total (₹)', 'Due date', 'Received on', 'Status', 'Invoice'],

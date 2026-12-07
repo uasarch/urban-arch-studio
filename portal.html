@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=37">
-  <link rel="stylesheet" href="portal.css?v=11">
+  <link rel="stylesheet" href="portal.css?v=12">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body class="portal-page">
@@ -208,6 +208,11 @@
       <label><input type="checkbox" value="updates" checked> Site updates</label>
       <label><input type="checkbox" value="photos" checked> Site photos <small>(PDF)</small></label>
     </fieldset>
+    <fieldset class="pt-dl-boq" id="dlBoq">
+      <legend>BOQ items <button type="button" class="pt-dl-all" id="dlBoqAll">Clear all</button></legend>
+      <button type="button" class="pt-dl-pick" id="dlBoqPick" aria-expanded="false" aria-controls="dlBoqTree"><span id="dlBoqCount"></span><span class="pt-dl-pick-act">Choose items <i class="fa-solid fa-chevron-down"></i></span></button>
+      <div class="pt-dl-boq-tree" id="dlBoqTree" hidden></div>
+    </fieldset>
     <div class="pt-dl-opts">
       <button type="button" data-dl="pdf"><i class="fa-regular fa-file-pdf"></i><span><b>PDF report</b><small>The project overview and the parts ticked above. A print window opens: choose “Save as PDF”.</small></span></button>
       <button type="button" data-dl="excel"><i class="fa-regular fa-file-excel"></i><span><b>Excel spreadsheet</b><small>A summary sheet, plus one sheet for each part ticked above.</small></span></button>
@@ -222,9 +227,9 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
   <script src="portal-db.js?v=4"></script>
-  <script src="portal-report.js?v=16"></script>
+  <script src="portal-report.js?v=17"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="script.js?v=34"></script>
-  <script src="portal.js?v=22"></script>
+  <script src="portal.js?v=23"></script>
 </body>
 </html>

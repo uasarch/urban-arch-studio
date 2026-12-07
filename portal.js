@@ -305,6 +305,7 @@
   try { const saved = JSON.parse(localStorage.getItem(PARTS_KEY)); if (Array.isArray(saved)) partBoxes.forEach(b => { b.checked = saved.includes(b.value); }); } catch (e) { /* keep all ticked */ }
   const dlParts = () => partBoxes.filter(b => b.checked && !b.disabled).map(b => b.value);
   const partsRefresh = () => {
+    $('dlBoq').hidden = !partBoxes.find(b => b.value === 'boq').checked;
     const photos = partBoxes.find(b => b.value === 'photos'), updates = partBoxes.find(b => b.value === 'updates');
     photos.disabled = !updates.checked;
     $('dlPartsAll').textContent = partBoxes.every(b => b.checked) ? 'Clear all' : 'Select all';
@@ -313,7 +314,59 @@
   $('dlPartsAll').addEventListener('click', () => { const all = partBoxes.every(b => b.checked); partBoxes.forEach(b => { b.checked = !all; }); partsRefresh(); });
   $('dlParts').addEventListener('change', partsRefresh);
   partsRefresh();
-  const dlRefresh = () => {
+
+  // which BOQ items go into the PDF / Excel: every item unless untick here (kept while the page is open)
+  const boqOff = new Set();
+  const pid = pr => String(pr.id || (pr.project || {}).title || '');
+  const itemId = (pr, gi, i) => `${pid(pr)}|${gi}|${i.key}`;
+  const boqPick = (pr, gi, i) => !boqOff.has(itemId(pr, gi, i));
+  const boqItemBoxes = () => [...$('dlBoqTree').querySelectorAll('input[data-item]')];
+  // a group or sub-group box covers the items below it: ticked, unticked or partly (indeterminate)
+  const boqBoxesOf = box => boqItemBoxes().filter(b => b.dataset.g === box.dataset.g && (!box.dataset.sub || b.dataset.subs.split(' ').includes(box.dataset.sub)));
+  const boqSync = () => {
+    $('dlBoqTree').querySelectorAll('input[data-head]').forEach(h => {
+      const kids = boqBoxesOf(h), on = kids.filter(b => b.checked).length;
+      h.checked = on === kids.length; h.indeterminate = on > 0 && on < kids.length;
+    });
+    const all = boqItemBoxes(), on = all.filter(b => b.checked).length;
+    $('dlBoqCount').textContent = !all.length ? 'No BOQ items yet.' : on === all.length ? `All ${all.length} items` : `${on} of ${all.length} items selected`;
+    $('dlBoqAll').textContent = on === all.length ? 'Clear all' : 'Select all';
+    $('dlBoqAll').hidden = $('dlBoqPick').hidden = !all.length;
+  };
+  const boqRender = () => {
+    const list = dlProjects(), many = list.length > 1;
+    // one tick box of the list: cls is grp (a BOQ group), sub (a sub-group) or itm (an item); d is how far it is indented
+    const box = (attrs, on, name, amount, cls, d) => `<label class="${cls}" style="--d:${d}"><input type="checkbox" ${attrs}${on ? ' checked' : ''}><span>${esc(name)} <small>${rupees(amount)}</small></span></label>`;
+    $('dlBoqTree').innerHTML = list.map(pr => {
+      const groups = (pr.boq || []).map((g, gi) => ({ g, gi, items: window.portalBoq.rows(g) })).filter(x => x.items.length);
+      if (!groups.length) return '';
+      return (many ? `<p class="pt-dl-boq-proj">${esc((pr.project || {}).title || 'Project')}</p>` : '') + groups.map(({ g, gi, items }) => {
+        const gk = esc(`${pid(pr)}|${gi}`);
+        const heads = n => window.portalBoq.heads(items, n).map(h => box(`data-head data-g="${gk}" data-sub="${esc(items[n].trail[h.depth].key)}"`, false, h.name, h.amount, 'sub', h.depth + 1)).join('');
+        const item = i => box(`data-item="${esc(itemId(pr, gi, i))}" data-g="${gk}" data-subs="${esc(i.trail.map(t => t.key).join(' '))}"`, !boqOff.has(itemId(pr, gi, i)), i.name, i.amount, 'itm', i.trail.length + 1);
+        return box(`data-head data-g="${gk}"`, false, g.group || 'Items', items.reduce((s, i) => s + i.amount, 0), 'grp', 0) +
+          items.map((i, n) => heads(n) + item(i)).join('');
+      }).join('');
+    }).join('');
+    boqSync();
+  };
+  $('dlBoqTree').addEventListener('change', e => {
+    const b = e.target;
+    (b.dataset.head !== undefined ? boqBoxesOf(b) : [b]).forEach(x => { x.checked = b.checked; boqOff[b.checked ? 'delete' : 'add'](x.dataset.item); });
+    boqSync();
+  });
+  $('dlBoqAll').addEventListener('click', () => {
+    const all = boqItemBoxes(), on = !all.every(b => b.checked);
+    all.forEach(x => { x.checked = on; boqOff[on ? 'delete' : 'add'](x.dataset.item); });
+    boqSync();
+  });
+  $('dlBoqPick').addEventListener('click', () => {
+    const open = $('dlBoqTree').hidden;
+    $('dlBoqTree').hidden = !open;
+    $('dlBoqPick').setAttribute('aria-expanded', String(open));
+  });
+  const dlRefresh = e => {
+    if (!e || e.target.name === 'dlscope') boqRender();
     const n = dlProjects().reduce((s, p) => s + (p.drawings || []).filter(d => d.file).length, 0);
     $('dlZipNote').textContent = n ? `${n} file${n === 1 ? '' : 's'}, in folders by type of drawing.` : 'No drawing files to download yet.';
     dl.querySelector('[data-dl="zip"]').disabled = !n;
@@ -345,14 +398,14 @@
     const list = dlProjects();
     const c = (DATA.clients || []).find(x => String(x.username).toLowerCase() === String(USER).toLowerCase());
     if (b.dataset.dl === 'pdf') {
-      dlStatus(R.pdf(list, { photoUrl: PH, client: (c && c.name) || (M && M.P.client) || '', parts: dlParts() })
+      dlStatus(R.pdf(list, { photoUrl: PH, client: (c && c.name) || (M && M.P.client) || '', parts: dlParts(), boqPick })
         ? 'The report opened in a new tab. In the print window, choose “Save as PDF”.'
         : 'Your browser blocked the report tab. Allow pop-ups for this site and try again.');
       return;
     }
     dlBusy = true; b.disabled = true;
     try {
-      if (b.dataset.dl === 'excel') { dlStatus('Preparing the spreadsheet…'); await R.excel(list, { parts: dlParts() }); dlStatus('Excel file downloaded.'); }
+      if (b.dataset.dl === 'excel') { dlStatus('Preparing the spreadsheet…'); await R.excel(list, { parts: dlParts(), boqPick }); dlStatus('Excel file downloaded.'); }
       else {
         dlStatus('Preparing the drawings…');
         const n = await R.drawingsZip(list, d => window.UASDB.drawingBlob(dbKind(), d), (k, t) => dlStatus(`Downloading drawings: ${k} of ${t}…`));
