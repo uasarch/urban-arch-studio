@@ -38,9 +38,8 @@
   /* ---------- Numbers worked out from one project's data ---------- */
   let M = null; // the logged-in project, with everything derived from it
   function compute(pr) {
-    // a group's items come first, then each sub-group's (a room, say), marked with sub
-    const row = sub => ([name, qty, unit, rate, done]) => ({ name, qty: +qty || 0, unit, rate: +rate || 0, done: +done || 0, amount: (+qty || 0) * (+rate || 0), sub });
-    const groups = (pr.boq || []).map(g => ({ g, rows: [...(g.items || []).map(row('')), ...(g.subs || []).flatMap(sg => (sg.items || []).map(row(sg.name || 'Other')))] })).filter(x => x.rows.length).map(({ g, rows: items }) => {
+    // a group's items come first, then each sub-group's (a room, say, which can hold sub-groups of its own)
+    const groups = (pr.boq || []).map(g => ({ g, rows: window.portalBoq.rows(g) })).filter(x => x.rows.length).map(({ g, rows: items }) => {
       const amount = items.reduce((s, i) => s + i.amount, 0);
       const doneAmt = items.reduce((s, i) => s + i.amount * i.done / 100, 0);
       return { group: g.group, items, amount, done: amount ? doneAmt / amount * 100 : 0 };
@@ -162,9 +161,9 @@
         <div class="pt-table-wrap">
           <table class="pt-table">
             <thead><tr><th>Item</th><th class="n">Qty</th><th>Unit</th><th class="n">Rate</th><th class="n">Amount</th><th class="n">Done</th></tr></thead>
-            <tbody>${g.items.map((i, n) => `${i.sub && i.sub !== (g.items[n - 1] || {}).sub ? `
-              <tr class="boq-sub"><td colspan="4">${esc(i.sub)}</td><td class="n">${rupees(g.items.filter(x => x.sub === i.sub).reduce((s, x) => s + x.amount, 0))}</td><td></td></tr>` : ''}
-              <tr${i.sub ? ' class="in-sub"' : ''}><td class="strong">${esc(i.name)}</td><td class="n">${i.qty.toLocaleString('en-IN')}</td><td>${esc(i.unit)}</td>
+            <tbody>${g.items.map((i, n) => `${window.portalBoq.heads(g.items, n).map(h => `
+              <tr class="boq-sub${h.depth ? ' deep' : ''}" style="--d:${h.depth}"><td colspan="4">${esc(h.name)}</td><td class="n">${rupees(h.amount)}</td><td></td></tr>`).join('')}
+              <tr${i.trail.length ? ` class="in-sub" style="--d:${i.trail.length}"` : ''}><td class="strong">${esc(i.name)}</td><td class="n">${i.qty.toLocaleString('en-IN')}</td><td>${esc(i.unit)}</td>
               <td class="n">${rupees(i.rate)}</td><td class="n strong">${rupees(i.amount)}</td>
               <td class="n"><span class="pct"><span>${i.done}%</span><span class="meter thin"><span style="width:${i.done}%"></span></span></span></td></tr>`).join('')}
             </tbody>

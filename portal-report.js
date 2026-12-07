@@ -11,15 +11,31 @@
   const daysBetween = (a, b) => Math.round((b - a) / 86400000);
   const TYPES = { architecture: 'Architecture', interior: 'Interior Design', landscape: 'Landscape Design', management: 'Project Management' };
   const STUDIO = { name: 'Urban Arch Studio', phone: '+91 98698 25589', email: 'utkarsh@urbanarchstudio.in' };
-  const size = n => (!n ? '' : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  // a BOQ group's items in order: its own first, then each sub-group's, depth first, as a sub-group can hold
+  // sub-groups of its own (Master bedroom › Wardrobe). trail lists the sub-groups an item sits in; sub names them.
+  const boqRows = g => {
+    const out = [];
+    const walk = (node, trail) => {
+      (node.items || []).forEach(([name, qty, unit, rate, done]) => out.push({ name, qty: +qty || 0, unit, rate: +rate || 0, done: +done || 0, amount: (+qty || 0) * (+rate || 0), trail, sub: trail.map(t => t.name).join(' › ') }));
+      (node.subs || []).forEach((s, k) => walk(s, [...trail, { key: `${trail.length ? trail[trail.length - 1].key + '.' : ''}${k}`, name: s.name || 'Other' }]));
+    };
+    walk(g, []);
+    return out;
+  };
+  // the sub-group headings to show above item n: each level whose sub-group starts there, with its total
+  const boqHeads = (items, n) => {
+    const t = items[n].trail, p = (items[n - 1] || {}).trail || [];
+    return t.map((x, depth) => ({ ...x, depth })).filter(x => !p[x.depth] || p[x.depth].key !== x.key)
+      .map(x => ({ name: x.name, depth: x.depth, amount: items.filter(i => i.trail.some(y => y.key === x.key)).reduce((s, i) => s + i.amount, 0) }));
+  };
+  window.portalBoq = { rows: boqRows, heads: boqHeads };
+  const size = n => (!n ? '' :n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
   const fileSafe = s => String(s || 'project').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80) || 'project';
 
   // everything the downloads show, worked out from one project's data
   function summary(pr) {
     const P = pr.project || {};
-    // a group's items come first, then each sub-group's (a room, say), marked with sub
-    const row = sub => ([name, qty, unit, rate, done]) => ({ name, qty: +qty || 0, unit, rate: +rate || 0, done: +done || 0, amount: (+qty || 0) * (+rate || 0), sub });
-    const groups = (pr.boq || []).map(g => ({ g, rows: [...(g.items || []).map(row('')), ...(g.subs || []).flatMap(sg => (sg.items || []).map(row(sg.name || 'Other')))] })).filter(x => x.rows.length).map(({ g, rows: items }) => {
+    const groups = (pr.boq || []).map(g => ({ g, rows: boqRows(g) })).filter(x => x.rows.length).map(({ g, rows: items }) => {
       const amount = items.reduce((s, i) => s + i.amount, 0);
       return { group: g.group, items, amount, done: amount ? items.reduce((s, i) => s + i.amount * i.done / 100, 0) / amount * 100 : 0 };
     });
@@ -121,8 +137,8 @@
         ${!has('boq') ? '' : m.groups.length ? m.groups.map(g => `
           <h3>${esc(g.group || 'Items')} <span>${rupees(g.amount)} · ${Math.round(g.done)}% done</span></h3>
           ${table(['Item', 'Qty', 'Unit', 'Rate', 'Amount', 'Done'], g.items.flatMap((i, n) => [
-            ...(i.sub && i.sub !== (g.items[n - 1] || {}).sub ? [[`<b><i>${esc(i.sub)}</i></b>`, '', '', '', `<b><i>${rupees(g.items.filter(x => x.sub === i.sub).reduce((s, x) => s + x.amount, 0))}</i></b>`, '']] : []),
-            [(i.sub ? '&nbsp;&nbsp;&nbsp;' : '') + esc(i.name), i.qty.toLocaleString('en-IN'), esc(i.unit), rupees(i.rate), `<b>${rupees(i.amount)}</b>`, `${i.done}%`]]), [1, 3, 4, 5])}`).join('') +
+            ...boqHeads(g.items, n).map(h => [`${'&nbsp;&nbsp;&nbsp;'.repeat(h.depth)}<b><i>${esc(h.name)}</i></b>`, '', '', '', `<b><i>${rupees(h.amount)}</i></b>`, '']),
+            ['&nbsp;&nbsp;&nbsp;'.repeat(i.trail.length) + esc(i.name), i.qty.toLocaleString('en-IN'), esc(i.unit), rupees(i.rate), `<b>${rupees(i.amount)}</b>`, `${i.done}%`]]), [1, 3, 4, 5])}`).join('') +
           `<p class="total"><span>Total contract value</span><b>${rupees(m.contract)}</b></p>` +
           (m.gstPct ? `<p class="total"><span>GST ${m.gstPct}%</span><b>${rupees(m.gst)}</b></p><p class="total"><span>Total including GST</span><b>${rupees(m.total)}</b></p>` : '') : '<p class="none">Not added yet.</p>'}
 

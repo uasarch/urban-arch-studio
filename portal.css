@@ -150,7 +150,9 @@
 .boq-total + .boq-total { padding-top: 6px; }
 .boq-gst { font-size: .95rem; color: var(--muted); }
 .pt-table tr.boq-sub td { background: var(--surface, rgba(0,0,0,.03)); font-family: var(--head); font-weight: 500; color: var(--ink); padding-top: 14px; }
-.pt-table tr.in-sub td:first-child { padding-left: 28px; }
+.pt-table tr.boq-sub td:first-child { padding-left: calc(12px + var(--d, 0) * 16px); }
+.pt-table tr.boq-sub.deep td { background: none; padding-top: 10px; }
+.pt-table tr.in-sub td:first-child { padding-left: calc(12px + var(--d, 1) * 16px); }
 .boq-grand { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 12px !important; }
 .pt-table-wrap { overflow-x: auto; }
 .pt-table { width: 100%; border-collapse: collapse; font-size: .92rem; min-width: 640px; }
