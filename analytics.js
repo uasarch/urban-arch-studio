@@ -94,6 +94,19 @@
     bottom.appendChild(b);
   }
 
+  // Events: uasTrack('generate_lead', {...}) from the page scripts, plus every click on a phone number,
+  // email address or WhatsApp link. They show in Google Analytics → Reports → Engagement → Events.
+  window.uasTrack = function (name, params) { if (window.gtag) window.gtag('event', name, params || {}); };
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    var href = a.getAttribute('href') || '';
+    var where = a.closest('.wa-float') ? 'floating button' : a.closest('footer') ? 'footer' : 'page';
+    if (/^tel:/i.test(href)) window.uasTrack('phone_click', { number: href.slice(4), link_location: where });
+    else if (/^mailto:/i.test(href)) window.uasTrack('email_click', { link_location: where });
+    else if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(href)) window.uasTrack('whatsapp_click', { link_location: where });
+  }, true);
+
   if (!ASK) { load(); return; }
   if (choice() === 'yes') load();
   function start() {

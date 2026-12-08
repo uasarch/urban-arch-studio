@@ -47,7 +47,18 @@
   let dim = DIMS[0], value = 'all';
   dimsEl.innerHTML = DIMS.map(d => `<button class="dim" role="tab" data-dim="${d.key}">${esc(d.label)}</button>`).join('');
 
-  const shownProjects = () => value === 'all' ? ORDER : ORDER.filter(p => slug(dim.get(p) || '') === value);
+  // the search box: every word typed must appear somewhere in the project's details ("temple ranchi")
+  const searchEl = document.getElementById('projectSearch');
+  const askedQ = new URLSearchParams(location.search).get('q'); // projects.html?q=temple opens with a search
+  if (searchEl && askedQ) searchEl.value = askedQ;
+  const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  P.forEach(p => { p.find = fold([p.title, p.location, p.client === 'Private' ? '' : p.client, p.type, LABELS[p.category], p.sector, p.status, p.region, p.year, p.scope, p.area].join(' ')); });
+  const words = () => fold(searchEl ? searchEl.value : '').split(/[^a-z0-9]+/).filter(Boolean);
+  const shownProjects = () => {
+    const w = words();
+    return (value === 'all' ? ORDER : ORDER.filter(p => slug(dim.get(p) || '') === value))
+      .filter(p => w.every(x => p.find.includes(x)));
+  };
 
   // set by the grid panel code further down
   let closeInline = () => {}, inlineId = () => null, openGrid = () => false;
@@ -438,6 +449,9 @@
       .map(([v, l]) => `<button class="filter${v === value ? ' active' : ''}" data-filter="${v}">${esc(l)}</button>`).join('');
     const list = shownProjects();
     noResults.hidden = list.length > 0;
+    if (!list.length) noResults.textContent = words().length
+      ? `No projects match “${searchEl.value.trim()}”${value === 'all' ? '' : ' in this group'}. Try another word${value === 'all' ? '' : ', or choose All'}.`
+      : 'No projects in this group yet.';
     const el = VIEWS[view];
     el.innerHTML = view === 'grid' ? renderGrid(list) : view === 'list' ? renderList(list) : renderGallery(list);
     Object.entries(VIEWS).forEach(([k, v]) => { v.hidden = k !== view; if (k !== view) v.innerHTML = ''; });
@@ -463,6 +477,20 @@
     value = b.dataset.filter;
     render(); setURL(filterHash());
   });
+  if (searchEl) {
+    let searchT, sent = '';
+    searchEl.addEventListener('input', () => {
+      clearTimeout(searchT);
+      searchT = setTimeout(() => {
+        render();
+        const q = searchEl.value.trim();
+        // tell Google Analytics what people look for, once they pause typing
+        clearTimeout(searchEl.ga);
+        searchEl.ga = setTimeout(() => { if (q.length > 1 && q !== sent && window.uasTrack) { sent = q; window.uasTrack('search', { search_term: q, results: shownProjects().length }); } }, 1500);
+      }, 150);
+    });
+    searchEl.addEventListener('keydown', e => { if (e.key === 'Enter') searchEl.blur(); });
+  }
   switchBtns.forEach(b => b.addEventListener('click', () => {
     if (b.dataset.view === view) return;
     view = b.dataset.view; store.set('uas-work-view', view);

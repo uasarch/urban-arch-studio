@@ -666,3 +666,8 @@ a, button, input, select, textarea, label { -webkit-tap-highlight-color: transpa
   /* lightbox close button clear of the phone's top edge */
   .lb-close { top: max(12px, env(safe-area-inset-top)); right: 10px; }
 }
+
+/* Contact forms: the hidden box that only spam bots fill in, and links in the form message */
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form-note a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.ct-btn:disabled { opacity: .6; cursor: progress; }

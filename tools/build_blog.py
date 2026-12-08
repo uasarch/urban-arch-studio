@@ -237,7 +237,8 @@ def head_html(title, desc, url, image, og_type, ld, depth, extra_css=""):
   <link rel="stylesheet" {css_attr}>
   <link rel="stylesheet" href="blog.css?v=1">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <script src="/analytics.js?v=3"></script>
+  <script src="/analytics.js?v=4"></script>
+  <script src="/whatsapp.js?v=2" defer></script>
 </head>
 <body>
 

@@ -62,7 +62,7 @@
   };
 
   /* ---------- Views ---------- */
-  const views = ['loginView', 'listView', 'editView'];
+  const views = ['loginView', 'listView', 'editView', 'enqView'];
   const showView = v => { views.forEach(id => { $(id).hidden = id !== v; }); window.scrollTo(0, 0); };
 
   function renderList() {
@@ -1116,6 +1116,72 @@
     }
   });
 
+
+  /* ---------- Website enquiries (contact page forms; supabase/enquiries.sql) ---------- */
+  let enq = { off: false, list: [] }, enqShow = 'new';
+  const ENQ_STATES = [['new', 'New'], ['replied', 'Replied'], ['closed', 'Closed'], ['all', 'All']];
+  const enqWhen = t => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const safeLink = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
+  const waNum = ph => { let d = String(ph || '').replace(/\D/g, ''); if (d.length === 10) d = '91' + d; return d.length >= 11 ? d : ''; };
+  const loadEnq = async () => { enq = DB ? await DB.enquiries() : { off: true, list: [] }; showEnqCount(); };
+  function showEnqCount() {
+    const n = enq.list.filter(e => e.status === 'new').length, c = $('enqCount');
+    c.hidden = !n; c.textContent = n;
+    $('openEnq').setAttribute('aria-label', n ? `Enquiries, ${n} new` : 'Enquiries');
+  }
+  function renderEnq() {
+    const count = k => k === 'all' ? enq.list.length : enq.list.filter(e => e.status === k).length;
+    $('enqFilters').innerHTML = ENQ_STATES.map(([k, l]) => `<button type="button" role="tab" class="filter${k === enqShow ? ' active' : ''}" aria-selected="${k === enqShow}" data-enqshow="${k}">${l} <span>${count(k)}</span></button>`).join('');
+    if (enq.off) {
+      $('enqList').innerHTML = '<p class="pt-empty">Enquiries aren\'t switched on yet. In Supabase → SQL Editor, run the file <code>supabase/enquiries.sql</code> once, then click Refresh.</p>';
+      return;
+    }
+    const list = enqShow === 'all' ? enq.list : enq.list.filter(e => e.status === enqShow);
+    $('enqList').innerHTML = list.length ? list.map(e => {
+      const d = e.details || {}, wa = waNum(e.phone), link = safeLink(d.portfolio);
+      const facts = e.kind === 'job'
+        ? [d.jobType, d.role && `Role: ${d.role}`, d.experience && `Experience: ${d.experience}`]
+        : [(d.interest || []).length && `Interested in: ${d.interest.join(', ')}`, d.location && `Location: ${d.location}`];
+      const st = { new: ['warn', 'fa-circle', 'New'], replied: ['good', 'fa-reply', 'Replied'], closed: ['idle', 'fa-check', 'Closed'] }[e.status] || ['idle', 'fa-circle', e.status];
+      const subject = e.kind === 'job' ? 'Your application to Urban Arch Studio' : 'Your enquiry to Urban Arch Studio';
+      return `
+      <article class="ad-card ad-enq${e.status === 'new' ? ' is-new' : ''}">
+        <div>
+          <div class="ad-chips">
+            <span class="chip ${e.kind === 'job' ? 'idle' : 'good'}"><i class="fa-solid ${e.kind === 'job' ? 'fa-user-tie' : 'fa-house'}"></i>${e.kind === 'job' ? 'Job application' : 'Project enquiry'}</span>
+            <span class="chip ${st[0]}"><i class="fa-solid ${st[1]}"></i>${esc(st[2])}</span>
+          </div>
+          <h3>${esc(e.name)}</h3>
+          <p>${esc(enqWhen(e.created_at))}${facts.filter(Boolean).length ? ' · ' + facts.filter(Boolean).map(esc).join(' · ') : ''}</p>
+          <p class="ad-enq-contact"><a href="mailto:${esc(e.email)}?subject=${encodeURIComponent(subject)}">${esc(e.email)}</a>${e.phone ? ` · <a href="tel:${esc(String(e.phone).replace(/[^\d+]/g, ''))}">${esc(e.phone)}</a>` : ''}${link ? ` · <a href="${esc(link)}" target="_blank" rel="noopener noreferrer">CV / portfolio <i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : (d.portfolio ? ` · CV / portfolio: ${esc(d.portfolio)}` : '')}</p>
+          ${e.message ? `<p class="ad-enq-msg">${esc(e.message)}</p>` : ''}
+        </div>
+        <div class="ad-actions">
+          ${wa ? `<a class="ad-btn ghost small" href="https://wa.me/${wa}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>` : ''}
+          ${e.status !== 'replied' ? `<button class="ad-btn ghost small" type="button" data-enqset="${esc(e.id)}:replied"><i class="fa-solid fa-reply"></i> Mark replied</button>` : ''}
+          ${e.status !== 'closed' ? `<button class="ad-btn ghost small" type="button" data-enqset="${esc(e.id)}:closed"><i class="fa-solid fa-check"></i> Close</button>` : `<button class="ad-btn ghost small" type="button" data-enqset="${esc(e.id)}:new"><i class="fa-solid fa-rotate-left"></i> Reopen</button>`}
+          <button class="ad-btn danger small" type="button" data-enqdel="${esc(e.id)}" aria-label="Delete enquiry from ${esc(e.name)}"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </article>`;
+    }).join('') : `<p class="pt-empty">${enqShow === 'new' ? 'No new enquiries.' : 'Nothing here.'}</p>`;
+  }
+  $('openEnq').addEventListener('click', () => busy(async () => { await loadEnq(); renderEnq(); showView('enqView'); }));
+  $('enqRefresh').addEventListener('click', () => busy(async () => { await loadEnq(); renderEnq(); toast('Enquiries refreshed.'); }));
+  $('enqBack').addEventListener('click', () => { renderList(); showView('listView'); });
+  $('enqFilters').addEventListener('click', e => { const b = e.target.closest('[data-enqshow]'); if (b) { enqShow = b.dataset.enqshow; renderEnq(); } });
+  $('enqList').addEventListener('click', e => {
+    const set = e.target.closest('[data-enqset]'), del = e.target.closest('[data-enqdel]');
+    if (set) {
+      const [id, status] = set.dataset.enqset.split(':');
+      busy(async () => { await DB.setEnquiry(id, status); const x = enq.list.find(q => q.id === id); if (x) x.status = status; showEnqCount(); renderEnq(); });
+    }
+    if (del) {
+      const x = enq.list.find(q => q.id === del.dataset.enqdel);
+      if (!x || !confirm(`Delete the enquiry from ${x.name}? This can't be undone.`)) return;
+      busy(async () => { await DB.deleteEnquiry(x.id); enq.list = enq.list.filter(q => q !== x); showEnqCount(); renderEnq(); toast('Enquiry deleted.'); });
+    }
+  });
+
   /* ---------- Staff log in ---------- */
   $('loginForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -1129,7 +1195,7 @@
       await DB.login('staff', u, p);
       if (!(await DB.isStaff('staff'))) { await DB.logout('staff'); return oops('This login isn\'t a studio staff login.'); }
       await reload();
-      err.hidden = true; renderList(); showView('listView');
+      err.hidden = true; renderList(); showView('listView'); loadEnq().catch(() => {});
     } catch (x) {
       await DB.logout('staff');
       oops(x.code === 'email_not_confirmed' || /not confirmed/i.test(x.message)
@@ -1146,7 +1212,7 @@
   });
   $('logout').addEventListener('click', async () => {
     if (DB) await DB.logout('staff');
-    data = { clients: [], projects: [] };
+    data = { clients: [], projects: [] }; enq = { off: false, list: [] }; showEnqCount();
     $('loginForm').reset(); showView('loginView');
   });
 
@@ -1154,7 +1220,7 @@
   showView(null);
   (async () => {
     try {
-      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); renderList(); showView('listView'); return; }
+      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); renderList(); showView('listView'); loadEnq().catch(() => {}); return; }
     } catch (e) { /* not logged in, or offline: show the login */ }
     showView('loginView');
   })();

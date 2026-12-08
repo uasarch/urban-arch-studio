@@ -33,7 +33,7 @@
 /* ---------- Gallery: every photo ---------- */
 /* An endless canvas filling the screen under the menu; work.js places and moves every photo */
 html.ga-mode, html.ga-mode body { overflow: hidden; overscroll-behavior: none; }
-html.ga-mode .page-head, html.ga-mode .projects-index .browse, html.ga-mode .projects-index .filters, html.ga-mode .no-results, html.ga-mode .footer { display: none; }
+html.ga-mode .page-head, html.ga-mode .projects-index .browse, html.ga-mode .projects-index .filters, html.ga-mode .wk-tools, html.ga-mode .no-results, html.ga-mode .footer { display: none; }
 html.ga-mode .work-page .projects-index { padding: 0; }
 .wk-gallery { position: fixed; left: 0; right: 0; top: var(--nav-h); bottom: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .wk-gallery.dragging { cursor: grabbing; }
@@ -120,4 +120,19 @@ html.pv-lock, html.pv-lock body { overflow: hidden; }
   .wk-switch { bottom: max(14px, env(safe-area-inset-bottom)); }
   .wk-switch button { padding: 12px 15px; }
   .pv-info dl div { grid-template-columns: 84px 1fr; }
+}
+
+/* ---------- Search box, next to the filter buttons ---------- */
+.wk-tools { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px 24px; margin-bottom: 48px; }
+.wk-tools .filters { margin-bottom: 0; }
+.wk-search { position: relative; flex: 0 1 320px; min-width: 240px; }
+.wk-search svg { position: absolute; left: 16px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; pointer-events: none; }
+.wk-search input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 16px 0 44px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: 400 15px/1 var(--body); }
+.wk-search input::placeholder { color: var(--muted); }
+.wk-search input:focus { outline: none; border-color: var(--ink); }
+.wk-search input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .wk-tools { flex-direction: column-reverse; align-items: stretch; margin-bottom: 32px; }
+  .wk-search { flex: none; min-width: 0; }
+  .wk-search input { font-size: 16px; } /* 16px stops phones zooming in on the box */
 }

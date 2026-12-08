@@ -11,9 +11,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@300;400;500;600&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
-  <link rel="stylesheet" href="styles.css?v=37">
+  <link rel="stylesheet" href="styles.css?v=38">
   <link rel="stylesheet" href="portal.css?v=13">
-  <link rel="stylesheet" href="admin.css?v=16">
+  <link rel="stylesheet" href="admin.css?v=17">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body class="portal-page admin-page">
@@ -66,6 +66,7 @@
             <h1>Client projects</h1>
           </div>
           <div class="ad-actions">
+            <button class="ad-btn ghost" id="openEnq" type="button"><i class="fa-regular fa-envelope"></i> Enquiries <span class="ad-count" id="enqCount" hidden></span></button>
             <button class="ad-btn ghost" id="dlPdf" type="button" title="All projects as one PDF report"><i class="fa-regular fa-file-pdf"></i> PDF</button>
             <button class="ad-btn ghost" id="dlExcel" type="button" title="All projects in one Excel file"><i class="fa-regular fa-file-excel"></i> Excel</button>
             <button class="ad-btn" id="newProject" type="button"><i class="fa-solid fa-plus"></i> New project</button>
@@ -73,6 +74,24 @@
           </div>
         </div>
         <div class="ad-list" id="projectList"></div>
+      </div>
+    </section>
+
+    <!-- Website enquiries (contact page forms) -->
+    <section class="ad-wrap" id="enqView" hidden>
+      <div class="container">
+        <button class="ad-back" id="enqBack" type="button"><i class="fa-solid fa-arrow-left"></i> All projects</button>
+        <div class="ad-top">
+          <div>
+            <p class="eyebrow">Studio admin</p>
+            <h1>Website enquiries</h1>
+          </div>
+          <div class="ad-actions">
+            <button class="ad-btn ghost" id="enqRefresh" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button>
+          </div>
+        </div>
+        <div class="ad-enq-filters" id="enqFilters" role="tablist" aria-label="Show enquiries"></div>
+        <div class="ad-list" id="enqList"></div>
       </div>
     </section>
 
@@ -113,10 +132,10 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=5"></script>
+  <script src="portal-db.js?v=6"></script>
   <script src="portal-report.js?v=18"></script>
   <script src="data/portal-demo.js?v=4"></script>
-  <script src="script.js?v=34"></script>
-  <script src="admin.js?v=30"></script>
+  <script src="script.js?v=35"></script>
+  <script src="admin.js?v=31"></script>
 </body>
 </html>

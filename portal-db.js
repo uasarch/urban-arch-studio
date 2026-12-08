@@ -95,6 +95,24 @@
       }
       return data;
     },
+    // website enquiries (supabase/enquiries.sql), newest first; staff only. off = the table isn't set up yet
+    async enquiries() {
+      const { data, error } = await client('staff').from('enquiries')
+        .select('id, kind, name, email, phone, message, details, page, status, created_at').order('created_at', { ascending: false }).limit(500);
+      if (error) {
+        if (/enquiries/.test(error.message || '') && /exist|schema cache/i.test(error.message || '')) return { off: true, list: [] };
+        throw fail(error, 'Could not load the enquiries');
+      }
+      return { off: false, list: data };
+    },
+    async setEnquiry(id, status) {
+      const { error } = await client('staff').from('enquiries').update({ status }).eq('id', id);
+      if (error) throw fail(error, 'Could not update the enquiry');
+    },
+    async deleteEnquiry(id) {
+      const { error } = await client('staff').from('enquiries').delete().eq('id', id);
+      if (error) throw fail(error, 'Could not delete the enquiry');
+    },
     // staff only (the database refuses anyone else)
     async saveProject(p) {
       const { error } = await client('staff').from('projects')

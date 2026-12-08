@@ -723,37 +723,58 @@ document.querySelectorAll('.ct-copy').forEach(btn => {
   });
 });
 
-/* ---------- Contact forms (open email app with the message filled in) ---------- */
+/* ---------- Contact forms ----------
+   Both forms save into the studio's database (supabase/enquiries.sql); staff read them on admin.html → Enquiries.
+   The address and publishable key are public by design: the database only lets visitors ADD an enquiry.
+   If saving fails (offline, database down), the visitor gets a link that opens their email app instead. */
+const ENQUIRY_URL = 'https://jizzfigopbpootrshmrv.supabase.co/rest/v1/enquiries';
+const ENQUIRY_KEY = 'sb_publishable_leh_7NxWqQAReN6Ru7puCQ_Y83I9CBt';
+const WHATSAPP = '919869825589';
 const mailto = (subject, lines) =>
   `mailto:${STUDIO_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.filter(Boolean).join('\n'))}`;
+const escHTML = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function saveEnquiry(row) {
+  const r = await fetch(ENQUIRY_URL, {
+    method: 'POST',
+    headers: { apikey: ENQUIRY_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify(Object.assign({ page: location.pathname + location.hash }, row))
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+}
+
+// sends one form; mail = [subject, lines] for the email fallback
+async function sendForm(form, row, mail, thanks, event) {
+  const note = form.querySelector('.form-note');
+  const btn = form.querySelector('button[type="submit"]');
+  if (form.website && form.website.value) { form.reset(); note.textContent = thanks; return; } // a bot filled the hidden box
+  btn.disabled = true;
+  note.textContent = 'Sending…';
+  try {
+    await saveEnquiry(row);
+    form.reset();
+    note.innerHTML = `${escHTML(thanks)} For a quicker reply, <a href="https://wa.me/${WHATSAPP}" target="_blank" rel="noopener">message us on WhatsApp</a>.`;
+    if (window.uasTrack) window.uasTrack(event.name, event.params);
+  } catch (err) {
+    note.innerHTML = `Sorry, it couldn't be sent just now. <a href="${escHTML(mailto(...mail))}">Send it by email instead</a>, or write to ${escHTML(STUDIO_EMAIL)}.`;
+  } finally { btn.disabled = false; }
+}
 
 const contactForm = document.getElementById('contactForm');
 if (contactForm) {
-  contactForm.addEventListener('submit', async e => {
+  contactForm.addEventListener('submit', e => {
     e.preventDefault();
-    const d = Object.fromEntries(new FormData(contactForm));
-    const note = contactForm.querySelector('.form-note');
-    const endpoint = contactForm.dataset.endpoint;
-    if (endpoint) {
-      try {
-        const r = await fetch(endpoint, { method: 'POST', body: new FormData(contactForm), headers: { Accept: 'application/json' } });
-        if (!r.ok) throw new Error();
-        contactForm.reset();
-        note.textContent = 'Thank you — your message has been sent.';
-      } catch { note.textContent = `Sorry, something went wrong. Please email us at ${STUDIO_EMAIL}.`; }
-      return;
-    }
-    const interests = new FormData(contactForm).getAll('interest').join(', ');
-    location.href = mailto(`Website enquiry from ${d['first-name']} ${d['last-name']}`, [
-      `Name: ${d['first-name']} ${d['last-name']}`,
-      `Email: ${d.email}`,
-      d.phone && `Phone: ${d.phone}`,
-      interests && `Interested in: ${interests}`,
-      d.location && `Project location: ${d.location}`,
-      '',
-      d.message
-    ]);
-    note.textContent = 'Your email app should open with your message ready to send.';
+    const fd = new FormData(contactForm), d = Object.fromEntries(fd);
+    const name = `${d['first-name']} ${d['last-name']}`.trim();
+    const interest = fd.getAll('interest');
+    sendForm(contactForm,
+      { kind: 'project', name, email: d.email, phone: d.phone || null, message: d.message || null,
+        details: { interest, location: d.location || '' } },
+      [`Website enquiry from ${name}`, [
+        `Name: ${name}`, `Email: ${d.email}`, d.phone && `Phone: ${d.phone}`,
+        interest.length && `Interested in: ${interest.join(', ')}`, d.location && `Project location: ${d.location}`, '', d.message]],
+      `Thank you, ${d['first-name']}. Your enquiry has reached the studio and we'll get back to you soon.`,
+      { name: 'generate_lead', params: { form: 'project', interest: interest.join(', ') } });
   });
 }
 
@@ -762,15 +783,14 @@ if (careerForm) {
   careerForm.addEventListener('submit', e => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(careerForm));
-    location.href = mailto(`Job application: ${d.subject || d['job-type']} — ${d.name}`, [
-      `Name: ${d.name}`,
-      `Email: ${d.email}`,
-      d.phone && `Phone: ${d.phone}`,
-      d.experience && `Experience: ${d.experience}`,
-      `Job type: ${d['job-type']}`,
-      '',
-      '(Please attach your CV and portfolio.)'
-    ]);
+    sendForm(careerForm,
+      { kind: 'job', name: d.name, email: d.email, phone: d.phone || null, message: null,
+        details: { jobType: d['job-type'], role: d.subject || '', experience: d.experience || '', portfolio: d.portfolio || '' } },
+      [`Job application: ${d.subject || d['job-type']} — ${d.name}`, [
+        `Name: ${d.name}`, `Email: ${d.email}`, d.phone && `Phone: ${d.phone}`, d.experience && `Experience: ${d.experience}`,
+        `Job type: ${d['job-type']}`, d.portfolio && `CV / portfolio: ${d.portfolio}`, '', '(Please attach your CV and portfolio.)']],
+      `Thank you, ${d.name.split(' ')[0]}. Your application has reached the studio.${d.portfolio ? '' : ` Please email your CV and portfolio to ${STUDIO_EMAIL}.`}`,
+      { name: 'job_application', params: { job_type: d['job-type'] } });
   });
 }
 

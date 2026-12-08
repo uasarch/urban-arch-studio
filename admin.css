@@ -195,3 +195,15 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 .ad-row-btns .boq-tag { align-self: center; margin-right: 4px; cursor: help; }
 .ad-warn { color: var(--ink); }
 .ad-warn i { color: #c88a00; margin-right: 4px; }
+
+/* website enquiries */
+.ad-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--bad, #c0392b); color: #fff; font-size: .75rem; line-height: 1; }
+.ad-enq-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.ad-enq { grid-template-columns: 1fr auto; align-items: start; }
+.ad-enq.is-new { border-color: var(--ink); }
+.ad-enq .ad-enq-contact a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.ad-enq .ad-enq-msg { color: var(--text); white-space: pre-wrap; margin-top: 10px; max-width: 72ch; }
+#enqView .ad-back { margin-bottom: 16px; }
+@media (max-width: 760px) { .ad-enq { grid-template-columns: 1fr; } .ad-enq .ad-actions { justify-content: flex-start; } }
+.ad-enq a.ad-btn { text-decoration: none; }
+.ad-enq-filters .filter.active span { color: inherit; opacity: .7; }
