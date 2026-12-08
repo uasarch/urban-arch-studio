@@ -127,6 +127,9 @@ create policy "clients see own drawings" on storage.objects
     )
   );
 
+-- ---------- BOQ approvals ----------
+-- In their own file: run supabase/boq-approvals.sql after this one.
+
 -- ---------- Daily check-in ----------
 -- The free plan pauses a project after 7 days without activity. A GitHub job calls this once a day
 -- (.github/workflows/keep-supabase-awake.yml). It only returns the time, so it is safe to leave open.

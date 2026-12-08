@@ -39,10 +39,10 @@
   let M = null; // the logged-in project, with everything derived from it
   function compute(pr) {
     // a group's items come first, then each sub-group's (a room, say, which can hold sub-groups of its own)
-    const groups = (pr.boq || []).map(g => ({ g, rows: window.portalBoq.rows(g) })).filter(x => x.rows.length).map(({ g, rows: items }) => {
+    const groups = (pr.boq || []).map((g, gi) => ({ g, gi, rows: window.portalBoq.rows(g) })).filter(x => x.rows.length).map(({ g, gi, rows: items }) => {
       const amount = items.reduce((s, i) => s + i.amount, 0);
       const doneAmt = items.reduce((s, i) => s + i.amount * i.done / 100, 0);
-      return { group: g.group, items, amount, done: amount ? doneAmt / amount * 100 : 0 };
+      return { group: g.group, gi, items, amount, done: amount ? doneAmt / amount * 100 : 0 };
     });
     const contract = groups.reduce((s, g) => s + g.amount, 0);
     const overall = contract ? groups.reduce((s, g) => s + g.amount * g.done / 100, 0) / contract * 100 : 0;
@@ -150,10 +150,14 @@
       </article>`).join('') : empty('No site updates yet.');
 
     $('boqNote').textContent = groups.length ? `${groups.reduce((s, g) => s + g.items.length, 0)} items · ${Math.round(overall)}% done by value` : '';
-    $('boqList').innerHTML = groups.length ? groups.map((g, k) => `
-      <details class="boq-g" id="bg-${k}"${k === 0 ? ' open' : ''}>
+    // approval: a banner above the BOQ, and with changes since the last approval, a tag on each changed or new item
+    const S = boqState(), chgOf = (g, i) => { const t = S.state === 'pending' && S.diff.items.get(`${g.gi}|${i.key}`); return t && t.status !== 'same' ? t : null; };
+    $('boqAp').innerHTML = apPanel(S);
+    $('boqList').classList.toggle('only-chg', S.state === 'pending' && onlyChg);
+    $('boqList').innerHTML = groups.length ? groups.map((g, k) => { const nChg = g.items.filter(i => chgOf(g, i)).length; return `
+      <details class="boq-g${nChg ? ' has-chg' : ''}" id="bg-${k}"${k === 0 || (nChg && onlyChg) ? ' open' : ''}>
         <summary>
-          <b>${esc(g.group)}</b>
+          <span class="boq-gname"><b>${esc(g.group)}</b>${nChg ? ` <span class="boq-tag">${nChg} change${nChg === 1 ? '' : 's'}</span>` : ''}</span>
           <span class="done">${Math.round(g.done)}% done<div class="meter thin"><span style="width:${g.done}%"></span></div></span>
           <span class="amt">${rupees(g.amount)}</span>
           <i class="fa-solid fa-chevron-down"></i>
@@ -163,13 +167,13 @@
             <thead><tr><th>Item</th><th class="n">Qty</th><th>Unit</th><th class="n">Rate</th><th class="n">Amount</th><th class="n">Done</th></tr></thead>
             <tbody>${g.items.map((i, n) => `${window.portalBoq.heads(g.items, n).map(h => `
               <tr class="boq-sub${h.depth ? ' deep' : ''}" style="--d:${h.depth}"><td colspan="4">${esc(h.name)}</td><td class="n">${rupees(h.amount)}</td><td></td></tr>`).join('')}
-              <tr${i.trail.length ? ` class="in-sub" style="--d:${i.trail.length}"` : ''}><td class="strong">${esc(i.name)}</td><td class="n">${i.qty.toLocaleString('en-IN')}</td><td>${esc(i.unit)}</td>
+              <tr class="${[i.trail.length ? 'in-sub' : '', chgOf(g, i) ? 'chg' : ''].join(' ').trim()}"${i.trail.length ? ` style="--d:${i.trail.length}"` : ''}><td class="strong">${esc(i.name)}${chgTag(chgOf(g, i), i)}</td><td class="n">${i.qty.toLocaleString('en-IN')}</td><td>${esc(i.unit)}</td>
               <td class="n">${rupees(i.rate)}</td><td class="n strong">${rupees(i.amount)}</td>
               <td class="n"><span class="pct"><span>${i.done}%</span><span class="meter thin"><span style="width:${i.done}%"></span></span></span></td></tr>`).join('')}
             </tbody>
           </table>
         </div>
-      </details>`).join('') +
+      </details>`; }).join('') +
       `<div class="boq-total"><span>Total contract value</span><span>${rupees(contract)}</span></div>` +
       (gstPct ? `<div class="boq-total boq-gst"><span>GST ${gstPct}%</span><span>${rupees(gst)}</span></div><div class="boq-total boq-grand"><span>Total including GST</span><span>${rupees(total)}</span></div>` : '') : empty('The bill of quantities will appear here once it is ready.');
 
@@ -289,6 +293,94 @@
       if (w) w.close();
       alert(`${x.message}. Please try again, or call the studio.`);
     } finally { b.disabled = false; }
+  });
+
+  /* ---------- BOQ approval ---------- */
+  // The client approves the BOQ as a whole. Each approval is kept as a frozen copy (portal-db.js approveBoq,
+  // supabase/boq-approvals.sql); later changes by the studio show here as changed, new or removed items until
+  // the client approves again. The comparison itself is in portal-report.js (portalBoq.status).
+  const PB = window.portalBoq;
+  let onlyChg = false; // "Show only the changes"
+  // nothing to approve until the approvals table is set up in the database
+  const boqState = () => (DATA.approvalsOff ? { state: 'none', list: [] } : PB.status(M.pr));
+  const clientName = () => { const c = (DATA.clients || []).find(x => x.username.toLowerCase() === String(USER).toLowerCase()); return (c && c.name) || M.P.client || ''; };
+  const qtyText = i => `${i.qty.toLocaleString('en-IN')} ${i.unit || ''} × ${rupees(i.rate)} = ${rupees(i.amount)}`.replace(/\s+/g, ' ');
+  const chgTag = (t, i) => !t ? '' : t.status === 'new' ? ' <span class="boq-tag new">New</span>'
+    : ` <span class="boq-tag">Changed</span><small class="boq-was">Before: ${String(t.before.name).trim() !== String(i.name).trim() ? `“${esc(t.before.name)}”, ` : ''}${esc(qtyText(t.before))}</small>`;
+  const apHistory = S => !S.list.length ? '' : `
+      <details class="boq-ap-hist"><summary>Approval history (${S.list.length})</summary><ul>${[...S.list].reverse().map(a => `
+        <li><span><b>Version ${esc(a.version)}</b> · ${esc(PB.when(a.approved_at))} · ${esc(a.signed_name)}</span><span class="n">${rupees(PB.value(a.boq, a.gst))}</span>
+        <button class="pt-logout small" type="button" data-appdf="${esc(a.version)}" title="The BOQ as approved in version ${esc(a.version)}"><i class="fa-regular fa-file-pdf"></i> PDF</button></li>`).join('')}</ul></details>`;
+  function apPanel(S) {
+    if (S.state === 'none') return '';
+    const totalWord = S.gstNow || S.gstThen || (M.P.gst > 0) ? 'Total including GST' : 'Total';
+    const acts = MODE === 'staff' ? '<p class="boq-ap-note">You are viewing as the client. Only the client can approve.</p>' : `
+        <div class="boq-ap-acts"><button class="btn boq-ap-btn" type="button" data-approve>${S.state === 'pending' ? 'Approve the changes' : 'Approve BOQ'}</button>
+        <a class="pt-logout small" href="${esc(waLink('I have a question about the BOQ before I approve it.'))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Ask the studio</a></div>`;
+    if (S.state === 'approved') return `
+      <div class="boq-ap ok"><i class="fa-solid fa-circle-check"></i><div>
+        <b>Approved · version ${esc(S.last.version)}</b>
+        <p>Approved on ${esc(PB.when(S.last.approved_at))} by ${esc(S.last.signed_name)}. ${totalWord}: ${rupees(S.valueNow)}.</p>${apHistory(S)}</div></div>`;
+    if (S.state === 'unapproved') return `
+      <div class="boq-ap wait"><i class="fa-solid fa-file-signature"></i><div>
+        <b>Waiting for your approval</b>
+        <p>Please check the items, quantities and rates below. When everything is right, approve the BOQ. Your approval is saved with your name and the date. ${totalWord}: ${rupees(S.valueNow)}.</p>${acts}</div></div>`;
+    const D = S.diff, n = st => [...D.items.values()].filter(x => x.status === st).length;
+    const what = [n('changed') && `${n('changed')} changed`, n('new') && `${n('new')} new`, D.removed.length && `${D.removed.length} removed`, S.gstChanged && `GST ${S.gstThen}% → ${S.gstNow}%`].filter(Boolean).join(' · ');
+    return `
+      <div class="boq-ap wait"><i class="fa-solid fa-file-signature"></i><div>
+        <b>${S.count} change${S.count === 1 ? '' : 's'} waiting for your approval</b>
+        <p>Since you approved version ${esc(S.last.version)} on ${esc(PB.when(S.last.approved_at))}: ${what}. ${totalWord}: ${rupees(S.valueThen)} approved, ${rupees(S.valueNow)} now.</p>
+        ${D.removed.length ? `<div class="boq-ap-rem"><span>Removed since your approval</span><ul>${D.removed.map(r => `<li><s>${esc(r.name || 'Item')}</s> <small>${esc([r.group, r.sub].filter(Boolean).join(' › '))} · ${esc(qtyText(r))}</small></li>`).join('')}</ul></div>` : ''}
+        ${D.count ? `<label class="boq-ap-only"><input type="checkbox" id="boqOnlyChg"${onlyChg ? ' checked' : ''}> Show only the changes</label>` : ''}
+        ${acts}${apHistory(S)}</div></div>`;
+  }
+  const ap = $('apDialog');
+  const apClose = () => { if (!ap.open) return; if (typeof ap.close === 'function') ap.close(); else ap.removeAttribute('open'); };
+  $('boqAp').addEventListener('change', e => { if (e.target.id === 'boqOnlyChg') { onlyChg = e.target.checked; render(); } });
+  $('boqAp').addEventListener('click', e => {
+    const pdfBtn = e.target.closest('[data-appdf]');
+    if (pdfBtn) {
+      const a = (M.pr.approvals || []).find(x => String(x.version) === pdfBtn.dataset.appdf), R = window.UASReport;
+      if (!a || !R) return;
+      const snap = { ...M.pr, boq: a.boq, project: { ...M.P, gst: a.gst } };
+      if (!R.pdf([snap], { photoUrl: PH, client: clientName(), parts: ['boq'], label: `Approved BOQ v${a.version}`, approval: a })) alert('The report tab was blocked. Allow pop-ups for this site and try again.');
+      return;
+    }
+    if (!e.target.closest('[data-approve]')) return;
+    const S = boqState();
+    $('apSummary').innerHTML = S.state === 'pending'
+      ? `You are approving <b>${S.count} change${S.count === 1 ? '' : 's'}</b> since version ${esc(S.last.version)}. This becomes <b>version ${S.list.length + 1}</b> of your approved BOQ, ${rupees(S.valueNow)} in total.`
+      : `You are approving the BOQ of <b>${esc(M.P.title || 'your project')}</b>: ${PB.flat(M.pr.boq).length} items, ${rupees(S.valueNow)} in total. This becomes <b>version 1</b>.`;
+    $('apForm').hidden = false; $('apDone').hidden = true;
+    $('apAgree').checked = false; $('apName').value = clientName(); $('apStatus').textContent = '';
+    if (typeof ap.showModal === 'function') ap.showModal(); else ap.setAttribute('open', '');
+    $('apAgree').focus();
+  });
+  $('apClose').addEventListener('click', apClose);
+  $('apDoneClose').addEventListener('click', apClose);
+  ap.addEventListener('click', e => { if (e.target === ap) apClose(); });
+  $('apForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('apName').value.trim().replace(/\s+/g, ' '), btn = $('apSubmit'), say = t => { $('apStatus').textContent = t; };
+    if (!$('apAgree').checked) return say('Please tick the box to confirm you have checked the BOQ.');
+    if (name.length < 2) return say('Please type your full name.');
+    btn.disabled = true; say('Saving your approval…');
+    try {
+      let row;
+      if (MODE === 'demo') {
+        const list = M.pr.approvals || [];
+        row = { id: `demo-${Date.now()}`, project_id: M.pr.id, version: list.length + 1, boq: JSON.parse(JSON.stringify(M.pr.boq || [])), gst: M.P.gst ?? null, client_username: USER, signed_name: name.slice(0, 80), approved_at: new Date().toISOString() };
+      } else row = await window.UASDB.approveBoq(M.pr.id, M.pr.boq || [], name.slice(0, 80));
+      M.pr.approvals = [...(M.pr.approvals || []), row];
+      onlyChg = false;
+      render();
+      $('apDoneText').textContent = `Version ${row.version}, ${PB.when(row.approved_at)}, by ${row.signed_name}.${MODE === 'demo' ? ' (Demo: this approval is not saved.)' : ''}`;
+      $('apWa').href = waLink(`I have approved the BOQ (version ${row.version}) in the client portal.`);
+      $('apForm').hidden = true; $('apDone').hidden = false; say('');
+    } catch (x) {
+      say(x && x.message ? x.message : 'Could not save the approval. Please try again.');
+    } finally { btn.disabled = false; }
   });
 
   /* ---------- Download project details (PDF / Excel / drawings ZIP) ---------- */
@@ -483,7 +575,7 @@
     $('dashView').hidden = !pr;
     if (pick) renderPick();
     $('askOpen').hidden = !pr;
-    closeAsk(); closeDownloads();
+    closeAsk(); closeDownloads(); apClose(); onlyChg = false;
     log.innerHTML = ''; greeted = false; setChips(START);
     if (pr) render();
     window.scrollTo(0, 0);

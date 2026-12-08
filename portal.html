@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=37">
-  <link rel="stylesheet" href="portal.css?v=12">
+  <link rel="stylesheet" href="portal.css?v=13">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body class="portal-page">
@@ -148,6 +148,7 @@
       <section class="pt-sec" id="boq">
         <div class="container">
           <div class="pt-sec-head"><h2>Bill of quantities</h2><p class="pt-sec-note" id="boqNote"></p></div>
+          <div id="boqAp"></div>
           <div id="boqList"></div>
         </div>
       </section>
@@ -221,15 +222,39 @@
     <p class="pt-dl-status" id="dlStatus" role="status"></p>
   </dialog>
 
+  <!-- Approve the BOQ -->
+  <dialog class="pt-dl pt-ap" id="apDialog" aria-labelledby="apTitle">
+    <div class="pt-dl-head">
+      <h3 id="apTitle">Approve the BOQ</h3>
+      <button class="ask-close" id="apClose" type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="apForm" novalidate>
+      <p class="pt-ap-sum" id="apSummary"></p>
+      <label class="pt-ap-check"><input type="checkbox" id="apAgree"><span>I have checked the items, quantities and rates, and I approve this BOQ.</span></label>
+      <label class="pt-field"><span>Your full name</span><input id="apName" autocomplete="name" maxlength="80"></label>
+      <p class="pt-dl-status" id="apStatus" role="status"></p>
+      <button class="btn pt-submit" id="apSubmit" type="submit">Approve</button>
+      <p class="pt-ap-small">Your approval is saved with your name and the date and time. It can't be changed later. If the studio changes the BOQ after this, the changes come back to you for approval.</p>
+    </form>
+    <div id="apDone" hidden>
+      <p class="pt-ap-ok"><i class="fa-solid fa-circle-check"></i> <b>Thank you. The BOQ is approved.</b></p>
+      <p id="apDoneText"></p>
+      <div class="boq-ap-acts">
+        <a class="pt-logout small" id="apWa" href="#" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Tell the studio on WhatsApp</a>
+        <button class="pt-logout small" id="apDoneClose" type="button">Close</button>
+      </div>
+    </div>
+  </dialog>
+
   <footer class="footer">
     <div class="container footer-bottom">Copyright © <span class="year"></span> URBAN ARCH STUDIO</div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=4"></script>
-  <script src="portal-report.js?v=17"></script>
+  <script src="portal-db.js?v=5"></script>
+  <script src="portal-report.js?v=18"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="script.js?v=34"></script>
-  <script src="portal.js?v=23"></script>
+  <script src="portal.js?v=24"></script>
 </body>
 </html>

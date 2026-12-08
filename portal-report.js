@@ -17,7 +17,7 @@
     const out = [];
     const walk = (node, trail) => {
       // key names the item within its group (the sub-group it sits in and its place there), for picking items to download
-      (node.items || []).forEach(([name, qty, unit, rate, done], n) => out.push({ key: `${trail.length ? trail[trail.length - 1].key : 'r'}:${n}`, name, qty: +qty || 0, unit, rate: +rate || 0, done: +done || 0, amount: (+qty || 0) * (+rate || 0), trail, sub: trail.map(t => t.name).join(' › ') }));
+      (node.items || []).forEach(([name, qty, unit, rate, done, id], n) => out.push({ key: `${trail.length ? trail[trail.length - 1].key : 'r'}:${n}`, id: id || null, name, qty: +qty || 0, unit, rate: +rate || 0, done: +done || 0, amount: (+qty || 0) * (+rate || 0), trail, sub: trail.map(t => t.name).join(' › ') }));
       (node.subs || []).forEach((s, k) => walk(s, [...trail, { key: `${trail.length ? trail[trail.length - 1].key + '.' : ''}${k}`, name: s.name || 'Other' }]));
     };
     walk(g, []);
@@ -29,7 +29,39 @@
     return t.map((x, depth) => ({ ...x, depth })).filter(x => !p[x.depth] || p[x.depth].key !== x.key)
       .map(x => ({ name: x.name, depth: x.depth, amount: items.filter(i => i.trail.some(y => y.key === x.key)).reduce((s, i) => s + i.amount, 0) }));
   };
-  window.portalBoq = { rows: boqRows, heads: boqHeads };
+  /* BOQ approvals. The client approves the BOQ as a whole; each approval keeps a frozen copy of it (see
+     boq_approvals in supabase/setup.sql). Later changes are found by comparing the BOQ with that copy, item by
+     item: an item is known by its permanent id (it[5]), so renaming or moving it keeps it the same item. A copy
+     approved before items had ids is matched by place. Only the name, quantity, unit and rate count as a change:
+     "% done" moves on site and needs no approval. */
+  const boqFlat = boq => (boq || []).flatMap((g, gi) => boqRows(g).map(r => ({ ...r, gi, group: g.group || 'Items', pk: `${gi}|${r.key}` })));
+  const trimmed = v => String(v ?? '').trim();
+  const sameItem = (a, b) => trimmed(a.name) === trimmed(b.name) && a.qty === b.qty && trimmed(a.unit) === trimmed(b.unit) && a.rate === b.rate;
+  // items: Map from an item's place (pk) to { status: 'same' | 'changed' | 'new', before }; removed: approved items now gone
+  const boqDiff = (boq, approved) => {
+    const before = boqFlat(approved), byId = new Map(), byPlace = new Map(), used = new Set(), items = new Map();
+    before.forEach(b => (b.id ? byId : byPlace).set(b.id || b.pk, b));
+    boqFlat(boq).forEach(i => {
+      const b = (i.id && byId.get(i.id)) || byPlace.get(i.pk);
+      if (b) used.add(b);
+      items.set(i.pk, !b ? { status: 'new' } : sameItem(i, b) ? { status: 'same', before: b } : { status: 'changed', before: b });
+    });
+    const removed = before.filter(b => !used.has(b));
+    return { items, removed, count: [...items.values()].filter(x => x.status !== 'same').length + removed.length };
+  };
+  const boqValue = (boq, gst) => { const c = boqFlat(boq).reduce((s, i) => s + i.amount, 0); return c + c * Math.max(0, +gst || 0) / 100; };
+  // where a project's BOQ stands with the client:
+  // none (nothing to approve), unapproved (never approved), pending (changes since the last approval) or approved
+  const boqStatus = pr => {
+    const list = pr.approvals || [], last = list[list.length - 1] || null, n = boqFlat(pr.boq).length;
+    const gstNow = Math.max(0, +((pr.project || {}).gst) || 0), valueNow = boqValue(pr.boq, gstNow);
+    if (!last) return { state: n ? 'unapproved' : 'none', last, count: n, valueNow, list };
+    const diff = boqDiff(pr.boq, last.boq), gstThen = Math.max(0, +last.gst || 0), gstChanged = gstThen !== gstNow;
+    const count = diff.count + (gstChanged ? 1 : 0);
+    return { state: count ? 'pending' : 'approved', last, diff, gstChanged, gstThen, gstNow, count, valueNow, valueThen: boqValue(last.boq, gstThen), list };
+  };
+  const when = t => (t ? new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+  window.portalBoq = { rows: boqRows, heads: boqHeads, flat: boqFlat, diff: boqDiff, status: boqStatus, value: boqValue, when };
   const boqGroup = (group, gi, items) => {
     const amount = items.reduce((s, i) => s + i.amount, 0);
     return { group, gi, items, amount, done: amount ? items.reduce((s, i) => s + i.amount * i.done / 100, 0) / amount * 100 : 0 };
@@ -125,28 +157,30 @@
       // the BOQ part: only the items picked for this download, with totals of those items
       const bg = pickedGroups(pr, m, opts), all = m.groups.reduce((s, g) => s + g.items.length, 0), nPicked = bg.reduce((s, g) => s + g.items.length, 0);
       const part = nPicked < all, bSum = bg.reduce((s, g) => s + g.amount, 0), bGst = bSum * m.gstPct / 100;
+      // opts.approval: this is a BOQ the client approved (a frozen copy), so it shows the approval and no site progress
+      const ap = opts.approval, dn = ap ? () => [] : x => [x];
       return `
       <section class="proj"${k ? ' style="break-before:page"' : ''}>
         <p class="eyebrow">${esc(TYPES[P.type] || 'Project')}</p>
         <h1>${esc(m.title)}</h1>
         <p class="meta">${esc([P.location, P.client && `Client: ${P.client}`, P.architect && `Project lead: ${P.architect}`, P.updated && `Last updated ${fmtDate(P.updated)}`].filter(Boolean).join(' · '))}</p>
-        <div class="kpis">
+        ${ap ? `<p class="stamp"><b>Approved by the client · version ${esc(ap.version)}</b>${esc(when(ap.approved_at))} · ${esc(ap.signed_name)} (login ${esc(ap.client_username)})</p>` : `<div class="kpis">
           <div><span>Progress</span><b>${Math.round(m.overall)}%</b></div>
           <div><span>Handover</span><b>${P.handover ? fmtDate(P.handover) : 'To be confirmed'}</b></div>
           <div><span>Contract value${m.gstPct ? ' with GST' : ''}</span><b>${rupees(m.payTotal)}</b></div>
           <div><span>Paid so far</span><b>${rupees(m.paid)}</b></div>
           <div><span>Due now</span><b>${rupees(m.due)}</b></div>
-        </div>
+        </div>`}
 
         ${has('timeline') ? `<h2>Timeline</h2>
         ${table(['Stage', 'Planned', 'Actual', '% done', 'Status'], m.stages.map(s => [`<b>${esc(s.name)}</b>`, dates(s.ps, s.pe), dates(s.as, s.ae), `${s.progress}%`, esc(s.status)]), [3])}` : ''}
 
         ${!has('boq') ? '' : `<h2>Bill of quantities</h2>${part && nPicked ? `<p class="meta">Selected items only: ${nPicked} of ${all}.</p>` : ''}`}
         ${!has('boq') ? '' : bg.length ? bg.map(g => `
-          <h3>${esc(g.group || 'Items')} <span>${rupees(g.amount)} · ${Math.round(g.done)}% done</span></h3>
-          ${table(['Item', 'Qty', 'Unit', 'Rate', 'Amount', 'Done'], g.items.flatMap((i, n) => [
-            ...boqHeads(g.items, n).map(h => [`${'&nbsp;&nbsp;&nbsp;'.repeat(h.depth)}<b><i>${esc(h.name)}</i></b>`, '', '', '', `<b><i>${rupees(h.amount)}</i></b>`, '']),
-            ['&nbsp;&nbsp;&nbsp;'.repeat(i.trail.length) + esc(i.name), i.qty.toLocaleString('en-IN'), esc(i.unit), rupees(i.rate), `<b>${rupees(i.amount)}</b>`, `${i.done}%`]]), [1, 3, 4, 5])}`).join('') +
+          <h3>${esc(g.group || 'Items')} <span>${rupees(g.amount)}${ap ? '' : ` · ${Math.round(g.done)}% done`}</span></h3>
+          ${table(['Item', 'Qty', 'Unit', 'Rate', 'Amount', ...dn('Done')], g.items.flatMap((i, n) => [
+            ...boqHeads(g.items, n).map(h => [`${'&nbsp;&nbsp;&nbsp;'.repeat(h.depth)}<b><i>${esc(h.name)}</i></b>`, '', '', '', `<b><i>${rupees(h.amount)}</i></b>`, ...dn('')]),
+            ['&nbsp;&nbsp;&nbsp;'.repeat(i.trail.length) + esc(i.name), i.qty.toLocaleString('en-IN'), esc(i.unit), rupees(i.rate), `<b>${rupees(i.amount)}</b>`, ...dn(`${i.done}%`)]]), [1, 3, 4, 5])}`).join('') +
           `<p class="total"><span>${part ? 'Total of selected items' : 'Total contract value'}</span><b>${rupees(bSum)}</b></p>` +
           (m.gstPct ? `<p class="total"><span>GST ${m.gstPct}%</span><b>${rupees(bGst)}</b></p><p class="total"><span>${part ? 'Selected items including GST' : 'Total including GST'}</span><b>${rupees(bSum + bGst)}</b></p>` : '') : `<p class="none">${all ? 'No items selected.' : 'Not added yet.'}</p>`}
 
@@ -190,6 +224,8 @@
   .eyebrow { margin: 0; font-size: 8.5pt; letter-spacing: .14em; text-transform: uppercase; color: #777; }
   h1 { font-size: 20pt; font-weight: 600; margin: 2px 0 4px; line-height: 1.2; }
   .meta { margin: 0 0 14px; color: #666; }
+  .stamp { margin: 0 0 8px; padding: 10px 14px; border: 2px solid #006300; border-radius: 6px; color: #333; }
+  .stamp b { display: block; color: #006300; font-family: Epilogue, system-ui, sans-serif; font-weight: 600; }
   .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 8px; }
   .kpis div { border: 1px solid #ddd; border-radius: 6px; padding: 8px 10px; }
   .kpis span { display: block; font-size: 8.5pt; color: #777; }
@@ -222,7 +258,7 @@
     <p><b>${esc(opts.label || 'Project report')}</b>${esc([opts.client, `${projects.length} project${projects.length === 1 ? '' : 's'}`].filter(Boolean).join(' · '))}<br>Prepared ${fmtDate(stamp())}</p>
   </div>
   ${body}
-  <p class="foot">${STUDIO.name} · ${STUDIO.phone} · ${STUDIO.email}. Figures are as recorded in the client portal on ${fmtDate(stamp())}.</p>
+  <p class="foot">${STUDIO.name} · ${STUDIO.phone} · ${STUDIO.email}. ${opts.approval ? `This is the BOQ exactly as the client approved it on ${esc(when(opts.approval.approved_at))}, kept unchanged in the client portal.` : `Figures are as recorded in the client portal on ${fmtDate(stamp())}.`}</p>
 </div></body></html>`);
     w.document.close();
     // open the print window once the photos and fonts are in (or after 8 seconds at most)

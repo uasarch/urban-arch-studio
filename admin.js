@@ -73,6 +73,7 @@
         <div>
           <h3>${esc(pr.project.title || 'Untitled project')}${pr.sample ? ' <span class="chip idle"><i class="fa-solid fa-flask"></i>Sample</span>' : ''}</h3>
           <p>${esc([TYPES[pr.project.type] && TYPES[pr.project.type].label, pr.project.client, pr.project.location].filter(Boolean).join(' · ') || 'No client details yet')}</p>
+          ${boqChips(pr)}
           <p>Client login: <code>${esc(pr.login.username)}</code>${projectsOn(pr.login.username).length > 1 ? ` · ${projectsOn(pr.login.username).length} projects on this login` : ''}${pr.project.updated ? ` · Updated ${fmtDate(pr.project.updated)}` : ''}</p>
         </div>
         <div class="ad-num">Progress<b>${Math.round(t.progress)}%</b><div class="meter thin"><span style="width:${t.progress}%"></span></div></div>
@@ -96,7 +97,9 @@
     // a login shared with other projects opens as "existing client"; a login of its own as "new login"
     cur.loginMode = projectsOn(pr.login.username, pr.id).length ? 'existing' : 'new';
     cur.loginOwn = cur.loginMode === 'new' ? pr.login.username : null; // its own login, which it may rename
-    ['stages', 'boq', 'payments', 'designPays', 'vendorPays', 'updates', 'drawings'].forEach(k => { cur[k] = cur[k] || []; });
+    ['stages', 'boq', 'payments', 'designPays', 'vendorPays', 'updates', 'drawings', 'approvals'].forEach(k => { cur[k] = cur[k] || []; });
+    giveIds(cur.boq);
+    cur.boqDraft = giveIds(cur.boqDraft || JSON.parse(JSON.stringify(cur.boq))); // the BOQ tab edits this; Send revision copies it to boq
     freezePays(); // the amounts as they stand now; from here a BOQ change moves only the last instalment
     paySeg = 'contract';
     pickOff = new WeakSet(); pickOpen = false; // every BOQ item ticked for downloads
@@ -129,7 +132,7 @@
   let pickOff = new WeakSet(), pickOpen = false;
   const pickItems = (node, path) => [...(node.items || []).map((it, ii) => ({ it, path, ii })), ...subsOf(node).flatMap((sg, si) => pickItems(sg, `${path}.${si}`))];
   const pickPanel = () => {
-    const every = cur.boq.flatMap((g, gi) => pickItems(g, String(gi)));
+    const every = cur.boqDraft.flatMap((g, gi) => pickItems(g, String(gi)));
     if (!every.length) return '';
     const box = (attrs, on, name, amount, cls, d) => `<label class="${cls}" style="--d:${d}"><input type="checkbox" ${attrs}${on ? ' checked' : ''}><span>${esc(name)} <small>${rupees(amount)}</small></span></label>`;
     const tree = (node, path, d) =>
@@ -142,7 +145,7 @@
           <button type="button" class="ad-pick-all" id="pickAll"></button>
         </div>
         <div class="ad-pick-tree" id="pickTree"${pickOpen ? '' : ' hidden'}>
-          ${cur.boq.map((g, gi) => !allItems(g).length ? '' : box(`data-pickhead="${gi}"`, false, g.group || 'Items', sumOf(g), 'grp', 0) + tree(g, String(gi), 1)).join('')}
+          ${cur.boqDraft.map((g, gi) => !allItems(g).length ? '' : box(`data-pickhead="${gi}"`, false, g.group || 'Items', sumOf(g), 'grp', 0) + tree(g, String(gi), 1)).join('')}
         </div>
       </div>`;
   };
@@ -208,9 +211,11 @@
   $('edPanel').addEventListener('click', e => {
     const b = e.target.closest('[data-dlpart]'), part = DL_PARTS[tab];
     if (!b || !cur || !part) return;
-    const pick = tab === 'boq' && boqPickFor(cur);
-    if (pick && !cur.boq.some(g => pickItems(g, '').some(x => !pickOff.has(x.it)))) return toast('No BOQ items are ticked. Tick at least one to download.');
-    download(b.dataset.dlpart, cur, { parts: part.parts, label: part.label, ...(pick ? { boqPick: pick } : {}) });
+    // the BOQ tab downloads the BOQ as it is on the tab, which may not be sent to the client yet
+    const pr = tab === 'boq' ? { ...cur, boq: cur.boqDraft } : cur, unsent = tab === 'boq' && !boqSame(cur.boqDraft, cur.boq);
+    const pick = tab === 'boq' && boqPickFor(pr);
+    if (pick && !cur.boqDraft.some(g => pickItems(g, '').some(x => !pickOff.has(x.it)))) return toast('No BOQ items are ticked. Tick at least one to download.');
+    download(b.dataset.dlpart, pr, { parts: part.parts, label: unsent ? 'BOQ (not yet sent to the client)' : part.label, ...(pick ? { boqPick: pick } : {}) });
   });
 
   /* ---------- Details ---------- */
@@ -344,7 +349,59 @@
   const subsOf = n => (n.subs || []);
   function allItems(n) { return [...(n.items || []), ...subsOf(n).flatMap(allItems)]; } // a declaration, as totals() above uses it
   const sumOf = n => allItems(n).reduce((s, i) => s + amt(i), 0);
-  const nodeAt = path => { const [g, ...s] = String(path).split('.').map(Number); return s.reduce((n, i) => n.subs[i], cur.boq[g]); };
+  const nodeAt = path => { const [g, ...s] = String(path).split('.').map(Number); return s.reduce((n, i) => n.subs[i], cur.boqDraft[g]); };
+  // Every item has a permanent id in it[5], so an item keeps its identity when it is renamed or moved; the
+  // client's approvals are compared item by item through it (portalBoq.diff in portal-report.js).
+  const newId = () => Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 7);
+  function giveIds(boq) { (boq || []).forEach(g => allItems(g).forEach(it => { if (!it[5]) it[5] = newId(); })); return boq; }
+  const byId = (boq, id) => (id ? (boq || []).flatMap(allItems).find(it => it[5] === id) : null);
+  // the same BOQ apart from "% done" (which goes to the client without a revision)?
+  const bare = boq => JSON.stringify(boq || [], (k, v) => (Array.isArray(v) && typeof v[0] === 'string' ? [v[0].trim(), +v[1] || 0, String(v[2] || '').trim(), +v[3] || 0, v[5] || null] : v));
+  const boqSame = (a, b) => bare(a) === bare(b);
+  const apWhen = t => window.portalBoq.when(t);
+  let apView = null; // the BOQ on the tab compared with the client's last approval, for the item tags
+  // the tag on an item of the BOQ tab: new or changed since the client's last approval
+  const apTag = (path, ii) => {
+    if (!apView || !apView.diff) return '';
+    const [gi, ...rest] = String(path).split('.'), t = apView.diff.items.get(`${gi}|${rest.length ? rest.join('.') : 'r'}:${ii}`);
+    if (!t || t.status === 'same') return '';
+    const b = t.before;
+    return t.status === 'new' ? '<span class="boq-tag new" title="Added since the client\'s last approval">New</span>'
+      : `<span class="boq-tag" title="${esc(`Client approved: ${b.name} · ${b.qty} ${b.unit || ''} × ${rupees(b.rate)} = ${rupees(b.amount)}`)}">Changed</span>`;
+  };
+  // the approval state shown on the project list
+  const boqChips = pr => {
+    const unsent = pr.boqDraft && !boqSame(pr.boqDraft, pr.boq), S = data.approvalsOff ? null : window.portalBoq.status(pr);
+    const c = (k, i, t) => `<span class="chip ${k}"><i class="fa-solid ${i}"></i>${esc(t)}</span>`;
+    const out = [unsent && c('idle', 'fa-pen', 'BOQ changes not sent'),
+      S && S.state === 'approved' && c('good', 'fa-circle-check', `BOQ approved · v${S.last.version}`),
+      S && S.state === 'pending' && c('warn', 'fa-clock', `BOQ: ${S.count} change${S.count === 1 ? '' : 's'} awaiting approval`),
+      S && S.state === 'unapproved' && c('warn', 'fa-clock', 'BOQ awaiting approval')].filter(Boolean);
+    return out.length ? `<p class="ad-chips">${out.join(' ')}</p>` : '';
+  };
+  // top of the BOQ tab: changes not sent yet, where the client's approval stands, and the approved versions
+  function boqApPanel() {
+    const unsent = !boqSame(cur.boqDraft, cur.boq), d = unsent ? window.portalBoq.diff(cur.boqDraft, cur.boq) : null;
+    const sentAt = cur.project.boqSent ? ` (last sent ${apWhen(cur.project.boqSent)})` : '';
+    const send = !unsent ? '' : `
+      <div class="ad-ap send">
+        <p><b>Not sent to the client yet.</b> ${d.count ? `${d.count} item change${d.count === 1 ? '' : 's'}` : 'Group names or order changed'} compared with the BOQ the client sees${sentAt}. Until you send this revision, the client keeps seeing the last sent BOQ, and the payments follow it.</p>
+        <div class="ad-btn-row"><button class="ad-btn small" data-boqsend type="button"><i class="fa-solid fa-paper-plane"></i> Send revision to client</button><button class="ad-btn ghost small" data-boqdiscard type="button">Discard these changes</button></div>
+      </div>`;
+    if (data.approvalsOff) return send + '<p class="ad-ap off">Client approvals are not switched on yet: run <code>supabase/boq-approvals.sql</code> in the Supabase SQL Editor.</p>';
+    const S = window.portalBoq.status(cur); // what the client sees now, against their last approval
+    const line = {
+      none: '',
+      unapproved: '<i class="fa-solid fa-clock"></i> <b>Client: not approved yet.</b> The client is asked to approve the BOQ in the portal.',
+      pending: S.last && `<i class="fa-solid fa-clock"></i> <b>Client: ${S.count} change${S.count === 1 ? '' : 's'} awaiting approval</b> since version ${esc(S.last.version)} (${esc(apWhen(S.last.approved_at))}).`,
+      approved: S.last && `<i class="fa-solid fa-circle-check"></i> <b>Client approved version ${esc(S.last.version)}</b> on ${esc(apWhen(S.last.approved_at))} (${esc(S.last.signed_name)}, login ${esc(S.last.client_username)}).`
+    }[S.state];
+    const hist = !S.list.length ? '' : `
+        <details class="boq-ap-hist"><summary>Approved versions (${S.list.length})</summary><ul>${[...S.list].reverse().map(a => `
+          <li><span><b>Version ${esc(a.version)}</b> · ${esc(apWhen(a.approved_at))} · ${esc(a.signed_name)}</span><span class="n">${rupees(window.portalBoq.value(a.boq, a.gst))}</span>
+          <button class="ad-btn ghost small" type="button" data-appdf="${esc(a.version)}"><i class="fa-regular fa-file-pdf"></i> PDF</button></li>`).join('')}</ul></details>`;
+    return send + (line || hist ? `<div class="ad-ap ${S.state}">${line ? `<p>${line}${apView && apView.diff && apView.count ? ' Tags on the items below show what has changed since the client\'s last approval.' : ''}</p>` : ''}${hist}</div>` : '');
+  }
   const parentOf = path => { const p = String(path).split('.'); const i = +p.pop(); return [p.join('.'), i]; };
   const itemTable = (items, path) => !items.length ? '' : `
           <div class="ad-table-wrap"><table class="ad-table">
@@ -357,7 +414,7 @@
                 <td><input type="number" min="0" step="any" class="w-num" data-bi="${k}:3" value="${esc(it[3])}" aria-label="Rate"></td>
                 <td class="calc" data-calc="i${k}">${rupees(amt(it))}</td>
                 <td><input type="number" min="0" max="100" step="5" class="w-pct" data-bi="${k}:4" value="${+it[4] || 0}" aria-label="Percent done"></td>
-                <td><div class="ad-row-btns"><button class="ad-icon del" data-delitem="${k}" type="button" aria-label="Delete item"><i class="fa-solid fa-trash"></i></button></div></td>
+                <td><div class="ad-row-btns">${apTag(path, ii)}<button class="ad-icon del" data-delitem="${k}" type="button" aria-label="Delete item"><i class="fa-solid fa-trash"></i></button></div></td>
               </tr>`; }).join('')}
             </tbody></table></div>`;
   // up/down buttons; attr is left open so the direction can be appended
@@ -386,16 +443,18 @@
             ${below}
           </div>`;
   function tabBoq() {
-    const t = totals(cur);
+    const t = totals({ ...cur, boq: cur.boqDraft });
+    apView = data.approvalsOff ? null : window.portalBoq.status({ ...cur, boq: cur.boqDraft });
     $('edPanel').innerHTML = `
       <h2>Bill of quantities</h2>
-      <p class="ad-hint">Make a group for each trade (Carpentry, False ceiling…). Inside a group you can add items directly, or add sub-groups for rooms (Master bedroom, Guest bedroom…) with their own items. A sub-group can hold sub-groups of its own too (Wardrobe, Bed back panel…). You can add all the groups first and fill in the items later. Amounts work out from quantity × rate. “% done” drives the client's overall progress. Empty groups are not shown to the client.</p>
-      ${cur.boq.map((g, gi) => `
+      ${boqApPanel()}
+      <p class="ad-hint">Make a group for each trade (Carpentry, False ceiling…). Inside a group you can add items directly, or add sub-groups for rooms (Master bedroom, Guest bedroom…) with their own items. A sub-group can hold sub-groups of its own too (Wardrobe, Bed back panel…). You can add all the groups first and fill in the items later. Amounts work out from quantity × rate. “% done” drives the client's overall progress. Empty groups are not shown to the client. Changes to items reach the client only when you click “Send revision to client”, and then wait for the client's approval; “% done” goes to the client when you Save.</p>
+      ${cur.boqDraft.map((g, gi) => `
         <div class="ad-group">
           <div class="ad-group-head">
             <input class="ad-in" data-bg="${gi}" value="${esc(g.group)}" aria-label="Group name" placeholder="Group, e.g. Carpentry">
             <span class="ad-sub" data-calc="n${gi}">${rupees(sumOf(g))}</span>
-            ${moveBtns(`data-gmove="${gi}`, gi, cur.boq.length, 'group')}
+            ${moveBtns(`data-gmove="${gi}`, gi, cur.boqDraft.length, 'group')}
             <button class="ad-icon del" data-delgroup="${gi}" type="button" aria-label="Delete group"><i class="fa-solid fa-trash"></i></button>
           </div>
           ${boqBody(g, String(gi), addBtn(`data-addgroupafter="${gi}"`, 'Add group below'))}
@@ -408,7 +467,7 @@
   }
 
   function showBoqTotals() {
-    const t = totals(cur), put = (k, n) => { const e = document.querySelector(`[data-calc="${k}"]`); if (e) e.textContent = rupees(n); };
+    const t = totals({ ...cur, boq: cur.boqDraft }), put = (k, n) => { const e = document.querySelector(`[data-calc="${k}"]`); if (e) e.textContent = rupees(n); };
     put('total', t.contract); put('gst', t.gst); put('grand', t.total);
     fixLast('payments'); // a new BOQ value changes only the last instalment
   }
@@ -515,6 +574,7 @@
     const SEGS = [['contract', 'Contract (BOQ)'], ['design', 'Design fee'], ['vendors', 'Payments to vendors']];
     let body = '';
     if (paySeg === 'contract') body = `
+      ${boqSame(cur.boqDraft, cur.boq) ? '' : `<p class="ad-hint ad-warn"><i class="fa-solid fa-circle-info"></i> The BOQ tab has changes not sent to the client yet. The payments follow the BOQ the client sees (${rupees(t.contract)}) until you send the revision.</p>`}
       <p class="ad-hint">${t.contract > 0
         ? `Each instalment is a share of the contract value from the BOQ (${rupees(t.contract)}${t.gstPct ? `, plus ${t.gstPct}% GST = ${rupees(t.total)}` : ''}). Type either the share or the amount before GST. The last instalment can't be typed: it is always what is left, so the total tallies.`
         : `This project has no BOQ yet, so type each instalment's amount before GST, the last one too. The contract value is their total, and the shares are worked out for you. Once a BOQ is added, the instalments become the same shares of the BOQ value.`} Untick GST on an instalment that is paid without GST. Enter the date when a payment is received, and attach its invoice with the clip (PDF or photo); the client can open it once you Save.</p>
@@ -704,11 +764,13 @@
     }
     else if (el.dataset.dwd) { dwDraft[el.dataset.dwd] = v; return; } // upload settings, not the project
     else if (el.dataset.dw) { const [i, f] = el.dataset.dw.split(':'); cur.drawings[+i][f] = f === 'date' ? v || null : v; }
-    else if (el.dataset.bg !== undefined) cur.boq[+el.dataset.bg].group = v;
+    else if (el.dataset.bg !== undefined) cur.boqDraft[+el.dataset.bg].group = v;
     else if (el.dataset.bsn) nodeAt(el.dataset.bsn).name = v;
     else if (el.dataset.bi) {
       const [path, i, c] = el.dataset.bi.split(':'), list = nodeAt(path).items, ci = +c;
       list[+i][ci] = ci === 0 || ci === 2 ? v : (ci === 4 ? Math.max(0, Math.min(100, +v || 0)) : (v === '' ? 0 : +v));
+      // "% done" needs no approval: it goes to the BOQ the client sees straight away (on Save)
+      if (ci === 4) { const live = byId(cur.boq, list[+i][5]); if (live) live[4] = list[+i][4]; }
       const put = (k, n) => { const e = document.querySelector(`[data-calc="${k}"]`); if (e) e.textContent = rupees(n); };
       put(`i${path}:${i}`, amt(list[+i]));
       // the totals of the sub-group the item is in, and of every sub-group and group around it
@@ -769,6 +831,16 @@
     const b = e.target.closest('button');
     if (!b) return;
     const d = b.dataset;
+    if (d.boqsend !== undefined) { sendRevision(); return; }
+    if (d.boqdiscard !== undefined) {
+      if (confirm('Discard the BOQ changes not sent to the client? The BOQ goes back to what the client sees.')) restructure(() => { cur.boqDraft = JSON.parse(JSON.stringify(cur.boq)); });
+      return;
+    }
+    if (d.appdf) {
+      const a = cur.approvals.find(x => String(x.version) === d.appdf);
+      if (a) download('pdf', { ...cur, boq: a.boq, project: { ...cur.project, gst: a.gst } }, { parts: ['boq'], label: `Approved BOQ v${a.version}`, approval: a });
+      return;
+    }
     if (b.id === 'genPass') { cur.login.password = randomPass(); setDirty(true); renderEditor(); }
     else if (b.id === 'deleteProject') {
       const login = cur.savedLogin; // null: never saved, so there is nothing on the server to remove
@@ -794,14 +866,14 @@
     else if (d.move) restructure(() => { const [i, s] = d.move.split(':').map(Number); const a = cur.stages; [a[i], a[i + s]] = [a[i + s], a[i]]; });
     else if (d.delstage) { if (confirm('Delete this stage?')) restructure(() => cur.stages.splice(+d.delstage, 1)); }
     else if (b.id === 'addGroup' || d.addgroupafter !== undefined) {
-      const at = b.id === 'addGroup' ? cur.boq.length : +d.addgroupafter + 1;
-      restructure(() => cur.boq.splice(at, 0, { group: '', items: [], subs: [] }));
+      const at = b.id === 'addGroup' ? cur.boqDraft.length : +d.addgroupafter + 1;
+      restructure(() => cur.boqDraft.splice(at, 0, { group: '', items: [], subs: [] }));
       document.querySelector(`[data-bg="${at}"]`)?.focus();
     }
     else if (d.additem) {
       const n = nodeAt(d.additem);
       if (!n.items) n.items = [];
-      restructure(() => n.items.push(['', 1, 'nos', 0, 0]));
+      restructure(() => n.items.push(['', 1, 'nos', 0, 0, newId()]));
       document.querySelector(`[data-bi="${d.additem}:${n.items.length - 1}:0"]`)?.focus();
     }
     else if (d.delitem) restructure(() => { const [path, i] = d.delitem.split(':'); nodeAt(path).items.splice(+i, 1); });
@@ -810,13 +882,13 @@
       restructure(() => { n.subs = subsOf(n); n.subs.splice(+at, 0, { name: '', items: [] }); });
       document.querySelector(`[data-bsn="${path}.${at}"]`)?.focus();
     }
-    else if (d.gmove) restructure(() => { const [i, s] = d.gmove.split(':').map(Number); swap(cur.boq, i, i + s); });
+    else if (d.gmove) restructure(() => { const [i, s] = d.gmove.split(':').map(Number); swap(cur.boqDraft, i, i + s); });
     else if (d.smove) restructure(() => { const [path, s] = d.smove.split(':'), [p, i] = parentOf(path); swap(nodeAt(p).subs, i, i + +s); });
     else if (d.delsub) {
       const [p, i] = parentOf(d.delsub), sg = nodeAt(p).subs[i];
       if (confirm(`Delete this sub-group and all its items${subsOf(sg).length ? ' and sub-groups' : ''}?`)) restructure(() => nodeAt(p).subs.splice(i, 1));
     }
-    else if (d.delgroup) { if (confirm('Delete this group and all its items?')) restructure(() => cur.boq.splice(+d.delgroup, 1)); }
+    else if (d.delgroup) { if (confirm('Delete this group and all its items?')) restructure(() => cur.boqDraft.splice(+d.delgroup, 1)); }
     else if (b.id === 'payTemplate') {
       if (cur.payments.length && !confirm(`Replace the ${cur.payments.length} instalments with the usual ${TYPES[cur.project.type].label.toLowerCase()} schedule? Dates already entered will be lost.`)) return;
       restructure(() => { cur.payments = payTemplate(cur.project.type); });
@@ -947,7 +1019,7 @@
       cur.login.username = u;
       cur.project.updated = todayISO;
       fixLast('payments');
-      await DB.saveProject(cur);
+      await DB.saveProject({ ...cur, boqDraft: boqSame(cur.boqDraft, cur.boq) ? null : cur.boqDraft }); // keep unsent BOQ changes for next time
       // invoices dropped since the last Save (removed, or their payment row deleted or replaced)
       const invNow = invFiles(cur);
       cur.removed.drawings = [...new Set([...cur.removed.drawings, ...(cur.savedInv || []).filter(f => !invNow.includes(f))])].filter(f => !invNow.includes(f));
@@ -962,10 +1034,28 @@
       await reload();
       if (prev && !same(prev, u) && !projectsOn(prev).length) { await DB.manage('delete', { username: prev }); await reload(); }
       setDirty(false);
-      toast(pass ? `Saved. Client login: ${u} · password: ${pass}. Note it down; it can't be shown again later.` : 'Saved. The client portal shows the changes.');
+      toast(pass ? `Saved. Client login: ${u} · password: ${pass}. Note it down; it can't be shown again later.`
+        : sending ? 'Sent. The client sees the revised BOQ and is asked to approve the changes.'
+        : !boqSame(cur.boqDraft, cur.boq) ? 'Saved. The BOQ changes are kept but not sent to the client yet: use “Send revision to client” on the BOQ tab.'
+        : 'Saved. The client portal shows the changes.');
     });
   }
-  $('saveBtn').addEventListener('click', save);
+  $('saveBtn').addEventListener('click', () => save());
+  // the BOQ tab's changes become the BOQ the client sees (and approves); the whole project is saved with them
+  let sending = false;
+  async function sendRevision() {
+    const S = data.approvalsOff ? null : window.portalBoq.status({ ...cur, boq: cur.boqDraft });
+    const ask = S && S.last ? `The client will see the revised BOQ, with ${S.count} change${S.count === 1 ? '' : 's'} since their approved version ${S.last.version}, and be asked to approve them.` : 'The client will see this BOQ and be asked to approve it.';
+    if (!confirm(`Send this BOQ revision to the client?\n\n${ask} The payments are worked out from it, and any other unsaved changes to the project are saved too.`)) return;
+    const was = { boq: cur.boq, sent: cur.project.boqSent };
+    cur.boq = JSON.parse(JSON.stringify(cur.boqDraft));
+    cur.project.boqSent = new Date().toISOString();
+    sending = true;
+    const ok = await save();
+    sending = false;
+    if (!ok) { cur.boq = was.boq; cur.project.boqSent = was.sent; }
+    renderEditor();
+  }
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && !$('editView').hidden) { e.preventDefault(); save(); } });
 
   // open the client's view in a new tab (the portal reads all projects with this staff login)
@@ -1008,7 +1098,7 @@
     cur = {
       id, login: { username: `client${Math.floor(100 + Math.random() * 900)}`, password: randomPass() }, loginMode: 'new', loginOwn: null, savedLogin: null,
       project: { title: '', type: '', location: '', client: '', architect: '', handover: null, updated: null },
-      stages: [], boq: [], updates: [], drawings: [], removed: { drawings: [], photos: [] }, savedInv: [],
+      stages: [], boq: [], boqDraft: [], approvals: [], updates: [], drawings: [], removed: { drawings: [], photos: [] }, savedInv: [],
       payments: [], // filled with the usual schedule once a type is chosen
       designPays: [], vendorPays: []
     };

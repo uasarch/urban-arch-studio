@@ -26,7 +26,8 @@
 
   // a row from the database <-> a project as the portal and admin pages use it
   const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], designPays: [], vendorPays: [], updates: [], drawings: [] }, r.data, { id: r.id, login: { username: r.client_username } });
-  const toData = p => ({ project: p.project || {}, stages: p.stages || [], boq: p.boq || [], payments: p.payments || [], designPays: p.designPays || [], vendorPays: p.vendorPays || [], updates: p.updates || [], drawings: p.drawings || [] });
+  // boqDraft: the studio's BOQ changes not yet sent to the client (the client is shown boq; see admin.js)
+  const toData = p => ({ project: p.project || {}, stages: p.stages || [], boq: p.boq || [], boqDraft: p.boqDraft || null, payments: p.payments || [], designPays: p.designPays || [], vendorPays: p.vendorPays || [], updates: p.updates || [], drawings: p.drawings || [] });
 
   // private photos need short-lived signed links; keep them in a map from "sp:..." to the link
   const photoUrls = new Map();
@@ -73,8 +74,26 @@
       if (pr.error) throw fail(pr.error, 'Could not load projects');
       if (cl.error) throw fail(cl.error, 'Could not load clients');
       const projects = pr.data.map(fromRow);
+      // BOQ approvals, oldest first, on each project. Before supabase/boq-approvals.sql is run the table is missing:
+      // the pages then work as before, and say approvals aren't switched on yet.
+      const ap = await c.from('boq_approvals').select('id, project_id, version, boq, gst, client_username, signed_name, approved_at').order('version');
+      projects.forEach(p => { p.approvals = ap.error ? [] : ap.data.filter(a => a.project_id === p.id); });
+      if (ap.error) console.warn('BOQ approvals could not be loaded:', ap.error.message);
       await signPhotos(kind, projects);
-      return { clients: cl.data, projects };
+      return { clients: cl.data, projects, approvalsOff: !!ap.error };
+    },
+    // a client approves the BOQ they are shown; the database stamps the time, login and version (boq-approvals.sql)
+    async approveBoq(projectId, boq, name) {
+      const { data, error } = await client('client').from('boq_approvals')
+        .insert({ project_id: projectId, version: 0, boq, client_username: '', signed_name: name })
+        .select('id, project_id, version, boq, gst, client_username, signed_name, approved_at').single();
+      if (error) {
+        const e = fail(error, 'Could not save the approval');
+        if (/BOQ_CHANGED/.test(error.message || '')) { e.changed = true; e.message = 'The studio updated the BOQ after this page was opened. Please refresh the page, check the BOQ again, and approve.'; }
+        else if (/boq_approvals/.test(error.message || '') && /exist|schema cache/i.test(error.message || '')) e.message = 'Approvals are not switched on yet. Please tell the studio.';
+        throw e;
+      }
+      return data;
     },
     // staff only (the database refuses anyone else)
     async saveProject(p) {

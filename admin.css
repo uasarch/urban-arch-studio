@@ -180,3 +180,18 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 .ad-inv { display: inline-flex; gap: 2px; }
 .ad-inv .ad-icon:not(.del) { color: var(--ink); }
 .ad-inv-up { justify-content: center; position: relative; }
+
+/* ---------- BOQ: sending revisions and the client's approval ---------- */
+.ad-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.ad-ap { margin: 0 0 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: .92rem; line-height: 1.6; }
+.ad-ap p { margin: 0; }
+.ad-ap b { color: var(--ink); font-weight: 500; }
+.ad-ap.send { border-color: var(--ink); }
+.ad-ap.pending, .ad-ap.unapproved { border-color: #c88a00; }
+.ad-ap.pending > p > i, .ad-ap.unapproved > p > i { color: #c88a00; }
+.ad-ap.approved > p > i { color: var(--good); }
+.ad-ap.off { color: var(--muted); }
+.ad-ap .boq-ap-hist { margin-top: 10px; }
+.ad-row-btns .boq-tag { align-self: center; margin-right: 4px; cursor: help; }
+.ad-warn { color: var(--ink); }
+.ad-warn i { color: #c88a00; margin-right: 4px; }
