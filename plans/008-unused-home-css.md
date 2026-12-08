@@ -7,9 +7,11 @@
 
 The 2026 home and About redesign (commit db28c32) left styles that no page uses any more. They include a dashed "to do" look for placeholder quotes and team cards (`.voice.todo`, `.todo-tag`, `.ab-todo`, `.team-card`). If someone pastes old markup back, that look would ship as-is.
 
-A grep over the root `*.html`, `*.js` and `urban-voices/` finds **no** use of: `.how-list`, `.how-note`, `.voices-grid`, `.where-grid`, `.where-studios`, `.where-regions`, `.hs-since`, `.ab-list`, `.ab-todo`, `.team-grid`, `.team-card`, `.todo-tag`, `.voice.todo`, `.quote-box`, `.quote-mark`.
+A grep over the root `*.html`, `*.js` and `urban-voices/` finds **no** use of: `.how-list`, `.how-note`, `.voices-grid`, `.where-grid`, `.where-studios`, `.where-regions`, `.hs-since`, `.ab-list`, `.ab-todo`, `.team-grid`, `.team-card`.
 
-Still used, so **keep**: `.voice` and `.quotes .voice` (home.js, kept for the quote section that `index.html` says will come back), `.quote-dots` (home.js), `.people-more`, `.end-contact`, `.sec`, `.sec-title`, `.how-icons`.
+**Keep**, even though they are unused today:
+- The whole client-quote block: `.voice`, `.voice.todo`, `.todo-tag`, `.quote-box`, `.quote-mark`, `.quotes …`, `.quote-dots`. The owner decided on 2026-12-06 to keep these styles and the rotation code in `home.js` until real client quotes arrive. Before that section goes live, the `.todo` / `.todo-tag` placeholder look must not appear with real quotes.
+- `.people-more`, `.end-contact`, `.sec`, `.sec-title`, `.how-icons`, which are in use.
 
 ## Target
 
@@ -23,7 +25,7 @@ Delete from `home.css` the rules whose selectors are only the unused classes abo
 
 ## Scope bounds
 
-Only `home.css`, plus the `?v=` query in the two pages. Do not touch `.voice` and `.quotes` rules or `home.js`.
+Only `home.css`, plus the `?v=` query in the two pages. Do not touch any client-quote rule listed under Keep, or `home.js`.
 
 ## Verification
 
