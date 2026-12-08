@@ -157,6 +157,25 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 @media (max-width: 760px) { .ad-fee { grid-template-columns: 1fr; } }
 .ad-dlbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; margin: -8px 0 20px; color: var(--muted); font-size: .85rem; }
 .ad-dlbar span { margin-right: auto; }
+/* BOQ tab: choose which items go into the download */
+.ad-pick { margin: -8px 0 24px; }
+.ad-pick-bar { display: flex; gap: 12px; align-items: center; }
+.ad-pick-toggle { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; font: inherit; font-size: .9rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; cursor: pointer; text-align: left; }
+.ad-pick-toggle:hover { border-color: var(--ink); }
+.ad-pick-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ad-pick-act { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); white-space: nowrap; }
+.ad-pick-act i { font-size: .75rem; transition: transform .2s; }
+.ad-pick-toggle[aria-expanded="true"] .ad-pick-act i { transform: rotate(180deg); }
+.ad-pick-all { font: inherit; font-size: .85rem; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; white-space: nowrap; }
+.ad-pick-tree { max-height: 340px; overflow-y: auto; margin-top: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.ad-pick-tree[hidden] { display: none; }
+.ad-pick-tree label { display: flex; gap: 8px; align-items: baseline; padding: 4px 0 4px calc(var(--d, 0) * 18px); cursor: pointer; color: var(--text); font-size: .9rem; }
+.ad-pick-tree label.grp { padding-top: 10px; color: var(--ink); font-family: var(--head); font-weight: 500; }
+.ad-pick-tree label.grp:first-child { padding-top: 4px; }
+.ad-pick-tree label.sub { color: var(--ink); font-style: italic; }
+.ad-pick-tree label span { flex: 1; display: flex; justify-content: space-between; gap: 12px; }
+.ad-pick-tree small { color: var(--muted); font-size: .8rem; font-style: normal; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ad-pick-tree input { accent-color: var(--ink); flex: none; }
 /* invoice attached to a payment row */
 .ad-inv { display: inline-flex; gap: 2px; }
 .ad-inv .ad-icon:not(.del) { color: var(--ink); }

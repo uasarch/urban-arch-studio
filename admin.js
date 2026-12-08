@@ -99,6 +99,7 @@
     ['stages', 'boq', 'payments', 'designPays', 'vendorPays', 'updates', 'drawings'].forEach(k => { cur[k] = cur[k] || []; });
     freezePays(); // the amounts as they stand now; from here a BOQ change moves only the last instalment
     paySeg = 'contract';
+    pickOff = new WeakSet(); pickOpen = false; // every BOQ item ticked for downloads
     cur.removed = { drawings: [], photos: [] }; // stored files to delete once the project is saved without them
     cur.savedInv = invFiles(cur); // invoices on the server, to clear away those no longer used after a Save
     tab = 'details';
@@ -118,8 +119,74 @@
       <div class="ad-dlbar"><span>Download the ${part.what} of this project</span>
         <button class="ad-btn ghost small" data-dlpart="pdf" type="button"><i class="fa-regular fa-file-pdf"></i> PDF</button>
         <button class="ad-btn ghost small" data-dlpart="excel" type="button"><i class="fa-regular fa-file-excel"></i> Excel</button>
-      </div>`);
+      </div>${tab === 'boq' ? pickPanel() : ''}`);
+    if (tab === 'boq') pickSync();
   }
+
+  /* ---------- BOQ downloads: choose which items go into the PDF / Excel ---------- */
+  // Unticked items are remembered by the item itself (not its place), so moving or adding items keeps the choice.
+  // Every item is ticked when a project opens; new items start ticked. The choice only affects downloads.
+  let pickOff = new WeakSet(), pickOpen = false;
+  const pickItems = (node, path) => [...(node.items || []).map((it, ii) => ({ it, path, ii })), ...subsOf(node).flatMap((sg, si) => pickItems(sg, `${path}.${si}`))];
+  const pickPanel = () => {
+    const every = cur.boq.flatMap((g, gi) => pickItems(g, String(gi)));
+    if (!every.length) return '';
+    const box = (attrs, on, name, amount, cls, d) => `<label class="${cls}" style="--d:${d}"><input type="checkbox" ${attrs}${on ? ' checked' : ''}><span>${esc(name)} <small>${rupees(amount)}</small></span></label>`;
+    const tree = (node, path, d) =>
+      (node.items || []).map((it, ii) => box(`data-pick="${path}:${ii}"`, !pickOff.has(it), it[0] || 'Untitled item', amt(it), 'itm', d)).join('') +
+      subsOf(node).map((sg, si) => !allItems(sg).length ? '' : box(`data-pickhead="${path}.${si}"`, false, sg.name || 'Other', sumOf(sg), 'sub', d) + tree(sg, `${path}.${si}`, d + 1)).join('');
+    return `
+      <div class="ad-pick">
+        <div class="ad-pick-bar">
+          <button type="button" class="ad-pick-toggle" id="pickToggle" aria-expanded="${pickOpen}" aria-controls="pickTree"><span id="pickCount"></span><span class="ad-pick-act">Choose items for the download <i class="fa-solid fa-chevron-down"></i></span></button>
+          <button type="button" class="ad-pick-all" id="pickAll"></button>
+        </div>
+        <div class="ad-pick-tree" id="pickTree"${pickOpen ? '' : ' hidden'}>
+          ${cur.boq.map((g, gi) => !allItems(g).length ? '' : box(`data-pickhead="${gi}"`, false, g.group || 'Items', sumOf(g), 'grp', 0) + tree(g, String(gi), 1)).join('')}
+        </div>
+      </div>`;
+  };
+  const pickItemOf = key => { const [path, ii] = key.split(':'); return nodeAt(path).items[+ii]; };
+  const pickBoxes = () => [...document.querySelectorAll('#pickTree input[data-pick]')];
+  const pickUnder = head => pickBoxes().filter(b => { const p = b.dataset.pick.split(':')[0]; return p === head.dataset.pickhead || p.startsWith(head.dataset.pickhead + '.'); });
+  function pickSync() {
+    if (!$('pickTree')) return;
+    document.querySelectorAll('#pickTree input[data-pickhead]').forEach(h => {
+      const kids = pickUnder(h), on = kids.filter(b => b.checked).length;
+      h.checked = on === kids.length; h.indeterminate = on > 0 && on < kids.length;
+    });
+    const all = pickBoxes(), on = all.filter(b => b.checked).length;
+    $('pickCount').textContent = on === all.length ? `All ${all.length} items` : `${on} of ${all.length} items selected`;
+    $('pickAll').textContent = on === all.length ? 'Clear all' : 'Select all';
+  }
+  const pickSet = (b, on) => { b.checked = on; const it = pickItemOf(b.dataset.pick); if (on) pickOff.delete(it); else pickOff.add(it); };
+  $('edPanel').addEventListener('change', e => {
+    const b = e.target;
+    if (b.dataset.pick) pickSet(b, b.checked);
+    else if (b.dataset.pickhead !== undefined) pickUnder(b).forEach(x => pickSet(x, b.checked));
+    else return;
+    pickSync();
+  });
+  $('edPanel').addEventListener('click', e => {
+    if (e.target.closest('#pickToggle')) {
+      pickOpen = !pickOpen;
+      if (pickOpen) { const p = document.querySelector('.ad-pick'); p.outerHTML = pickPanel(); pickSync(); } // fresh names and amounts
+      else { $('pickTree').hidden = true; $('pickToggle').setAttribute('aria-expanded', 'false'); }
+    } else if (e.target.closest('#pickAll')) {
+      const all = pickBoxes(), on = !all.every(b => b.checked);
+      all.forEach(b => pickSet(b, on)); pickSync();
+    }
+  });
+  // for the report: the same item keys portal-report.js gives each BOQ row
+  const boqPickFor = pr => {
+    const off = new Set();
+    const walk = (node, gi, key) => {
+      (node.items || []).forEach((it, n) => { if (pickOff.has(it)) off.add(`${gi}|${key || 'r'}:${n}`); });
+      subsOf(node).forEach((sg, k) => walk(sg, gi, key ? `${key}.${k}` : String(k)));
+    };
+    (pr.boq || []).forEach((g, gi) => walk(g, gi, ''));
+    return off.size ? (_, gi, i) => !off.has(`${gi}|${i.key}`) : null;
+  };
 
   /* ---------- Downloads: one project, or one part of it ---------- */
   // what each editor tab downloads on its own; the payments tab takes the design fee and vendor payments too
@@ -140,7 +207,10 @@
   // the open project downloads as it is on screen, unsaved changes included
   $('edPanel').addEventListener('click', e => {
     const b = e.target.closest('[data-dlpart]'), part = DL_PARTS[tab];
-    if (b && cur && part) download(b.dataset.dlpart, cur, { parts: part.parts, label: part.label });
+    if (!b || !cur || !part) return;
+    const pick = tab === 'boq' && boqPickFor(cur);
+    if (pick && !cur.boq.some(g => pickItems(g, '').some(x => !pickOff.has(x.it)))) return toast('No BOQ items are ticked. Tick at least one to download.');
+    download(b.dataset.dlpart, cur, { parts: part.parts, label: part.label, ...(pick ? { boqPick: pick } : {}) });
   });
 
   /* ---------- Details ---------- */
