@@ -237,6 +237,7 @@ def head_html(title, desc, url, image, og_type, ld, depth, extra_css=""):
   <link rel="stylesheet" {css_attr}>
   <link rel="stylesheet" href="blog.css?v=1">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <script src="/analytics.js?v=1"></script>
 </head>
 <body>
 

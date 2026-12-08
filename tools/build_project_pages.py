@@ -247,6 +247,7 @@ def render(p, prev_p, next_p, chrome_parts):
   <link rel="stylesheet" {css_attr}>
   <link rel="stylesheet" href="project-page.css?v=3">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <script src="/analytics.js?v=1"></script>
 </head>
 <body>
 
