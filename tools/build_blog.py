@@ -236,7 +236,7 @@ def head_html(title, desc, url, image, og_type, ld, depth, extra_css=""):
   <script>try{{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}}catch(e){{}}</script>
   <link rel="stylesheet" {css_attr}>
   <link rel="stylesheet" href="blog.css?v=1">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
   <script src="/analytics.js?v=4"></script>
   <script src="/whatsapp.js?v=2" defer></script>
 </head>
@@ -316,7 +316,7 @@ def render_post(p, prev_p, next_p, problems):
            "url": url, "mainEntityOfPage": url, "image": [image], "datePublished": p["date_obj"].isoformat(),
            "author": {"@type": "Organization" if author == "Urban Arch Studio" else "Person", "name": author},
            "publisher": {"@id": f"{SITE}/#studio", "@type": "ProfessionalService", "name": "Urban Arch Studio",
-                         "logo": {"@type": "ImageObject", "url": f"{SITE}/assets/favicon.svg"}},
+                         "logo": {"@type": "ImageObject", "url": f"{SITE}/assets/icon-512.png"}},
            **({"keywords": ", ".join(p["tags"])} if p["tags"] else {})},
           {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
               {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{SITE}/"},

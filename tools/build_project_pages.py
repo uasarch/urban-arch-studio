@@ -246,7 +246,7 @@ def render(p, prev_p, next_p, chrome_parts):
   <script>try{{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}}catch(e){{}}</script>
   <link rel="stylesheet" {css_attr}>
   <link rel="stylesheet" href="project-page.css?v=3">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
   <script src="/analytics.js?v=4"></script>
   <script src="/whatsapp.js?v=2" defer></script>
 </head>

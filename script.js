@@ -29,6 +29,18 @@ if (themeBtn) {
   sync();
 }
 
+// Tab icon follows the light / dark theme: favicon-light.svg or favicon-dark.svg once a theme is chosen;
+// until then favicon.svg, which follows the device setting by itself (made by tools/build_icons.py)
+(() => {
+  const link = document.querySelector('link[rel="icon"]');
+  if (!link) return;
+  const href = link.getAttribute('href'), dir = href.replace(/favicon[^/]*$/, ''), ver = (href.match(/\?.*$/) || [''])[0];
+  const root = document.documentElement;
+  const set = () => { const t = root.getAttribute('data-theme'); link.setAttribute('href', dir + (t === 'light' || t === 'dark' ? `favicon-${t}.svg` : 'favicon.svg') + ver); };
+  new MutationObserver(set).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  set();
+})();
+
 // Nav shadow on scroll
 const nav = document.querySelector('.nav');
 const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 10);
