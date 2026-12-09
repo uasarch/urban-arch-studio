@@ -550,6 +550,7 @@
             <td class="ad-center">${invCell(key, i, p)}</td>
             <td><div class="ad-row-btns">
               <button class="ad-btn ghost small" data-paidtoday="${k}" type="button"${p.paid ? ' hidden' : ''}>Received today</button>
+              ${am ? moveBtns(`data-pmove="${k}`, i, list.length, word) : i < last ? moveBtns(`data-pmove="${k}`, i, last, word) : ''}
               <button class="ad-icon del" data-delpay="${k}" type="button" aria-label="Delete ${word}"><i class="fa-solid fa-trash"></i></button>
             </div></td>
           </tr>`; }).join('')}
@@ -898,6 +899,8 @@
     else if (b.id === 'designTemplate') restructure(() => { cur.designPays = DESIGN_TEMPLATE.map(([milestone, pct]) => ({ milestone, pct, due: null, paid: null })); });
     else if (d.paidtoday) { const [key, i] = d.paidtoday.split(':'); restructure(() => { cur[key][+i].paid = todayISO; }); }
     else if (d.delpay) { const [key, i] = d.delpay.split(':'); if (confirm(`Delete this ${SCHED[key].word}?`)) restructure(() => cur[key].splice(+i, 1)); }
+    // move an instalment; the last one (what is left of the total) stays last unless the amounts are all typed
+    else if (d.pmove) restructure(() => { const [key, i, s] = d.pmove.split(':'); swap(cur[key], +i, +i + +s); });
     else if (b.id === 'addVendor') {
       restructure(() => cur.vendorPays.push({ vendor: '', work: '', amount: 0, gst: 0, due: null, paid: null, show: true }));
       document.querySelector(`[data-vp="${cur.vendorPays.length - 1}:vendor"]`)?.focus();
