@@ -12,18 +12,18 @@
 #             Write it on one line; start another "Description:" line for a new paragraph.
 #             If photo 2 or 3 is a text photo with the same words, it is not shown twice.
 
-Title: 3BHK Residence, Deogarh
+Title: 3BHK Residence, Deoghar
 Category: Interior Design
 Sector: Residential
 Client: Private
 Type: 3BHK Residential
 Year: 2019
 Area: 2,400 Sq.Ft.
-Location: Deogarh, Jharkhand
+Location: Deoghar, Jharkhand
 Region: Rest of Jharkhand
 Status: Completed
 Scope: Design Consultancy
 Featured: no
 Pin:
 Text photos:
-Description: A 3BHK home in Deogarh, Jharkhand. A large living room with a sculptural chandelier and an open kitchen beyond, with wood-panelled walls and soft lighting in the bedrooms.
+Description: A 3BHK home in Deoghar, Jharkhand. A large living room with a sculptural chandelier and an open kitchen beyond, with wood-panelled walls and soft lighting in the bedrooms.

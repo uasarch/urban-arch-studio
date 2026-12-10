@@ -16,6 +16,7 @@ import html
 import json
 import re
 import shutil
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -283,7 +284,7 @@ def render(p, prev_p, next_p, chrome_parts):
 """
 
 
-def write_sitemap(ids, changed):
+def write_sitemap(ids, changed, extra=()):
     old = {}
     if SITEMAP.exists():
         for loc, mod in re.findall(r"<loc>([^<]+)</loc>\s*<lastmod>([^<]+)</lastmod>", SITEMAP.read_text(encoding="utf-8")):
@@ -301,6 +302,9 @@ def write_sitemap(ids, changed):
             lines.append(f"  <url><loc>{loc}</loc><lastmod>{date or old.get(loc, today)}</lastmod></url>")
     except ImportError:
         pass
+    for path, was_changed in extra:  # the service pages (tools/build_service_pages.py)
+        loc = SITE + path
+        lines.append(f"  <url><loc>{loc}</loc><lastmod>{today if was_changed or loc not in old else old[loc]}</lastmod></url>")
     for pid in ids:
         loc = f"{SITE}/projects/{pid}/"
         mod = today if pid in changed or loc not in old else old[loc]
@@ -331,7 +335,10 @@ def build():
         if d.is_dir() and d.name not in written and idx.exists() and MARK in idx.read_text(encoding="utf-8"):
             shutil.rmtree(d)
             removed.append(d.name)
-    write_sitemap([p["id"] for p in order], changed)
+    sys.dont_write_bytecode = True  # no __pycache__ folder in the website
+    import build_service_pages  # service pages show these projects; they go in the sitemap too
+    services = build_service_pages.build(order, parts)
+    write_sitemap([p["id"] for p in order], changed, services)
     print(f"Project pages: {len(order)} ({len(changed)} new or updated, {len(removed)} removed).")
 
 

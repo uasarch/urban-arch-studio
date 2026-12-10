@@ -1,0 +1,59 @@
+/* Service pages (services/, built by tools/build_service_pages.py). Uses the colours and fonts of
+   styles.css, so dark mode works the same. Photos are 16:9, like the rest of the site. */
+.sv { padding-top: 72px; }
+.sv-lead { max-width: 62ch; margin: 18px 0 0; font-size: 1.15rem; line-height: 1.6; color: var(--ink); text-wrap: pretty; }
+.sv-facts { margin: 16px 0 0; font-size: .92rem; color: var(--muted); }
+
+.sv-block { padding: 64px 0 0; }
+.sv-block:last-child { padding-bottom: 96px; }
+.sv-block h2 { font-size: clamp(1.5rem, 2.4vw, 2rem); margin: 0 0 28px; }
+
+/* heading on the left, content on the right */
+.sv-split { display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 48px; border-top: 1px solid var(--line); padding-top: 40px; }
+.sv-split h2 { margin: 0; }
+.sv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px; }
+.sv-list h3 { font-size: 1.15rem; margin: 0 0 6px; }
+.sv-list p { margin: 0; line-height: 1.65; color: var(--text); max-width: 60ch; text-wrap: pretty; }
+
+/* project and service cards */
+.sv-head h2 { border-top: 1px solid var(--line); padding-top: 40px; }
+.sv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 28px; }
+.sv-card { display: flex; flex-direction: column; color: inherit; text-decoration: none; }
+.sv-media { aspect-ratio: 16 / 9; overflow: hidden; background: var(--tint); margin-bottom: 16px; }
+.sv-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease-out, ease); }
+.sv-card:hover .sv-media img { transform: scale(1.03); }
+.sv-card h3 { font-size: 1.1rem; line-height: 1.3; margin: 0 0 6px; }
+.sv-card:hover h3 { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.sv-card p { margin: 0; font-size: .9rem; line-height: 1.55; color: var(--muted); }
+.sv-all { max-width: var(--max); margin: 32px auto 0; padding: 0 24px; }
+.sv-all a, .sv-read a { font-family: var(--head); font-weight: 500; color: var(--ink); text-underline-offset: 4px; }
+
+/* questions */
+.sv-faq { border-top: 1px solid var(--line); }
+.sv-q { border-bottom: 1px solid var(--line); }
+.sv-q summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 18px 0; font-family: var(--head); font-weight: 500; font-size: 1.05rem; color: var(--ink); }
+.sv-q summary::-webkit-details-marker { display: none; }
+.sv-q summary i { flex: none; font-size: .85rem; transition: transform .25s var(--ease-out, ease); }
+.sv-q[open] summary i { transform: rotate(45deg); }
+.sv-q p { margin: 0 0 20px; line-height: 1.7; color: var(--text); max-width: 62ch; }
+.sv-read { margin: 24px 0 0; color: var(--text); }
+
+.sv-contact p { margin: 0 0 8px; line-height: 1.6; }
+.sv-contact a:not(.btn) { color: var(--ink); }
+.sv-contact .btn { margin-top: 16px; }
+
+.sv-others ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.sv-others a { font-family: var(--head); font-weight: 500; color: var(--ink); text-underline-offset: 4px; }
+
+@media (max-width: 900px) {
+  .sv { padding-top: 48px; }
+  .sv-split { grid-template-columns: 1fr; gap: 24px; }
+  .sv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .sv-grid { grid-template-columns: 1fr; }
+  .sv-block { padding-top: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sv-media img, .sv-q summary i { transition: none; }
+}

@@ -1721,19 +1721,19 @@ window.PROJECTS = [
     "folder": "3bhk-residence-bokaro"
   },
   {
-    "title": "3BHK Residence, Deogarh",
+    "title": "3BHK Residence, Deoghar",
     "category": "interior",
     "sector": "Residential",
     "client": "Private",
     "type": "3BHK Residential",
     "year": "2019",
     "area": "2,400 Sq.Ft.",
-    "location": "Deogarh, Jharkhand",
+    "location": "Deoghar, Jharkhand",
     "region": "Rest of Jharkhand",
     "status": "Completed",
     "scope": "Design Consultancy",
     "texts": {
-      "2": "A 3BHK home in Deogarh, Jharkhand. A large living room with a sculptural chandelier and an open kitchen beyond, with wood-panelled walls and soft lighting in the bedrooms."
+      "2": "A 3BHK home in Deoghar, Jharkhand. A large living room with a sculptural chandelier and an open kitchen beyond, with wood-panelled walls and soft lighting in the bedrooms."
     },
     "images": [
       "../../assets/uploads/2025/09/1-44.jpg",
