@@ -40,9 +40,8 @@ PAGES = [
         "slug": "interior-designers-in-mumbai",
         "nav": "Interior design, Mumbai",
         "h1": "Interior designers in Mumbai",
-        "title": "Interior Designers in Mumbai for Homes, Clinics and Offices | Urban Arch Studio",
-        "desc": "Urban Arch Studio is an interior design studio in Khar West, Mumbai. We design flats from 1BHK to 4BHK, "
-                "clinics, offices and showrooms across Mumbai, Thane and Navi Mumbai.",
+        "title": "Interior Designers in Mumbai | Urban Arch Studio",
+        "desc": "Interior design studio in Khar West, Mumbai. Homes from 1BHK to 4BHK, clinics, offices and showrooms across Mumbai, Thane and Navi Mumbai.",
         "eyebrow": "Interior design · Mumbai",
         "lead": "Our Mumbai studio is in Khar West. From here we design homes, clinics, offices and shops across "
                 "the city, from Lower Parel and Kemps Corner to Andheri, Mulund, Thane and Navi Mumbai.",
@@ -67,9 +66,8 @@ PAGES = [
         "slug": "architects-in-ranchi",
         "nav": "Architecture, Ranchi",
         "h1": "Architects in Ranchi",
-        "title": "Architects in Ranchi for Apartments and Bungalows | Urban Arch Studio",
-        "desc": "Urban Arch Studio is an architecture practice in Hinoo, Ranchi. We design apartment buildings, "
-                "bungalows, facades and community buildings in Ranchi and across Jharkhand.",
+        "title": "Architects in Ranchi | Urban Arch Studio",
+        "desc": "Architecture practice in Hinoo, Ranchi. Apartment buildings, bungalows, facades and community buildings in Ranchi and across Jharkhand.",
         "eyebrow": "Architecture · Ranchi and Jharkhand",
         "lead": "Our Ranchi studio is in Hinoo. We design apartment buildings and bungalows across the city, "
                 "and community buildings for a new township near Khunti.",
@@ -93,9 +91,8 @@ PAGES = [
         "slug": "interior-designers-in-ranchi",
         "nav": "Interior design, Ranchi",
         "h1": "Interior designers in Ranchi",
-        "title": "Interior Designers in Ranchi for Homes, Offices and Restaurants | Urban Arch Studio",
-        "desc": "Urban Arch Studio designs interiors in Ranchi and across Jharkhand: 2BHK and 3BHK homes, bungalows, "
-                "offices, a restaurant, a pharmacy and residential lobbies. Studio in Hinoo, Ranchi.",
+        "title": "Interior Designers in Ranchi | Urban Arch Studio",
+        "desc": "Interior design in Ranchi and Jharkhand: 2BHK and 3BHK homes, bungalows, offices, a restaurant and residential lobbies. Studio in Hinoo, Ranchi.",
         "eyebrow": "Interior design · Ranchi and Jharkhand",
         "lead": "From our studio in Hinoo we design interiors for homes, offices, shops and restaurants in Ranchi, "
                 "and for homes in Jamshedpur, Bokaro and Deoghar.",
@@ -120,9 +117,8 @@ PAGES = [
         "slug": "landscape-design",
         "nav": "Landscape design",
         "h1": "Landscape design",
-        "title": "Landscape Architects in Ranchi for Gardens, Farmhouses and Campuses | Urban Arch Studio",
-        "desc": "Urban Arch Studio designs landscapes: gardens for residential buildings in Ranchi, a farmhouse in "
-                "Telangana and entrance gates for a college and a school. Studios in Ranchi and Mumbai.",
+        "title": "Landscape Architects in Ranchi | Urban Arch Studio",
+        "desc": "Landscape design for residential projects in Ranchi, a farmhouse in Telangana, and gates for a college and a school. Studios in Ranchi and Mumbai.",
         "eyebrow": "Landscape design",
         "lead": "We design the outdoor spaces around buildings: gardens for residential buildings, a farmhouse "
                 "landscape, and entrance gates for a college and a school in Ranchi.",
@@ -146,9 +142,8 @@ PAGES = [
         "slug": "urban-design-and-master-planning",
         "nav": "Urban design and planning",
         "h1": "Urban design and master planning",
-        "title": "Master Planning and Plotted Developments in Jharkhand | Urban Arch Studio",
-        "desc": "Urban Arch Studio plans plotted developments and townships in Jharkhand, such as Rameshwaram Village "
-                "near Khunti, with its roads, plots, community centre and temple. Led by an urban designer.",
+        "title": "Master Planning in Jharkhand | Urban Arch Studio",
+        "desc": "Plotted developments near Khunti, Jharkhand, including Rameshwaram Village: roads, plots, green spaces, a community centre and a temple.",
         "eyebrow": "Urban design and master planning",
         "lead": "We plan plotted developments near Khunti in Jharkhand: the roads, plots, open spaces and the "
                 "buildings that everyone shares.",
@@ -407,9 +402,8 @@ def render_index(projects, chrome_parts):
     header, footer, css_attr, js_attr = chrome_parts
     header = header.replace(' class="active"', "")
     url = f"{SITE}/services/"
-    title = "Services: Architecture, Interiors, Landscape and Planning in Mumbai and Ranchi | Urban Arch Studio"
-    desc = ("Urban Arch Studio designs buildings, interiors, landscapes and plotted developments from studios in "
-            "Mumbai and Ranchi. See our services and the projects behind each one.")
+    title = "Services | Urban Arch Studio, Mumbai and Ranchi"
+    desc = "Architecture, interior design, landscape and master planning from Urban Arch Studio's studios in Mumbai and Ranchi."
     items = []
     for i, page in enumerate(PAGES):
         ps = picks(page, projects)

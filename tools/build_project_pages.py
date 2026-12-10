@@ -12,6 +12,7 @@ nothing extra to do: "update projects" keeps these pages up to date.
 Usage (from the website folder):  python tools/build_project_pages.py
 """
 import datetime
+import hashlib
 import html
 import json
 import re
@@ -23,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "options" / "option-b" / "data" / "projects.js"
 OUT = ROOT / "projects"
 SITEMAP = ROOT / "sitemap.xml"
+STATE = ROOT / "tools" / "sitemap-state.json"  # each page's content fingerprint and date, for sitemap.xml
 SITE = "https://urbanarchstudio.in"
 MARK = "<!-- built by tools/build_project_pages.py -->"
 MAIN_PAGES = ["/", "/projects.html", "/about.html", "/contact.html"]
@@ -285,35 +287,67 @@ def render(p, prev_p, next_p, chrome_parts):
 """
 
 
-def write_sitemap(ids, changed, extra=()):
+def page_file(path):
+    """The file behind a site path: "/" -> index.html, "/a/" -> a/index.html, "/x.html" -> x.html."""
+    return ROOT / (path.strip("/") + "/index.html" if path.endswith("/") and path != "/" else path.strip("/") or "index.html")
+
+
+def content_hash(file):
+    """A fingerprint of the page's own content (<main>), so a change to the menu, the footer or a
+    script version does not count as a change of the page."""
+    if not file.exists():
+        return ""
+    text = file.read_text(encoding="utf-8")
+    m = re.search(r"<main\b.*?</main>", text, re.S)
+    body = m.group() if m else text
+    head = " ".join(re.findall(r"<title>.*?</title>|<meta name=\"description\"[^>]*>", text, re.S))
+    return hashlib.sha1((head + body).encode("utf-8")).hexdigest()[:16]
+
+
+def write_sitemap(ids, changed=(), extra=()):
+    """sitemap.xml with every public page. A page's date (lastmod) is the day its content last
+    changed: tools/sitemap-state.json remembers each page's content fingerprint and date."""
     old = {}
     if SITEMAP.exists():
         for loc, mod in re.findall(r"<loc>([^<]+)</loc>\s*<lastmod>([^<]+)</lastmod>", SITEMAP.read_text(encoding="utf-8")):
             old[loc] = mod
+    state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+    first_run = not state
     today = datetime.date.today().isoformat()
-    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
-             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for path in MAIN_PAGES:
-        loc = SITE + path
-        lines.append(f"  <url><loc>{loc}</loc><lastmod>{old.get(loc, today)}</lastmod></url>")
+    paths = list(MAIN_PAGES)
+    dates = {}
     try:  # the Urban Voices blog (tools/build_blog.py), if it has posts
         import build_blog
         for path, date in build_blog.blog_urls():
-            loc = SITE + path
-            lines.append(f"  <url><loc>{loc}</loc><lastmod>{date or old.get(loc, today)}</lastmod></url>")
+            paths.append(path)
+            dates[path] = date
     except ImportError:
         pass
-    for path, was_changed in extra:  # the service pages (tools/build_service_pages.py)
+    paths += [path for path, _ in extra]  # the service pages (tools/build_service_pages.py)
+    paths += [f"/projects/{pid}/" for pid in ids]
+    new_state, lines = {}, ['<?xml version="1.0" encoding="UTF-8"?>',
+                            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for path in paths:
         loc = SITE + path
-        lines.append(f"  <url><loc>{loc}</loc><lastmod>{today if was_changed or loc not in old else old[loc]}</lastmod></url>")
-    for pid in ids:
-        loc = f"{SITE}/projects/{pid}/"
-        mod = today if pid in changed or loc not in old else old[loc]
+        h = content_hash(page_file(path))
+        prev = state.get(path)
+        if prev and prev["hash"] == h:
+            mod = prev["date"]
+        elif first_run and loc in old:
+            mod = old[loc]  # start from the dates already in the sitemap
+        else:
+            mod = today
+        if dates.get(path) and dates[path] > mod:  # a blog post dated later than its last change
+            mod = dates[path]
+        new_state[path] = {"hash": h, "date": mod}
         lines.append(f"  <url><loc>{loc}</loc><lastmod>{mod}</lastmod></url>")
     lines.append("</urlset>")
     text = "\n".join(lines) + "\n"
     if not SITEMAP.exists() or SITEMAP.read_text(encoding="utf-8") != text:
         SITEMAP.write_text(text, encoding="utf-8", newline="\n")
+    state_text = json.dumps(new_state, indent=1, sort_keys=True) + "\n"
+    if not STATE.exists() or STATE.read_text(encoding="utf-8") != state_text:
+        STATE.write_text(state_text, encoding="utf-8", newline="\n")
 
 
 def build():

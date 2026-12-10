@@ -1,0 +1,354 @@
+{
+ "/": {
+  "date": "2026-12-11",
+  "hash": "d2ec722eb5ae5385"
+ },
+ "/about.html": {
+  "date": "2026-12-11",
+  "hash": "690970c62abaed27"
+ },
+ "/contact.html": {
+  "date": "2026-12-11",
+  "hash": "559bb025b229d47f"
+ },
+ "/projects.html": {
+  "date": "2026-12-11",
+  "hash": "3e8878c1f6c0ad15"
+ },
+ "/projects/1bhk-residence-versova/": {
+  "date": "2026-12-10",
+  "hash": "54515b3a31cfa0bd"
+ },
+ "/projects/2-5bhk-residence-andheri-west/": {
+  "date": "2026-12-10",
+  "hash": "f09f1a0085442430"
+ },
+ "/projects/2-5bhk-residence-mulund-west/": {
+  "date": "2026-12-10",
+  "hash": "eefb0646e53991a0"
+ },
+ "/projects/2bhk-residence-dahisar-west/": {
+  "date": "2026-12-10",
+  "hash": "c2d568e6768e4777"
+ },
+ "/projects/2bhk-residence-lalpur/": {
+  "date": "2026-12-10",
+  "hash": "afd9612939b72af4"
+ },
+ "/projects/2bhk-residence-lower-parel/": {
+  "date": "2026-12-10",
+  "hash": "ab6d98b097854cf7"
+ },
+ "/projects/2bhk-residence-malad-east/": {
+  "date": "2026-12-10",
+  "hash": "fbb17a14bc21edc3"
+ },
+ "/projects/2bhk-residence-seawoods/": {
+  "date": "2026-12-10",
+  "hash": "0989074fcb223aaf"
+ },
+ "/projects/3-5bhk-residence-kemps-corner/": {
+  "date": "2026-12-10",
+  "hash": "fb857d507b0986c7"
+ },
+ "/projects/3bhk-residence-bokaro/": {
+  "date": "2026-12-10",
+  "hash": "b3aafa1b4f8fe652"
+ },
+ "/projects/3bhk-residence-buti/": {
+  "date": "2026-12-10",
+  "hash": "38faf4e193327578"
+ },
+ "/projects/3bhk-residence-deoghar/": {
+  "date": "2026-12-10",
+  "hash": "50905edcef0328a0"
+ },
+ "/projects/3bhk-residence-kandra/": {
+  "date": "2026-12-10",
+  "hash": "9adbe413052ab2ff"
+ },
+ "/projects/3bhk-residence-kathal-more/": {
+  "date": "2026-12-10",
+  "hash": "ad42cb28eef08592"
+ },
+ "/projects/3bhk-residence-mulund-west/": {
+  "date": "2026-12-10",
+  "hash": "8276f8ec0454c3ce"
+ },
+ "/projects/3bhk-residence-thane/": {
+  "date": "2026-12-10",
+  "hash": "d693c3919198002e"
+ },
+ "/projects/4bhk-residence-goregaon-west/": {
+  "date": "2026-12-10",
+  "hash": "d755934be58144e2"
+ },
+ "/projects/a-bangani-and-associates-office/": {
+  "date": "2026-12-10",
+  "hash": "4e2f94c2f301eb8e"
+ },
+ "/projects/aashirvad/": {
+  "date": "2026-12-10",
+  "hash": "0d8001f9164124d7"
+ },
+ "/projects/aranya-restaurant/": {
+  "date": "2026-12-10",
+  "hash": "1a08a9185b38907d"
+ },
+ "/projects/army-officer-s-living/": {
+  "date": "2026-12-10",
+  "hash": "e119a3a2a6752c0b"
+ },
+ "/projects/bangalore-iim-plot/": {
+  "date": "2026-12-10",
+  "hash": "9f0db37c8dd30163"
+ },
+ "/projects/basargarh-apartment/": {
+  "date": "2026-12-10",
+  "hash": "1eb9afdca3e6144c"
+ },
+ "/projects/bedroom-hinoo/": {
+  "date": "2026-12-10",
+  "hash": "d39b2487e1ada67b"
+ },
+ "/projects/bhagat-bhavan/": {
+  "date": "2026-12-10",
+  "hash": "d4e1899bbf70df17"
+ },
+ "/projects/bungalow-extension/": {
+  "date": "2026-12-10",
+  "hash": "559761ba8ca1f2bf"
+ },
+ "/projects/bungalow-harrow-london/": {
+  "date": "2026-12-10",
+  "hash": "5372c463a2ed6426"
+ },
+ "/projects/bungalow-interiors-harmu/": {
+  "date": "2026-12-10",
+  "hash": "33444b295ee29687"
+ },
+ "/projects/casa-coimbatore/": {
+  "date": "2026-12-10",
+  "hash": "9822434e0e83c969"
+ },
+ "/projects/chandrika-nivas/": {
+  "date": "2026-12-10",
+  "hash": "f86fe918927f376d"
+ },
+ "/projects/cv-farmhouse/": {
+  "date": "2026-12-10",
+  "hash": "cc3281584dade6b4"
+ },
+ "/projects/dental-clinic-thane-west/": {
+  "date": "2026-12-10",
+  "hash": "45c18f790e7d0e5d"
+ },
+ "/projects/devkinandan/": {
+  "date": "2026-12-10",
+  "hash": "03e55082935e3d84"
+ },
+ "/projects/ekal-foundation-skill-development-centre/": {
+  "date": "2026-12-10",
+  "hash": "b43c615c45db5508"
+ },
+ "/projects/farmhouse-amliya-kalyanpur/": {
+  "date": "2026-12-10",
+  "hash": "b754188285a71e8b"
+ },
+ "/projects/garments-showroom-bandra-west/": {
+  "date": "2026-12-10",
+  "hash": "ea2e2666f48734b6"
+ },
+ "/projects/ggfmc-physiotherapy-center/": {
+  "date": "2026-12-10",
+  "hash": "2e04e96bb32f4f84"
+ },
+ "/projects/gossner-college-gate/": {
+  "date": "2026-12-10",
+  "hash": "19af3343fd3db7ab"
+ },
+ "/projects/guest-house-borivali-east/": {
+  "date": "2026-12-10",
+  "hash": "e3fbc810d3c213ae"
+ },
+ "/projects/hitesh/": {
+  "date": "2026-12-10",
+  "hash": "2ad08b6f715f1578"
+ },
+ "/projects/homoeopathic-clinic/": {
+  "date": "2026-12-10",
+  "hash": "9839d57bf887de26"
+ },
+ "/projects/induneil/": {
+  "date": "2026-12-10",
+  "hash": "19e05a80e9b98424"
+ },
+ "/projects/kalyani-enclave/": {
+  "date": "2026-12-10",
+  "hash": "0a34882cf7eff74e"
+ },
+ "/projects/keshav-kunj/": {
+  "date": "2026-12-10",
+  "hash": "6f94d7922822bb17"
+ },
+ "/projects/mp-s-office/": {
+  "date": "2026-12-10",
+  "hash": "f6fb3a7ceb7b333a"
+ },
+ "/projects/mridula-nivas/": {
+  "date": "2026-12-10",
+  "hash": "267b4e78b1b97e75"
+ },
+ "/projects/narendra-enclave/": {
+  "date": "2026-12-10",
+  "hash": "d40d51012eb65118"
+ },
+ "/projects/oak-elegance-landscape/": {
+  "date": "2026-12-10",
+  "hash": "a142b44006af2f8e"
+ },
+ "/projects/oak-elegance/": {
+  "date": "2026-12-10",
+  "hash": "3198b7250e3efecf"
+ },
+ "/projects/oak-forest/": {
+  "date": "2026-12-10",
+  "hash": "38e72723c940ad5a"
+ },
+ "/projects/oak-serenity/": {
+  "date": "2026-12-10",
+  "hash": "a90168561d746d4f"
+ },
+ "/projects/outhouse-tharpakna/": {
+  "date": "2026-12-10",
+  "hash": "a4cfeeaff0255675"
+ },
+ "/projects/pharmacy-dashmesh/": {
+  "date": "2026-12-10",
+  "hash": "d44f89d363201dc6"
+ },
+ "/projects/rameshwaram-gardens/": {
+  "date": "2026-12-10",
+  "hash": "b6e4dcc6ee91ad39"
+ },
+ "/projects/rameshwaram-vatika/": {
+  "date": "2026-12-10",
+  "hash": "a1367f51d2d6ed18"
+ },
+ "/projects/rameshwaram-village/": {
+  "date": "2026-12-10",
+  "hash": "9f1fabc0191524a2"
+ },
+ "/projects/reve-your-serene-abode/": {
+  "date": "2026-12-10",
+  "hash": "09151556e7da95ec"
+ },
+ "/projects/rg-bungalow/": {
+  "date": "2026-12-10",
+  "hash": "d1c9fd4be47bbce2"
+ },
+ "/projects/rv-community-center/": {
+  "date": "2026-12-10",
+  "hash": "2a00be2b4adb0b25"
+ },
+ "/projects/rv-temple/": {
+  "date": "2026-12-10",
+  "hash": "01ab99a7f830b6ff"
+ },
+ "/projects/sdm-house/": {
+  "date": "2026-12-10",
+  "hash": "5c319bad155c2cc5"
+ },
+ "/projects/shree-radhe/": {
+  "date": "2026-12-10",
+  "hash": "428f58d30bc63fc5"
+ },
+ "/projects/sinheshwar-niwas/": {
+  "date": "2026-12-10",
+  "hash": "6593804a8c1a078c"
+ },
+ "/projects/sports-complex/": {
+  "date": "2026-12-10",
+  "hash": "d05aeedd73c2248a"
+ },
+ "/projects/srinivas/": {
+  "date": "2026-12-10",
+  "hash": "b8b0917bf4665128"
+ },
+ "/projects/st-michael-s-school-gate/": {
+  "date": "2026-12-10",
+  "hash": "fcd7af3cf03b5c6e"
+ },
+ "/projects/statue-of-oneness/": {
+  "date": "2026-12-10",
+  "hash": "d71628ed1380539a"
+ },
+ "/projects/the-curve-dental-solutions/": {
+  "date": "2026-12-10",
+  "hash": "977eb307e82b7ebd"
+ },
+ "/projects/triveni-garden/": {
+  "date": "2026-12-10",
+  "hash": "6e067d8fe74a5a51"
+ },
+ "/projects/uma-enclave/": {
+  "date": "2026-12-10",
+  "hash": "545f73805ceb9a28"
+ },
+ "/projects/villa-rodrigues/": {
+  "date": "2026-12-10",
+  "hash": "248a5bc1189226ff"
+ },
+ "/projects/vishakhapatnam-project/": {
+  "date": "2026-12-10",
+  "hash": "095eefbe856146b9"
+ },
+ "/services/": {
+  "date": "2026-12-11",
+  "hash": "6a555c347aa21f00"
+ },
+ "/services/architects-in-ranchi/": {
+  "date": "2026-12-11",
+  "hash": "6f6f5a1c13a98b4f"
+ },
+ "/services/interior-designers-in-mumbai/": {
+  "date": "2026-12-11",
+  "hash": "b9f40572ae829dd1"
+ },
+ "/services/interior-designers-in-ranchi/": {
+  "date": "2026-12-11",
+  "hash": "e992988bd836eaf2"
+ },
+ "/services/landscape-design/": {
+  "date": "2026-12-11",
+  "hash": "514ac3309a8d5146"
+ },
+ "/services/urban-design-and-master-planning/": {
+  "date": "2026-12-11",
+  "hash": "855c79c6b953ae57"
+ },
+ "/urban-voices/": {
+  "date": "2026-12-07",
+  "hash": "0d0768945ba65002"
+ },
+ "/urban-voices/cooling-homes-without-ac/": {
+  "date": "2026-12-07",
+  "hash": "c74065c6251096b3"
+ },
+ "/urban-voices/drones-for-western-express-highway/": {
+  "date": "2026-12-04",
+  "hash": "8f2d44c4031bff66"
+ },
+ "/urban-voices/ranchi-lakes-public-space/": {
+  "date": "2026-12-05",
+  "hash": "01350f050a81bb9d"
+ },
+ "/urban-voices/small-flats-feel-bigger/": {
+  "date": "2026-12-06",
+  "hash": "d89a639d81c6db92"
+ },
+ "/urban-voices/walkable-mumbai-streets/": {
+  "date": "2026-12-03",
+  "hash": "c98830d9540d5b99"
+ }
+}
