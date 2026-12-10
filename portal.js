@@ -49,7 +49,13 @@
     const gstPct = Math.max(0, +((pr.project || {}).gst) || 0), gst = contract * gstPct / 100, total = contract + gst; // payments are shares of the total with GST
     const statusOf = p => (p.paid ? 'paid' : p.due && day(p.due) < TODAY ? 'overdue' : p.due && daysBetween(TODAY, day(p.due)) <= 30 ? 'due' : 'upcoming');
     // instalments are shares of the BOQ value; a project without a BOQ has typed amounts (amt), and its total is their sum
-    const payBase = contract > 0 ? contract : (pr.payments || []).reduce((s, p) => s + Math.max(0, +p.amt || 0), 0), payGst = payBase * gstPct / 100;
+    // while the BOQ awaits approval they follow the studio's latest BOQ (a tentative schedule); see portalBoq.payState
+    window.portalBoq.off = !!DATA.approvalsOff;
+    const payState = window.portalBoq.payState(pr), pc = window.portalBoq.payContract(pr);
+    // a tentative schedule from a BOQ the studio hasn't sent yet: shown to the client under Payments, so they can see
+    // where the amounts come from (once sent, it is the BOQ in the BOQ section)
+    const srcBoq = payState.state === 'tentative' && pr.boqDraft ? payState.boq.map((g, gi) => ({ group: g.group || 'Items', gi, items: window.portalBoq.rows(g) })).filter(x => x.items.length) : null;
+    const payBase = pc > 0 ? pc : (pr.payments || []).reduce((s, p) => s + Math.max(0, +p.amt || 0), 0), payGst = payBase * gstPct / 100;
     const pays = (pr.payments || []).map(p => {
       const f = (+p.pct || 0) / 100, base = payBase * f, pgst = p.noGst ? 0 : payGst * f, amount = base + pgst;
       return { ...p, base, gst: pgst, amount, status: statusOf(p) };
@@ -85,7 +91,7 @@
     const behind = lastDone ? Math.max(0, lastDone.late) : 0;
     const updates = [...(pr.updates || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const drawings = (pr.drawings || []).map((d, k) => ({ ...d, k })).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    return { pr, P: pr.project || {}, groups, contract, payBase, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, stages, active, behind, updates, drawings };
+    return { pr, P: pr.project || {}, groups, contract, payBase, payState, srcBoq, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, stages, active, behind, updates, drawings };
   }
 
   const chip = (kind, icon, text) => `<span class="chip ${kind}"><i class="fa-solid ${icon}"></i>${esc(text)}</span>`;
@@ -105,7 +111,7 @@
 
   /* ---------- Render ---------- */
   function render() {
-    const { P, groups, contract, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, active, behind, updates } = M;
+    const { P, groups, contract, gstPct, gst, total, payTotal, payState, srcBoq, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, active, behind, updates } = M;
     $('ptTitle').textContent = P.title || 'Your project';
     $('ptMeta').textContent = [TYPES[P.type], P.location, P.client, P.updated && `Updated ${fmtDate(P.updated)}`].filter(Boolean).join(' · ');
     $('ptSample').hidden = !M.pr.sample;
@@ -149,7 +155,7 @@
         </div>
       </article>`).join('') : empty('No site updates yet.');
 
-    $('boqNote').textContent = groups.length ? `${groups.reduce((s, g) => s + g.items.length, 0)} items · ${Math.round(overall)}% done by value` : '';
+    $('boqNote').textContent = groups.length ? `${groups.reduce((s, g) => s + g.items.length, 0)} items · ${Math.round(overall)}% done by value` : srcBoq ? `${srcBoq.reduce((s, g) => s + g.items.length, 0)} items · tentative` : '';
     // approval: a banner above the BOQ, and with changes since the last approval, a tag on each changed or new item
     const S = boqState(), chgOf = (g, i) => { const t = S.state === 'pending' && S.diff.items.get(`${g.gi}|${i.key}`); return t && t.status !== 'same' ? t : null; };
     $('boqAp').innerHTML = apPanel(S);
@@ -175,7 +181,38 @@
         </div>
       </details>`; }).join('') +
       `<div class="boq-total"><span>Total contract value</span><span>${rupees(contract)}</span></div>` +
-      (gstPct ? `<div class="boq-total boq-gst"><span>GST ${gstPct}%</span><span>${rupees(gst)}</span></div><div class="boq-total boq-grand"><span>Total including GST</span><span>${rupees(total)}</span></div>` : '') : empty('The bill of quantities will appear here once it is ready.');
+      (gstPct ? `<div class="boq-total boq-gst"><span>GST ${gstPct}%</span><span>${rupees(gst)}</span></div><div class="boq-total boq-grand"><span>Total including GST</span><span>${rupees(total)}</span></div>` : '') : (srcBoq ? '' : empty('The bill of quantities will appear here once it is ready.'));
+
+    // the studio's tentative BOQ, not yet sent for approval: the payment schedule is worked out from it meanwhile.
+    // With nothing sent it stands in for the BOQ; after a BOQ was sent, it shows below it as the coming revision.
+    const srcSum = srcBoq ? srcBoq.reduce((s, g) => s + g.items.reduce((t, i) => t + i.amount, 0), 0) : 0;
+    $('boqTent').innerHTML = !srcBoq ? '' : `
+      ${groups.length ? '<h3 class="pay-h">Tentative revision, not sent yet</h3>' : ''}
+      <div class="boq-ap wait"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><div>
+        <b>Tentative BOQ</b>
+        <p>The studio’s ${groups.length ? 'latest estimate, a revision of the BOQ above' : 'estimate'}, not yet sent for your approval, so items and amounts may still change. Your <a href="#payments">payment schedule</a> is worked out from it for now. Once the studio sends it, you can check and approve it here.</p>
+      </div></div>
+      ${srcBoq.map((g, k) => { const amt = g.items.reduce((t, i) => t + i.amount, 0); return `
+      <details class="boq-g"${k === 0 ? ' open' : ''}>
+        <summary>
+          <span class="boq-gname"><b>${esc(g.group)}</b></span>
+          <span class="done">${g.items.length} item${g.items.length === 1 ? '' : 's'}</span>
+          <span class="amt">${rupees(amt)}</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </summary>
+        <div class="pt-table-wrap">
+          <table class="pt-table">
+            <thead><tr><th>Item</th><th class="n">Qty</th><th>Unit</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead>
+            <tbody>${g.items.map((i, n) => `${window.portalBoq.heads(g.items, n).map(h => `
+              <tr class="boq-sub${h.depth ? ' deep' : ''}" style="--d:${h.depth}"><td colspan="4">${esc(h.name)}</td><td class="n">${rupees(h.amount)}</td></tr>`).join('')}
+              <tr${i.trail.length ? ` class="in-sub" style="--d:${i.trail.length}"` : ''}><td class="strong">${esc(i.name)}</td><td class="n">${i.qty.toLocaleString('en-IN')}</td><td>${esc(i.unit)}</td>
+              <td class="n">${rupees(i.rate)}</td><td class="n strong">${rupees(i.amount)}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </details>`; }).join('')}
+      <div class="boq-total"><span>Tentative contract value</span><span>${rupees(srcSum)}</span></div>
+      ${gstPct ? `<div class="boq-total boq-gst"><span>GST ${gstPct}%</span><span>${rupees(srcSum * gstPct / 100)}</span></div><div class="boq-total boq-grand"><span>Total including GST</span><span>${rupees(srcSum * (1 + gstPct / 100))}</span></div>` : ''}`;
 
     // design fee and vendor tables: Amount | GST | Total per row, and a totals row
     // an invoice column, only when at least one row of that table has one
@@ -207,7 +244,10 @@
     const up = Math.max(0, payTotal - paid - cDueAmt);
     const sumPct = pays.reduce((s, p) => s + (+p.pct || 0), 0);
     const w = n => `${(n / payTotal * 100).toFixed(2)}%`;
-    $('paySum').innerHTML = `
+    const schedNote = payState.state === 'tentative'
+      ? `<p class="pay-sched tentative"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span><b>Tentative schedule.</b> It is worked out from the studio’s ${srcBoq ? '<a href="#boqTent">tentative BOQ</a> in the Bill of quantities section' : '<a href="#boq">BOQ above</a>'}, so the amounts can still change. It becomes final once you approve the BOQ.</span></p>`
+      : payState.state === 'final' ? `<p class="pay-sched final"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span><b>Final schedule,</b> as per the BOQ you approved on ${esc(window.portalBoq.when(payState.at))} (version ${esc(payState.version)}).</span></p>` : '';
+    $('paySum').innerHTML = `${schedNote}
       <div class="kpi"><span class="kpi-label">Contract value${gstPct ? ' with GST' : ''}</span><span class="kpi-value small">${rupees(payTotal)}</span></div>
       <div class="kpi"><span class="kpi-label">Paid so far</span><span class="kpi-value small">${rupees(paid)}</span></div>
       <div class="kpi"><span class="kpi-label">Balance</span><span class="kpi-value small">${rupees(payTotal - paid)}</span></div>
@@ -228,6 +268,7 @@
         <td>${fmtDate(p.due)}</td><td>${payChip(p)}</td>${hasInv(pays) ? invTd(p) : ''}</tr>`).join('')}
       </tbody>
       <tfoot><tr class="pay-foot"><td class="strong">Total</td><td class="n">${+sumPct.toFixed(2)}%</td><td class="n">${rupees(pays.reduce((s, p) => s + p.base, 0))}</td><td class="n">${rupees(pays.reduce((s, p) => s + p.gst, 0))}</td><td class="n strong">${rupees(pays.reduce((s, p) => s + p.amount, 0))}</td><td colspan="${hasInv(pays) ? 3 : 2}"></td></tr></tfoot>`;
+
   }
 
   /* ---------- Drawings ---------- */
@@ -374,6 +415,7 @@
       } else row = await window.UASDB.approveBoq(M.pr.id, M.pr.boq || [], name.slice(0, 80));
       M.pr.approvals = [...(M.pr.approvals || []), row];
       onlyChg = false;
+      M = compute(M.pr); // the payment schedule turns final with the approval
       render();
       $('apDoneText').textContent = `Version ${row.version}, ${PB.when(row.approved_at)}, by ${row.signed_name}.${MODE === 'demo' ? ' (Demo: this approval is not saved.)' : ''}`;
       $('apWa').href = waLink(`I have approved the BOQ (version ${row.version}) in the client portal.`);
@@ -805,7 +847,8 @@
   }
 
   function answer(q) {
-    const { P, groups, contract, payBase, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, stages, active, behind, updates } = M;
+    const { P, groups, contract, payBase, gstPct, gst, total, payTotal, payState, overall, pays, paid, dueNow, dueAmt, stages, active, behind, updates } = M;
+    const tentNote = payState.state === 'tentative' ? '<p class="ask-sub">This payment schedule is tentative: it becomes final once you approve the BOQ.</p>' : '';
     const Q = readQuestion(q);
     const t = Q.top, sc = Q.score;
     const handover = P.handover ? `<b>${fmtDate(P.handover)}</b>` : 'not fixed yet';
@@ -879,7 +922,7 @@
         html: `<p>You have paid <b>${rupees(paid)}</b> of ${rupees(payTotal)}${gstPct ? ' (with GST)' : ''} (${payTotal ? Math.round(paid / payTotal * 100) : 0}%).</p>
           ${done.length ? `<ul class="ask-list">${done.map(p => `<li><span>${esc(p.milestone)}<small>${fmtDate(p.paid)}</small></span><b>${rupees(p.amount)}</b></li>`).join('')}</ul>` : ''}
           ${dueAmt ? `<p class="ask-sub">${rupees(dueAmt)} is due now.</p>` : ''}
-          ${jumpBtn('#payments', 'Show payments')}`,
+          ${tentNote}${jumpBtn('#payments', 'Show payments')}`,
         chips: ['How much do I owe?', 'When is the next payment?', 'What is the total cost?']
       };
     }
@@ -891,9 +934,9 @@
           ? `<p>You have <b>${rupees(dueAmt)}</b> due now:</p>
             <ul class="ask-list">${dueNow.map(p => `<li><span>${esc(p.milestone)}<small>${p.status === 'overdue' ? `Overdue by ${daysBetween(day(p.due), TODAY)} days` : `Due ${fmtDate(p.due)}`}</small></span><b>${rupees(p.amount)}</b></li>`).join('')}</ul>
             <p class="ask-sub">Paid so far: ${rupees(paid)} of ${rupees(payTotal)}.${next ? ` After that: ${rupees(next.amount)} at “${esc(next.milestone)}”${next.due ? `, around ${fmtDate(next.due)}` : ''}.` : ''}</p>
-            ${jumpBtn('#payments', 'Show payments')}
+            ${tentNote}${jumpBtn('#payments', 'Show payments')}
             ${waBtn(`I'd like to talk about the payment for "${dueNow[0].milestone}".`, 'Message the studio about this payment')}`
-          : `<p>Nothing is due right now.</p><p class="ask-sub">Paid so far: ${rupees(paid)} of ${rupees(payTotal)}.${next ? ` Next: ${rupees(next.amount)} at “${esc(next.milestone)}”${next.due ? `, around ${fmtDate(next.due)}` : ''}.` : ''}</p>${jumpBtn('#payments', 'Show payments')}`,
+          : `<p>Nothing is due right now.</p><p class="ask-sub">Paid so far: ${rupees(paid)} of ${rupees(payTotal)}.${next ? ` Next: ${rupees(next.amount)} at “${esc(next.milestone)}”${next.due ? `, around ${fmtDate(next.due)}` : ''}.` : ''}</p>${tentNote}${jumpBtn('#payments', 'Show payments')}`,
         chips: ['What have I paid so far?', 'What is the total cost?', 'What is next?']
       };
     }
@@ -955,8 +998,8 @@
     if (t === 'cost') {
       // no BOQ yet, but the instalments were typed as amounts: their total is the contract value
       if (!groups.length && payBase > 0) return {
-        html: `<p>The total contract value is <b>${rupees(payBase)}</b>${payTotal !== payBase ? `, or <b>${rupees(payTotal)}</b> with ${gstPct}% GST` : ''}, paid in ${pays.length} instalment${pays.length === 1 ? '' : 's'}.</p>
-          <p class="ask-sub">A detailed bill of quantities hasn't been added for this project.</p>
+        html: `<p>The ${payState.state === 'tentative' ? 'estimated' : 'total'} contract value is <b>${rupees(payBase)}</b>${payTotal !== payBase ? `, or <b>${rupees(payTotal)}</b> with ${gstPct}% GST` : ''}, paid in ${pays.length} instalment${pays.length === 1 ? '' : 's'}.</p>${tentNote}
+          <p class="ask-sub">${payState.state === 'tentative' ? 'The studio’s tentative bill of quantities is in the Bill of quantities section; it will be sent to you for approval.' : 'A detailed bill of quantities hasn\'t been added for this project.'}</p>
           ${jumpBtn('#payments', 'Show payments')}`,
         chips: ['What have I paid so far?', 'How much do I owe?', 'What is the next payment?']
       };

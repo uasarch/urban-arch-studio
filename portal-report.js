@@ -61,7 +61,21 @@
     return { state: count ? 'pending' : 'approved', last, diff, gstChanged, gstThen, gstNow, count, valueNow, valueThen: boqValue(last.boq, gstThen), list };
   };
   const when = t => (t ? new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
-  window.portalBoq = { rows: boqRows, heads: boqHeads, flat: boqFlat, diff: boqDiff, status: boqStatus, value: boqValue, when };
+  // which BOQ the contract payments are worked out from, and whether that schedule is tentative or final.
+  // Until the client approves the BOQ they are shown, the schedule follows the studio's latest BOQ, sent or not
+  // (boqDraft; the portal gets null when it is the same as boq) and is tentative. Once approved, it follows the
+  // approved BOQ and is final; later unsent changes leave it alone until they are sent. Without approvals switched
+  // on, or with no BOQ at all (typed instalment amounts), it follows boq and has no label (state '').
+  const payState = (pr, off = window.portalBoq.off) => {
+    if (off) return { boq: pr.boq || [], state: '' };
+    const S = boqStatus(pr);
+    if (S.state === 'approved') return { boq: pr.boq, state: 'final', version: S.last.version, at: S.last.approved_at };
+    const boq = pr.boqDraft || pr.boq || [];
+    return { boq, state: boqFlat(boq).length ? 'tentative' : '' };
+  };
+  const payContract = pr => boqFlat(payState(pr).boq).reduce((s, i) => s + i.amount, 0);
+  // off: approvals are not switched on (the pages set it from the loaded data)
+  window.portalBoq = { rows: boqRows, heads: boqHeads, flat: boqFlat, diff: boqDiff, status: boqStatus, value: boqValue, when, payState, payContract, off: false };
   const boqGroup = (group, gi, items) => {
     const amount = items.reduce((s, i) => s + i.amount, 0);
     return { group, gi, items, amount, done: amount ? items.reduce((s, i) => s + i.amount * i.done / 100, 0) / amount * 100 : 0 };
@@ -80,7 +94,8 @@
     const overall = contract ? groups.reduce((s, g) => s + g.amount * g.done / 100, 0) / contract * 100 : 0;
     const gstPct = Math.max(0, +P.gst || 0), gst = contract * gstPct / 100, total = contract + gst; // payments are shares of the total with GST
     // a project without a BOQ has typed instalment amounts (amt): the payments' total is their sum
-    const payBase = contract > 0 ? contract : (pr.payments || []).reduce((s, p) => s + Math.max(0, +p.amt || 0), 0), payGst = payBase * gstPct / 100;
+    const pc = payContract(pr); // the BOQ value the payments follow (see payState)
+    const payBase = pc > 0 ? pc : (pr.payments || []).reduce((s, p) => s + Math.max(0, +p.amt || 0), 0), payGst = payBase * gstPct / 100;
     const pays = (pr.payments || []).map(p => {
       const status = p.paid ? 'Paid' : p.due && day(p.due) < TODAY ? 'Overdue' : p.due && daysBetween(TODAY, day(p.due)) <= 30 ? 'Due soon' : 'Upcoming';
       const f = (+p.pct || 0) / 100, base = payBase * f, pgst = p.noGst ? 0 : payGst * f;
@@ -101,7 +116,9 @@
     });
     const updates = [...(pr.updates || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const drawings = [...(pr.drawings || [])].sort((a, b) => (a.cat || '').localeCompare(b.cat || '') || (b.date || '').localeCompare(a.date || ''));
-    return { P, title: P.title || 'Untitled project', groups, contract, payBase, gstPct, gst, total, payTotal: payBase + payGst * (1 - (pr.payments || []).filter(p => p.noGst).reduce((s, p) => s + (+p.pct || 0), 0) / 100), overall, pays, paid, due, fee, feeGstPct, design, vendors, stages, updates, drawings };
+    // a tentative schedule from a BOQ not yet sent to the client: the PDF shows that BOQ under Payments
+    const ps = payState(pr), srcGroups = ps.state === 'tentative' && pr.boqDraft ? ps.boq.map((g, gi) => ({ g, gi, rows: boqRows(g) })).filter(x => x.rows.length).map(({ g, gi, rows: items }) => boqGroup(g.group, gi, items)) : null;
+    return { P, title: P.title || 'Untitled project', groups, contract, payBase, payState: ps, srcGroups, gstPct, gst, total, payTotal: payBase + payGst * (1 - (pr.payments || []).filter(p => p.noGst).reduce((s, p) => s + (+p.pct || 0), 0) / 100), overall, pays, paid, due, fee, feeGstPct, design, vendors, stages, updates, drawings };
   }
 
   const loaded = {};
@@ -182,9 +199,16 @@
             ...boqHeads(g.items, n).map(h => [`${'&nbsp;&nbsp;&nbsp;'.repeat(h.depth)}<b><i>${esc(h.name)}</i></b>`, '', '', '', `<b><i>${rupees(h.amount)}</i></b>`, ...dn('')]),
             ['&nbsp;&nbsp;&nbsp;'.repeat(i.trail.length) + esc(i.name), i.qty.toLocaleString('en-IN'), esc(i.unit), rupees(i.rate), `<b>${rupees(i.amount)}</b>`, ...dn(`${i.done}%`)]]), [1, 3, 4, 5])}`).join('') +
           `<p class="total"><span>${part ? 'Total of selected items' : 'Total contract value'}</span><b>${rupees(bSum)}</b></p>` +
-          (m.gstPct ? `<p class="total"><span>GST ${m.gstPct}%</span><b>${rupees(bGst)}</b></p><p class="total"><span>${part ? 'Selected items including GST' : 'Total including GST'}</span><b>${rupees(bSum + bGst)}</b></p>` : '') : `<p class="none">${all ? 'No items selected.' : 'Not added yet.'}</p>`}
+          (m.gstPct ? `<p class="total"><span>GST ${m.gstPct}%</span><b>${rupees(bGst)}</b></p><p class="total"><span>${part ? 'Selected items including GST' : 'Total including GST'}</span><b>${rupees(bSum + bGst)}</b></p>` : '') : (m.srcGroups ? '' : `<p class="none">${all ? 'No items selected.' : 'Not added yet.'}</p>`)}
+        ${has('boq') && m.srcGroups ? (S => `<h3>${m.groups.length ? 'Tentative revision, not sent yet' : 'Tentative BOQ'}</h3><p class="meta">The studio’s estimate, not yet sent for the client’s approval. The payment schedule is worked out from it for now.</p>
+          ${table(['Item', 'Qty', 'Unit', 'Rate', 'Amount'], m.srcGroups.flatMap(g => [[`<b>${esc(g.group || 'Items')}</b>`, '', '', '', `<b>${rupees(g.amount)}</b>`],
+            ...g.items.flatMap((i, n) => [...boqHeads(g.items, n).map(h => [`${'&nbsp;&nbsp;&nbsp;'.repeat(h.depth + 1)}<b><i>${esc(h.name)}</i></b>`, '', '', '', `<i>${rupees(h.amount)}</i>`]),
+              ['&nbsp;&nbsp;&nbsp;'.repeat(i.trail.length + 1) + esc(i.name), i.qty.toLocaleString('en-IN'), esc(i.unit), rupees(i.rate), rupees(i.amount)]])]), [1, 3, 4])}
+          <p class="total"><span>Tentative contract value</span><b>${rupees(S)}</b></p>${m.gstPct ? `<p class="total"><span>Including ${m.gstPct}% GST</span><b>${rupees(S * (1 + m.gstPct / 100))}</b></p>` : ''}`)(m.srcGroups.reduce((s, g) => s + g.amount, 0)) : ''}
 
-        ${has('payments') ? `<h2>Payments</h2>
+        ${has('payments') ? `<h2>Payments${m.payState.state === 'tentative' ? ' (tentative)' : ''}</h2>
+        ${m.pays.length && m.payState.state === 'tentative' ? '<p class="meta">Tentative schedule, worked out from the studio’s BOQ estimate. It becomes final once the client approves the BOQ.</p>' : ''}
+        ${m.pays.length && m.payState.state === 'final' ? `<p class="meta">Final schedule, as per the BOQ the client approved on ${esc(when(m.payState.at))} (version ${esc(m.payState.version)}).</p>` : ''}
         ${table(['Milestone', 'Share', 'Amount', m.gstPct ? `GST ${m.gstPct}%` : 'GST', 'Total', 'Due date', 'Status', ...invCol(m.pays)], [...m.pays.map(p => [`<b>${esc(p.milestone)}</b>`, `${+(+p.pct || 0).toFixed(2)}%`, rupees(p.base), p.noGst ? 'No GST' : rupees(p.gst), `<b>${rupees(p.amount)}</b>`, fmtDate(p.due) || '–', p.paid ? `Paid ${fmtDate(p.paid)}` : esc(p.status), ...invOf(m.pays, p)]),
           ...(m.pays.length ? [(T => ['<b>Total</b>', `<b>${+T('pct').toFixed(2)}%</b>`, `<b>${rupees(T('base'))}</b>`, `<b>${rupees(T('gst'))}</b>`, `<b>${rupees(T('amount'))}</b>`, '', '', ...invOf(m.pays, {}).map(() => '')])(k => m.pays.reduce((s, p) => s + (+p[k] || 0), 0))] : [])], [1, 2, 3, 4])}
         ${m.pays.length ? `<p class="total"><span>Paid ${rupees(m.paid)} · Balance</span><b>${rupees(m.payTotal - m.paid)}</b></p>` : ''}` : ''}
@@ -285,8 +309,8 @@
         ...ms.flatMap(m => m.stages.map(s => [m.title, s.name, D(s.ps), D(s.pe), D(s.as), D(s.ae), s.progress, s.status]))],
       BOQ: [['Project', 'Group', 'Sub-group', 'Item', 'Qty', 'Unit', 'Rate (₹)', 'Amount (₹)', '% done'],
         ...ms.flatMap((m, k) => pickedGroups(projects[k], m, opts).flatMap(g => g.items.map(i => [m.title, g.group, i.sub || '', i.name, i.qty, i.unit, i.rate, i.amount, i.done])))],
-      Payments: [['Project', 'Milestone', 'Share %', 'Amount before GST (₹)', 'GST (₹)', 'Total (₹)', 'Due date', 'Received on', 'Status', 'Invoice'],
-        ...ms.flatMap(m => m.pays.map(p => [m.title, p.milestone, +(+p.pct || 0).toFixed(2), Math.round(p.base), Math.round(p.gst), Math.round(p.amount), D(p.due), D(p.paid), p.status, inv(p)]))],
+      Payments: [['Project', 'Milestone', 'Share %', 'Amount before GST (₹)', 'GST (₹)', 'Total (₹)', 'Due date', 'Received on', 'Status', 'Invoice', 'Schedule'],
+        ...ms.flatMap(m => m.pays.map(p => [m.title, p.milestone, +(+p.pct || 0).toFixed(2), Math.round(p.base), Math.round(p.gst), Math.round(p.amount), D(p.due), D(p.paid), p.status, inv(p), { tentative: 'Tentative', final: 'Final' }[m.payState.state] || '']))],
       'Design fee': [['Project', 'Stage', 'Share %', 'Amount before GST (₹)', 'GST (₹)', 'Total (₹)', 'Due date', 'Received on', 'Status', 'Invoice'],
         ...ms.flatMap(m => m.design.map(p => [m.title, p.milestone, +(+p.pct || 0).toFixed(2), Math.round(p.base), Math.round(p.gst), Math.round(p.amount), D(p.due), D(p.paid), p.status, inv(p)]))],
       Vendors: [['Project', 'Vendor', 'Work', 'Amount before GST (₹)', 'GST %', 'GST (₹)', 'Total (₹)', 'Due date', 'Paid on', 'Status', 'Invoice'],

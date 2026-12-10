@@ -15,7 +15,7 @@
   const PH = src => (DB ? DB.photoUrl(src) : src); // private site photos -> signed links
 
   let data = { clients: [], projects: [] };
-  const reload = async () => { data = await DB.load('staff'); };
+  const reload = async () => { data = await DB.load('staff'); window.portalBoq.off = !!data.approvalsOff; };
   // Client logins live in data.clients; a project names its login in project.login.username.
   // One client can have several projects on the same login.
   const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
@@ -54,11 +54,14 @@
     const today = new Date(todayISO + 'T00:00:00');
     const soon = p => !p.paid && p.due && (new Date(p.due + 'T00:00:00') - today) / 86400000 <= 30;
     const fee = Math.max(0, +((pr.project || {}).designFee) || 0), feeGst = fee * Math.max(0, +((pr.project || {}).designGst) || 0) / 100;
-    // without a BOQ the instalments are typed amounts (amt), and the payments' total is their sum
-    const payBase = contract > 0 ? contract : (pr.payments || []).reduce((s, p) => s + Math.max(0, +p.amt || 0), 0), payGst = payBase * gstPct / 100;
+    // the BOQ value the instalments follow: the studio's latest BOQ while the client hasn't approved it (a tentative
+    // schedule), the approved one after (final); see portalBoq.payState in portal-report.js.
+    // Without a BOQ the instalments are typed amounts (amt), and the payments' total is their sum
+    const payContract = window.portalBoq.payContract(pr);
+    const payBase = payContract > 0 ? payContract : (pr.payments || []).reduce((s, p) => s + Math.max(0, +p.amt || 0), 0), payGst = payBase * gstPct / 100;
     const due = (pr.payments || []).filter(soon).reduce((s, p) => s + (payBase + (p.noGst ? 0 : payGst)) * (+p.pct || 0) / 100, 0)
       + (pr.designPays || []).filter(soon).reduce((s, p) => s + (fee + (p.noGst ? 0 : feeGst)) * (+p.pct || 0) / 100, 0);
-    return { contract, gstPct, gst, total, payBase, progress: contract ? done / contract * 100 : 0, due };
+    return { contract, gstPct, gst, total, payContract, payBase, progress: contract ? done / contract * 100 : 0, due };
   };
 
   /* ---------- Views ---------- */
@@ -297,7 +300,7 @@
   // [milestone, share %, amount]: the amount (if given) fills in a project with no BOQ, whose instalments are typed as amounts
   const sameStages = (st, type) => { const t = STAGE_TEMPLATES[type]; return !!t && t.length === st.length && t.every((n, i) => st[i].name === n); };
   // with a BOQ the shares apply to its value (the amounts are then fixed from them)
-  const payTemplate = type => { const boq = totals(cur).contract > 0; return (PAY_TEMPLATES[type] || []).map(([milestone, pct, amt]) => ({ milestone, pct, ...(amt && !boq ? { amt } : {}), due: null, paid: null })); };
+  const payTemplate = type => { const boq = totals(cur).payContract > 0; return (PAY_TEMPLATES[type] || []).map(([milestone, pct, amt]) => ({ milestone, pct, ...(amt && !boq ? { amt } : {}), due: null, paid: null })); };
   const samePct = (a, b) => Math.abs((+a || 0) - b) < 1e-6; // shares worked out from amounts can be off in the last decimals
   // still exactly one of the usual schedules, with no dates entered: safe to swap for another type's
   const isUsualSchedule = ps => !ps.length || Object.values(PAY_TEMPLATES).some(t => t.length === ps.length &&
@@ -487,7 +490,7 @@
   // one instalment's figures: before GST, its GST (none if it is marked "no GST") and its total
   const payRow = (key, p) => { const base = SCHED[key].base() * (+p.pct || 0) / 100, g = p.noGst ? 0 : base * SCHED[key].gstPct() / 100; return { base, gst: g, total: base + g }; };
   // a project with no BOQ yet: the contract instalments are typed as amounts, and their shares follow from them
-  const byAmount = key => key === 'payments' && !(totals(cur).contract > 0);
+  const byAmount = key => key === 'payments' && !(totals(cur).payContract > 0);
   // the last instalment is never typed: it is always what is left of 100% (typed amounts: every share is worked out)
   // Contract with a BOQ: each instalment keeps its rupee amount (amt) and its share follows from it, so a change to the
   // BOQ value moves only the last instalment.
@@ -495,7 +498,7 @@
     const ps = cur[key], last = ps.length - 1;
     if (byAmount(key)) { const s = ps.reduce((t, x) => t + Math.max(0, +x.amt || 0), 0); if (s > 0) ps.forEach(x => { x.pct = Math.max(0, +x.amt || 0) / s * 100; }); return; }
     if (key === 'payments' && last >= 0) {
-      const c = totals(cur).contract;
+      const c = totals(cur).payContract;
       ps.forEach((p, i) => {
         if (i === last) return;
         if (p.amt == null || p.amt === '') p.amt = c * (+p.pct || 0) / 100; // a new row, or one from a schedule template
@@ -508,7 +511,7 @@
     if (last >= 0) ps[last].pct = Math.max(0, 100 - ps.slice(0, last).reduce((s, x) => s + (+x.pct || 0), 0));
   };
   // when a project opens, or a schedule is swapped in: fix each contract instalment's amount at today's BOQ value
-  const freezePays = () => { const c = totals(cur).contract; if (c > 0) cur.payments.forEach(p => { p.amt = c * (+p.pct || 0) / 100; }); };
+  const freezePays = () => { const c = totals(cur).payContract; if (c > 0) cur.payments.forEach(p => { p.amt = c * (+p.pct || 0) / 100; }); };
   const put = (k, txt) => { const e = document.querySelector(`[data-calc="${k}"]`); if (e) e.textContent = txt; };
   // after a share, amount or GST box changes, refresh every row and the totals (but not the box being typed in)
   function balancePays(key, el) {
@@ -570,14 +573,21 @@
     put('vp-sumAmt', rupees(S('base'))); put('vp-sumGst', rupees(S('gst'))); put('vp-sumTot', rupees(S('total')));
     put('vp-client', rupees(S('total', v => v.show)));
   }
+  // tentative or final: the contract schedule follows the studio's latest BOQ until the client approves it (portalBoq.payState)
+  function schedBanner(t) {
+    const st = window.portalBoq.payState(cur), unsent = !boqSame(cur.boqDraft, cur.boq);
+    if (st.state === 'tentative') return `<div class="ad-ap unapproved"><p><i class="fa-solid fa-hourglass-half"></i> <b>Tentative schedule.</b> The amounts follow your latest BOQ (${rupees(t.payContract)} before GST)${unsent ? ', including changes not sent to the client yet' : ''}. Once you Save, the client sees this schedule marked as tentative. It becomes final by itself when the client approves the BOQ${unsent ? ', so send the revision from the BOQ tab when it is ready' : ''}.</p></div>`;
+    if (st.state === 'final') return `<div class="ad-ap approved"><p><i class="fa-solid fa-circle-check"></i> <b>Final schedule,</b> as per the BOQ the client approved on ${esc(apWhen(st.at))} (version ${esc(st.version)}).${unsent ? ' Your BOQ changes not sent yet don’t change it. Once you send them, the schedule follows the new BOQ and is tentative again until the client approves.' : ''}</p></div>`;
+    return unsent ? `<p class="ad-hint ad-warn"><i class="fa-solid fa-circle-info"></i> The BOQ tab has changes not sent to the client yet. The payments follow the BOQ the client sees (${rupees(t.payContract)}) until you send the revision.</p>` : '';
+  }
   function tabPayments() {
     const t = totals(cur);
     const SEGS = [['contract', 'Contract (BOQ)'], ['design', 'Design fee'], ['vendors', 'Payments to vendors']];
     let body = '';
     if (paySeg === 'contract') body = `
-      ${boqSame(cur.boqDraft, cur.boq) ? '' : `<p class="ad-hint ad-warn"><i class="fa-solid fa-circle-info"></i> The BOQ tab has changes not sent to the client yet. The payments follow the BOQ the client sees (${rupees(t.contract)}) until you send the revision.</p>`}
-      <p class="ad-hint">${t.contract > 0
-        ? `Each instalment is a share of the contract value from the BOQ (${rupees(t.contract)}${t.gstPct ? `, plus ${t.gstPct}% GST = ${rupees(t.total)}` : ''}). Type either the share or the amount before GST. The last instalment can't be typed: it is always what is left, so the total tallies.`
+      ${schedBanner(t)}
+      <p class="ad-hint">${t.payContract > 0
+        ? `Each instalment is a share of the contract value from the BOQ (${rupees(t.payContract)}${t.gstPct ? `, plus ${t.gstPct}% GST = ${rupees(t.payContract * (1 + t.gstPct / 100))}` : ''}). Type either the share or the amount before GST. The last instalment can't be typed: it is always what is left, so the total tallies.`
         : `This project has no BOQ yet, so type each instalment's amount before GST, the last one too. The contract value is their total, and the shares are worked out for you. Once a BOQ is added, the instalments become the same shares of the BOQ value.`} Untick GST on an instalment that is paid without GST. Enter the date when a payment is received, and attach its invoice with the clip (PDF or photo); the client can open it once you Save.</p>
       <div class="ad-form ad-fee">
         <label class="pt-field"><span>GST on contract (%)</span><input type="number" min="0" max="100" step="any" data-gst value="${t.gstPct || ''}" placeholder="e.g. 18"></label>
