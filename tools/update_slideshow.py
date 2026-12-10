@@ -26,6 +26,11 @@ ORIGINALS = ROOT.parent / "slideshow-photos-originals"
 IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".avif"}
 MAX_SIDE = 2400
 MAX_BYTES = 1_200_000
+# The slideshow is the first thing the home page loads, so a photo saved at very high quality
+# (more bytes per pixel than this) is re-saved at web quality once. Re-saved photos carry the
+# JPEG comment WEB_MARK, so they are never compressed a second time.
+MAX_BYTES_PER_PIXEL = 0.3
+WEB_MARK = b"uas-web"
 ALT = "Urban Arch Studio project"
 
 
@@ -44,7 +49,9 @@ def shrink(folder):
         if not f.is_file() or f.suffix.lower() not in IMAGE_TYPES:
             continue
         with Image.open(f) as im:
-            if not (max(im.size) > MAX_SIDE or f.stat().st_size > MAX_BYTES or f.suffix.lower() == ".png"):
+            heavy = (f.stat().st_size > MAX_BYTES_PER_PIXEL * im.size[0] * im.size[1]
+                     and im.info.get("comment") != WEB_MARK)
+            if not (max(im.size) > MAX_SIDE or f.stat().st_size > MAX_BYTES or f.suffix.lower() == ".png" or heavy):
                 continue
             backup = ORIGINALS / folder.name / f.name
             backup.parent.mkdir(parents=True, exist_ok=True)
@@ -63,7 +70,7 @@ def shrink(folder):
             if out != f and out.exists():
                 out = f.with_name(f.stem + "-png.jpg")
             before = f.stat().st_size
-            im.save(out, "JPEG", quality=82, optimize=True, progressive=True)
+            im.save(out, "JPEG", quality=80, optimize=True, progressive=True, comment=WEB_MARK)
         if out != f:
             f.unlink()
         print(f"  shrunk {folder.name}/{f.name}: {before / 1e6:.1f} MB -> {out.stat().st_size / 1e6:.1f} MB")

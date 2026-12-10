@@ -51,6 +51,7 @@ def load_projects():
         p["id"] = pid
         # paths in projects.js are written for options/option-b/; make them site-root paths
         p["images"] = [re.sub(r"^(\.\./)+", "", u) for u in p.get("images", [])]
+        p["thumbs"] = [re.sub(r"^(\.\./)+", "", u) for u in p.get("thumbs", [])]
     return projects
 
 

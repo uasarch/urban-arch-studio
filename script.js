@@ -1,6 +1,11 @@
 /* The project list (options/option-b/data/projects.js) is shared with Option B, whose pages sit two
    folders down, so its photo paths start with ../../ - drop that here at the top of the site. */
-if (window.PROJECTS) PROJECTS.forEach(p => { if (p.images) p.images = p.images.map(u => u.replace(/^(\.\.\/)+/, '')); });
+if (window.PROJECTS) PROJECTS.forEach(p => {
+  if (p.images) p.images = p.images.map(u => u.replace(/^(\.\.\/)+/, ''));
+  if (p.thumbs) p.thumbs = p.thumbs.map(u => u.replace(/^(\.\.\/)+/, ''));
+});
+// the small copy of photo n (thumbs/, made by tools/update_project_photos.py) for cards and lists
+window.uasThumb = (p, n = 0) => (p.thumbs && p.thumbs[n]) || p.images[n];
 
 const STUDIO_EMAIL = 'utkarsh@urbanarchstudio.in';
 
@@ -160,7 +165,7 @@ if (grid && window.PROJECTS) {
     const p = PROJECTS[i];
     return `
     <a class="pj reveal" href="#p=${p.id}" data-index="${i}">
-      <div class="pj-media" style="--src:url('${esc(p.images[0])}')"><img src="${esc(p.images[0])}" alt="${esc(p.title)}" loading="lazy"></div>
+      <div class="pj-media" style="--src:url('${esc(uasThumb(p))}')"><img src="${esc(uasThumb(p))}" alt="${esc(p.title)}" loading="lazy"></div>
       <h3><span>${esc(p.title)}</span></h3>
       <p>${esc(p.location)} · ${startYear(p)}</p>
     </a>`;
@@ -540,7 +545,7 @@ if (home) {
     const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     track.innerHTML = pick.map((p, k) => `
       <a class="wk" href="projects.html#p=${p._id}">
-        <div class="wk-media"><img src="${esc(p.images[0])}" alt="${esc(p.title)}" loading="${k < 3 ? 'eager' : 'lazy'}"></div>
+        <div class="wk-media"><img src="${esc(uasThumb(p))}" alt="${esc(p.title)}" loading="${k < 3 ? 'eager' : 'lazy'}"></div>
         <div class="wk-meta"><span class="wk-n">${String(k + 1).padStart(2, '0')}</span><h3>${esc(p.title)}</h3></div>
         <p>${esc(p.location)} · ${esc(p.year)}</p>
       </a>`).join('') + `
@@ -572,7 +577,7 @@ if (home) {
   const catPhotos = {};
   if (P.length) {
     const newest = [...P].sort((x, y) => (startYear(y) - startYear(x)) || (endYear(y) - endYear(x)));
-    newest.forEach(p => { if (p.images && p.images[0]) (catPhotos[p.category] ||= []).push({ src: p.images[0], title: p.title }); });
+    newest.forEach(p => { if (p.images && p.images[0]) (catPhotos[p.category] ||= []).push({ src: uasThumb(p), title: p.title }); });
   }
   home.querySelectorAll('.disc-list a').forEach(a => {
     const cat = a.querySelector('[data-count]')?.dataset.count;

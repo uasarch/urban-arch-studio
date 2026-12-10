@@ -37,6 +37,14 @@ window.PROJECTS = [
       "1000x600",
       "1000x600"
     ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/1.jpg",
+      "../../thumbs/assets/uploads/2025/09/2.jpg",
+      "../../thumbs/assets/uploads/2025/09/4.jpg",
+      "../../thumbs/assets/uploads/2025/09/3.jpg",
+      "../../thumbs/assets/uploads/2025/09/6.jpg",
+      "../../thumbs/assets/uploads/2025/09/5.jpg"
+    ],
     "folder": "villa-rodrigues"
   },
   {
@@ -61,6 +69,10 @@ window.PROJECTS = [
     "sizes": [
       "1048x619",
       "2400x1695"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/kalyani-enclave/01.jpg?v=0e0a40e7",
+      "../../thumbs/project-photos/kalyani-enclave/03.jpg?v=ed1fa899"
     ],
     "folder": "kalyani-enclave"
   },
@@ -88,6 +100,11 @@ window.PROJECTS = [
       "1672x941",
       "2400x1696",
       "2400x2400"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/army-officer-s-living/01.jpg?v=385949ff",
+      "../../thumbs/project-photos/army-officer-s-living/03.jpg?v=d911f1bc",
+      "../../thumbs/project-photos/army-officer-s-living/04.jpg?v=29d5a5bc"
     ],
     "folder": "army-officer-s-living"
   },
@@ -121,6 +138,13 @@ window.PROJECTS = [
       "1672x941",
       "1672x941"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/ekal-foundation-skill-development-centre/01.jpg?v=54762baf",
+      "../../thumbs/project-photos/ekal-foundation-skill-development-centre/03.jpg?v=f03b722a",
+      "../../thumbs/project-photos/ekal-foundation-skill-development-centre/04.jpg?v=febc24c3",
+      "../../thumbs/project-photos/ekal-foundation-skill-development-centre/05.jpg?v=3299cc10",
+      "../../thumbs/project-photos/ekal-foundation-skill-development-centre/06.jpg?v=020a5e78"
+    ],
     "folder": "ekal-foundation-skill-development-centre"
   },
   {
@@ -145,6 +169,10 @@ window.PROJECTS = [
     "sizes": [
       "2400x1350",
       "2400x1350"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/outhouse-tharpakna/01.jpg?v=1c454be5",
+      "../../thumbs/project-photos/outhouse-tharpakna/02.jpg?v=468aa436"
     ],
     "folder": "outhouse-tharpakna"
   },
@@ -175,6 +203,12 @@ window.PROJECTS = [
       "1672x941",
       "1672x941"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/aashirvad/01.jpg?v=5fba750a",
+      "../../thumbs/project-photos/aashirvad/02.jpg?v=84322763",
+      "../../thumbs/project-photos/aashirvad/03.jpg?v=47572c31",
+      "../../thumbs/project-photos/aashirvad/04.jpg?v=eee0a552"
+    ],
     "folder": "aashirvad"
   },
   {
@@ -197,6 +231,9 @@ window.PROJECTS = [
     ],
     "sizes": [
       "1920x1080"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/chandrika-nivas/01.jpg?v=0db6b971"
     ],
     "folder": "chandrika-nivas"
   },
@@ -222,6 +259,10 @@ window.PROJECTS = [
     "sizes": [
       "1699x1050",
       "2400x1695"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/mridula-nivas/01.jpg?v=0a042ca7",
+      "../../thumbs/project-photos/mridula-nivas/03.jpg?v=4a6bb47d"
     ],
     "folder": "mridula-nivas"
   },
@@ -254,6 +295,13 @@ window.PROJECTS = [
       "1672x941",
       "1672x941"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/bungalow-extension/01.jpg?v=6a9ee2c0",
+      "../../thumbs/project-photos/bungalow-extension/03.jpg?v=30456a78",
+      "../../thumbs/project-photos/bungalow-extension/04.jpg?v=37c66c7f",
+      "../../thumbs/project-photos/bungalow-extension/05.jpg?v=4447479b",
+      "../../thumbs/project-photos/bungalow-extension/06.jpg?v=9fd8777e"
+    ],
     "folder": "bungalow-extension"
   },
   {
@@ -276,6 +324,9 @@ window.PROJECTS = [
     ],
     "sizes": [
       "1000x600"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/casa-coimbatore/01.jpg?v=f8a41bbe"
     ],
     "folder": "casa-coimbatore"
   },
@@ -301,6 +352,10 @@ window.PROJECTS = [
     "sizes": [
       "1000x600",
       "1000x600"
+    ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/2-8.jpg",
+      "../../thumbs/assets/uploads/2025/09/1-8.jpg"
     ],
     "folder": "basargarh-apartment"
   },
@@ -352,6 +407,22 @@ window.PROJECTS = [
       "1672x941",
       "1672x941",
       "2400x1717"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/statue-of-oneness/01.jpg?v=a8806ab8",
+      "../../thumbs/project-photos/statue-of-oneness/04.jpg?v=d8877789",
+      "../../thumbs/project-photos/statue-of-oneness/05.jpg?v=12a141fc",
+      "../../thumbs/project-photos/statue-of-oneness/06.jpg?v=3b9f8161",
+      "../../thumbs/project-photos/statue-of-oneness/07.jpg?v=1c641cb3",
+      "../../thumbs/project-photos/statue-of-oneness/08.jpg?v=1338afb1",
+      "../../thumbs/project-photos/statue-of-oneness/09.jpg?v=a2ea5754",
+      "../../thumbs/project-photos/statue-of-oneness/10.jpg?v=fe490a98",
+      "../../thumbs/project-photos/statue-of-oneness/11.jpg?v=739dc4c3",
+      "../../thumbs/project-photos/statue-of-oneness/12.jpg?v=799483cb",
+      "../../thumbs/project-photos/statue-of-oneness/13.jpg?v=97b25a97",
+      "../../thumbs/project-photos/statue-of-oneness/14.jpg?v=930baa4c",
+      "../../thumbs/project-photos/statue-of-oneness/15.jpg?v=460405c1",
+      "../../thumbs/project-photos/statue-of-oneness/16.jpg?v=da7d207e"
     ],
     "folder": "statue-of-oneness"
   },
@@ -425,6 +496,31 @@ window.PROJECTS = [
       "2160x1315",
       "2160x1146"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/reve-your-serene-abode/01.jpg?v=9dd1fbe4",
+      "../../thumbs/project-photos/reve-your-serene-abode/02.jpg?v=0ec7fd50",
+      "../../thumbs/project-photos/reve-your-serene-abode/03.JPG?v=e3fb43c9",
+      "../../thumbs/project-photos/reve-your-serene-abode/04.JPG?v=bf7106b1",
+      "../../thumbs/project-photos/reve-your-serene-abode/05.JPG?v=c1697c77",
+      "../../thumbs/project-photos/reve-your-serene-abode/06.jpg?v=6d1b7556",
+      "../../thumbs/project-photos/reve-your-serene-abode/07.jpg?v=e5b02264",
+      "../../thumbs/project-photos/reve-your-serene-abode/08.jpg?v=8e0c0eb5",
+      "../../thumbs/project-photos/reve-your-serene-abode/09.JPG?v=f6b1c3d2",
+      "../../thumbs/project-photos/reve-your-serene-abode/10.jpg?v=2c04e5e1",
+      "../../thumbs/project-photos/reve-your-serene-abode/11.JPG?v=dd279068",
+      "../../thumbs/project-photos/reve-your-serene-abode/12.JPG?v=6328e769",
+      "../../thumbs/project-photos/reve-your-serene-abode/13.jpg?v=0c71337a",
+      "../../thumbs/project-photos/reve-your-serene-abode/14.JPG?v=d1153ac7",
+      "../../thumbs/project-photos/reve-your-serene-abode/15.JPG?v=b94bd59a",
+      "../../thumbs/project-photos/reve-your-serene-abode/16.JPG?v=90d2ff1e",
+      "../../thumbs/project-photos/reve-your-serene-abode/17.JPG?v=802328e8",
+      "../../thumbs/project-photos/reve-your-serene-abode/18.JPG?v=a39a2074",
+      "../../thumbs/project-photos/reve-your-serene-abode/19.JPG?v=c48e4356",
+      "../../thumbs/project-photos/reve-your-serene-abode/20.JPG?v=b6dec635",
+      "../../thumbs/project-photos/reve-your-serene-abode/21.jpg?v=2c04e5e1",
+      "../../thumbs/project-photos/reve-your-serene-abode/22.JPG?v=56a85f40",
+      "../../thumbs/project-photos/reve-your-serene-abode/23.JPG?v=52b42125"
+    ],
     "folder": "reve-your-serene-abode"
   },
   {
@@ -450,6 +546,10 @@ window.PROJECTS = [
       "1672x941",
       "2400x1695"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/farmhouse-amliya-kalyanpur/01.jpg?v=9f5ea4a4",
+      "../../thumbs/project-photos/farmhouse-amliya-kalyanpur/02.jpg?v=4abf7cac"
+    ],
     "folder": "farmhouse-amliya-kalyanpur"
   },
   {
@@ -472,6 +572,9 @@ window.PROJECTS = [
     ],
     "sizes": [
       "2400x1695"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/bangalore-iim-plot/01.jpg?v=60d83431"
     ],
     "folder": "bangalore-iim-plot"
   },
@@ -504,6 +607,13 @@ window.PROJECTS = [
       "2400x1350",
       "2400x1695"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/rameshwaram-village/01.jpg?v=9cab9a2a",
+      "../../thumbs/project-photos/rameshwaram-village/02.jpg?v=7972f70b",
+      "../../thumbs/project-photos/rameshwaram-village/03.jpg?v=f8b131c1",
+      "../../thumbs/project-photos/rameshwaram-village/04.jpg?v=273ca437",
+      "../../thumbs/project-photos/rameshwaram-village/05.jpg?v=657ce724"
+    ],
     "folder": "rameshwaram-village"
   },
   {
@@ -532,6 +642,12 @@ window.PROJECTS = [
       "1672x941",
       "1672x941",
       "2400x1695"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/rv-community-center/01.jpg?v=528ed0c4",
+      "../../thumbs/project-photos/rv-community-center/02.jpg?v=33c0bdbf",
+      "../../thumbs/project-photos/rv-community-center/03.jpg?v=b5d5e385",
+      "../../thumbs/project-photos/rv-community-center/04.jpg?v=e7493fb3"
     ],
     "folder": "rv-community-center"
   },
@@ -563,6 +679,12 @@ window.PROJECTS = [
       "1672x941",
       "1672x941"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/rv-temple/01.jpg?v=ea7f6299",
+      "../../thumbs/project-photos/rv-temple/02.jpg?v=22661a7b",
+      "../../thumbs/project-photos/rv-temple/03.jpg?v=1bef6d74",
+      "../../thumbs/project-photos/rv-temple/04.jpg?v=11c40e67"
+    ],
     "folder": "rv-temple"
   },
   {
@@ -587,6 +709,10 @@ window.PROJECTS = [
     "sizes": [
       "1672x941",
       "2400x1695"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/hitesh/01.jpg?v=4c3eeb95",
+      "../../thumbs/project-photos/hitesh/02.jpg?v=9fe7037d"
     ],
     "folder": "hitesh"
   },
@@ -617,6 +743,12 @@ window.PROJECTS = [
       "1672x941",
       "1672x941",
       "1672x941"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/sports-complex/01.jpg?v=a8d3deca",
+      "../../thumbs/project-photos/sports-complex/03.jpg?v=113fc298",
+      "../../thumbs/project-photos/sports-complex/04.jpg?v=4dbe70a7",
+      "../../thumbs/project-photos/sports-complex/05.jpg?v=73fec7a6"
     ],
     "folder": "sports-complex"
   },
@@ -653,6 +785,15 @@ window.PROJECTS = [
       "2400x1695",
       "1181x824"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/shree-radhe/01.jpg?v=06ef5aa4",
+      "../../thumbs/project-photos/shree-radhe/03.jpg?v=a393c72b",
+      "../../thumbs/project-photos/shree-radhe/04.jpg?v=d8c7606c",
+      "../../thumbs/project-photos/shree-radhe/05.jpg?v=319493d5",
+      "../../thumbs/project-photos/shree-radhe/06.jpg?v=e7ecc0de",
+      "../../thumbs/project-photos/shree-radhe/07.jpg?v=9f8e4149",
+      "../../thumbs/project-photos/shree-radhe/08.jpg?v=b021b443"
+    ],
     "folder": "shree-radhe"
   },
   {
@@ -676,6 +817,9 @@ window.PROJECTS = [
     "sizes": [
       "2400x1695"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/narendra-enclave/03.jpg?v=7d705ee3"
+    ],
     "folder": "narendra-enclave"
   },
   {
@@ -698,6 +842,9 @@ window.PROJECTS = [
     ],
     "sizes": [
       "1468x1071"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/vishakhapatnam-project/01.jpg?v=008c4920"
     ],
     "folder": "vishakhapatnam-project"
   },
@@ -726,6 +873,11 @@ window.PROJECTS = [
       "2400x1695",
       "1467x1072"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/rameshwaram-gardens/01.jpg?v=7b202ee8",
+      "../../thumbs/project-photos/rameshwaram-gardens/02.jpg?v=f451d5be",
+      "../../thumbs/project-photos/rameshwaram-gardens/04.jpg?v=b742cb7b"
+    ],
     "folder": "rameshwaram-gardens"
   },
   {
@@ -750,6 +902,10 @@ window.PROJECTS = [
     "sizes": [
       "1671x941",
       "2400x1695"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/srinivas/01.jpg?v=d71d811c",
+      "../../thumbs/project-photos/srinivas/02.jpg?v=7a82eb4a"
     ],
     "folder": "srinivas"
   },
@@ -790,6 +946,17 @@ window.PROJECTS = [
       "2400x1695",
       "2400x1695"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/rg-bungalow/01.jpg?v=68ad1aee",
+      "../../thumbs/project-photos/rg-bungalow/02.jpg?v=1a98ec7d",
+      "../../thumbs/project-photos/rg-bungalow/03.jpg?v=4e7ada4e",
+      "../../thumbs/project-photos/rg-bungalow/04.jpg?v=73830597",
+      "../../thumbs/project-photos/rg-bungalow/05.jpg?v=936649cf",
+      "../../thumbs/project-photos/rg-bungalow/06.jpg?v=234a22c4",
+      "../../thumbs/project-photos/rg-bungalow/07.jpg?v=da7dfd63",
+      "../../thumbs/project-photos/rg-bungalow/08.jpg?v=68765670",
+      "../../thumbs/project-photos/rg-bungalow/09.jpg?v=9b90fcd7"
+    ],
     "folder": "rg-bungalow"
   },
   {
@@ -814,6 +981,10 @@ window.PROJECTS = [
     "sizes": [
       "1672x941",
       "2400x1695"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/keshav-kunj/01.jpg?v=ac477cb6",
+      "../../thumbs/project-photos/keshav-kunj/02.jpg?v=bb76abc7"
     ],
     "folder": "keshav-kunj"
   },
@@ -848,6 +1019,14 @@ window.PROJECTS = [
       "2400x2400",
       "2400x2400"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/oak-serenity/01.jpg?v=9921a6fd",
+      "../../thumbs/project-photos/oak-serenity/02.jpg?v=ae921fe8",
+      "../../thumbs/project-photos/oak-serenity/03.jpg?v=3b6292d3",
+      "../../thumbs/project-photos/oak-serenity/04.jpg?v=c7a85711",
+      "../../thumbs/project-photos/oak-serenity/05.jpg?v=d230482d",
+      "../../thumbs/project-photos/oak-serenity/06.jpg?v=57a7e7c7"
+    ],
     "folder": "oak-serenity"
   },
   {
@@ -873,6 +1052,10 @@ window.PROJECTS = [
       "1672x941",
       "2400x1695"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/induneil/01.jpg?v=b75bc61a",
+      "../../thumbs/project-photos/induneil/03.jpg?v=00b509f8"
+    ],
     "folder": "induneil"
   },
   {
@@ -895,6 +1078,9 @@ window.PROJECTS = [
     ],
     "sizes": [
       "2400x1695"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/sinheshwar-niwas/01.jpg?v=76eda073"
     ],
     "folder": "sinheshwar-niwas"
   },
@@ -921,6 +1107,10 @@ window.PROJECTS = [
       "1672x941",
       "2400x1695"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/devkinandan/01.jpg?v=1aa02282",
+      "../../thumbs/project-photos/devkinandan/02.jpg?v=82a26919"
+    ],
     "folder": "devkinandan"
   },
   {
@@ -945,6 +1135,10 @@ window.PROJECTS = [
     "sizes": [
       "1536x1024",
       "2400x1695"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/bhagat-bhavan/01.jpg?v=dac8f8f2",
+      "../../thumbs/project-photos/bhagat-bhavan/02.jpg?v=25598a64"
     ],
     "folder": "bhagat-bhavan"
   },
@@ -975,6 +1169,12 @@ window.PROJECTS = [
       "2400x1695",
       "2400x1695"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/sdm-house/01.jpg?v=6b538085",
+      "../../thumbs/project-photos/sdm-house/02.jpg?v=6d4a5afd",
+      "../../thumbs/project-photos/sdm-house/03.jpg?v=01d56bec",
+      "../../thumbs/project-photos/sdm-house/04.jpg?v=0ac96ea0"
+    ],
     "folder": "sdm-house"
   },
   {
@@ -997,6 +1197,9 @@ window.PROJECTS = [
     ],
     "sizes": [
       "2400x1695"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/uma-enclave/01.jpg?v=4ac1134d"
     ],
     "folder": "uma-enclave"
   },
@@ -1024,6 +1227,11 @@ window.PROJECTS = [
       "1659x948",
       "1659x948",
       "1659x948"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/pharmacy-dashmesh/01.jpg?v=cc31883f",
+      "../../thumbs/project-photos/pharmacy-dashmesh/02.jpg?v=b4225aeb",
+      "../../thumbs/project-photos/pharmacy-dashmesh/03.jpg?v=397b3c2f"
     ],
     "folder": "pharmacy-dashmesh"
   },
@@ -1080,6 +1288,25 @@ window.PROJECTS = [
       "1000x600",
       "1000x600"
     ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/a1.jpg",
+      "../../thumbs/assets/uploads/2025/09/a2.jpg",
+      "../../thumbs/assets/uploads/2025/09/a3.jpg",
+      "../../thumbs/assets/uploads/2025/09/a5.jpg",
+      "../../thumbs/assets/uploads/2025/09/a6.jpg",
+      "../../thumbs/assets/uploads/2025/09/a7.jpg",
+      "../../thumbs/assets/uploads/2025/09/a8.jpg",
+      "../../thumbs/assets/uploads/2025/09/a9.jpg",
+      "../../thumbs/assets/uploads/2025/09/a10.jpg",
+      "../../thumbs/assets/uploads/2025/09/a11.jpg",
+      "../../thumbs/assets/uploads/2025/09/a12.jpg",
+      "../../thumbs/assets/uploads/2025/09/a13.jpg",
+      "../../thumbs/assets/uploads/2025/09/a14.jpg",
+      "../../thumbs/assets/uploads/2025/09/a16.jpg",
+      "../../thumbs/assets/uploads/2025/09/a15.jpg",
+      "../../thumbs/assets/uploads/2025/09/a17.jpg",
+      "../../thumbs/assets/uploads/2025/09/a18.jpg"
+    ],
     "folder": "a-bangani-and-associates-office"
   },
   {
@@ -1115,6 +1342,15 @@ window.PROJECTS = [
       "1000x600",
       "1000x600"
     ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/2-26.jpg",
+      "../../thumbs/assets/uploads/2025/09/1-29.jpg",
+      "../../thumbs/assets/uploads/2025/09/4-15.jpg",
+      "../../thumbs/assets/uploads/2025/09/3-19.jpg",
+      "../../thumbs/assets/uploads/2025/09/5-9.jpg",
+      "../../thumbs/assets/uploads/2025/09/6-7.jpg",
+      "../../thumbs/assets/uploads/2025/09/7-4.jpg"
+    ],
     "folder": "3-5bhk-residence-kemps-corner"
   },
   {
@@ -1143,6 +1379,12 @@ window.PROJECTS = [
       "1000x600",
       "1000x600",
       "1000x600"
+    ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/1-30.jpg",
+      "../../thumbs/assets/uploads/2025/09/2-27.jpg",
+      "../../thumbs/assets/uploads/2025/09/4-16.jpg",
+      "../../thumbs/assets/uploads/2025/09/3-20.jpg"
     ],
     "folder": "dental-clinic-thane-west"
   },
@@ -1177,6 +1419,14 @@ window.PROJECTS = [
       "1672x941",
       "1671x941",
       "1672x941"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/ggfmc-physiotherapy-center/01.jpg?v=0d5722c8",
+      "../../thumbs/project-photos/ggfmc-physiotherapy-center/03.jpg?v=a1be5cfe",
+      "../../thumbs/project-photos/ggfmc-physiotherapy-center/04.jpg?v=f8f13d27",
+      "../../thumbs/project-photos/ggfmc-physiotherapy-center/05.jpg?v=d0112cea",
+      "../../thumbs/project-photos/ggfmc-physiotherapy-center/06.jpg?v=1b927a58",
+      "../../thumbs/project-photos/ggfmc-physiotherapy-center/07.jpg?v=a91e8269"
     ],
     "folder": "ggfmc-physiotherapy-center"
   },
@@ -1221,6 +1471,19 @@ window.PROJECTS = [
       "1670x941",
       "1671x941"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/4bhk-residence-goregaon-west/01.jpg?v=bb6e466e",
+      "../../thumbs/project-photos/4bhk-residence-goregaon-west/02.jpg?v=d6ed4641",
+      "../../thumbs/project-photos/4bhk-residence-goregaon-west/03.jpg?v=65e4a882",
+      "../../thumbs/project-photos/4bhk-residence-goregaon-west/04.jpg?v=2d969030",
+      "../../thumbs/project-photos/4bhk-residence-goregaon-west/05.jpg?v=dae90bc8",
+      "../../thumbs/project-photos/4bhk-residence-goregaon-west/06.jpg?v=847b366d",
+      "../../thumbs/project-photos/4bhk-residence-goregaon-west/07.jpg?v=3284cb95",
+      "../../thumbs/project-photos/4bhk-residence-goregaon-west/08.jpg?v=c047b6ba",
+      "../../thumbs/project-photos/4bhk-residence-goregaon-west/09.jpg?v=d8aa34c8",
+      "../../thumbs/project-photos/4bhk-residence-goregaon-west/10.jpg?v=8e7faacc",
+      "../../thumbs/project-photos/4bhk-residence-goregaon-west/11.jpg?v=8136eb0b"
+    ],
     "folder": "4bhk-residence-goregaon-west"
   },
   {
@@ -1254,6 +1517,14 @@ window.PROJECTS = [
       "1000x600",
       "1000x600"
     ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/2-30.jpg",
+      "../../thumbs/assets/uploads/2025/09/1-33.jpg",
+      "../../thumbs/assets/uploads/2025/09/3-23.jpg",
+      "../../thumbs/assets/uploads/2025/09/4-19.jpg",
+      "../../thumbs/assets/uploads/2025/09/5-12.jpg",
+      "../../thumbs/assets/uploads/2025/09/6-10.jpg"
+    ],
     "folder": "bungalow-harrow-london"
   },
   {
@@ -1284,6 +1555,13 @@ window.PROJECTS = [
       "1671x941",
       "1671x941",
       "1671x941"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/2bhk-residence-malad-east/01.jpg?v=08431dd0",
+      "../../thumbs/project-photos/2bhk-residence-malad-east/03.jpg?v=c6d02b3c",
+      "../../thumbs/project-photos/2bhk-residence-malad-east/04.jpg?v=0d0cd4d3",
+      "../../thumbs/project-photos/2bhk-residence-malad-east/05.jpg?v=94863a03",
+      "../../thumbs/project-photos/2bhk-residence-malad-east/06.jpg?v=48fad869"
     ],
     "folder": "2bhk-residence-malad-east"
   },
@@ -1350,6 +1628,30 @@ window.PROJECTS = [
       "1000x600",
       "1000x600"
     ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/2-32.jpg",
+      "../../thumbs/assets/uploads/2025/09/3-25.jpg",
+      "../../thumbs/assets/uploads/2025/09/4-21.jpg",
+      "../../thumbs/assets/uploads/2025/09/6-12.jpg",
+      "../../thumbs/assets/uploads/2025/09/5-14.jpg",
+      "../../thumbs/assets/uploads/2025/09/7-7.jpg",
+      "../../thumbs/assets/uploads/2025/09/8-5.jpg",
+      "../../thumbs/assets/uploads/2025/09/9-4.jpg",
+      "../../thumbs/assets/uploads/2025/09/10-3.jpg",
+      "../../thumbs/assets/uploads/2025/09/11-3.jpg",
+      "../../thumbs/assets/uploads/2025/09/12-2.jpg",
+      "../../thumbs/assets/uploads/2025/09/13-2.jpg",
+      "../../thumbs/assets/uploads/2025/09/14-2.jpg",
+      "../../thumbs/assets/uploads/2025/09/15-2.jpg",
+      "../../thumbs/assets/uploads/2025/09/16-2.jpg",
+      "../../thumbs/assets/uploads/2025/09/17-1.jpg",
+      "../../thumbs/assets/uploads/2025/09/18-1.jpg",
+      "../../thumbs/assets/uploads/2025/09/19-1.jpg",
+      "../../thumbs/assets/uploads/2025/09/21-1.jpg",
+      "../../thumbs/assets/uploads/2025/09/20-1.jpg",
+      "../../thumbs/assets/uploads/2025/09/22-1.jpg",
+      "../../thumbs/assets/uploads/2025/09/23-1.jpg"
+    ],
     "folder": "3bhk-residence-mulund-west"
   },
   {
@@ -1381,6 +1683,13 @@ window.PROJECTS = [
       "1470x1070",
       "1468x1071"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/2bhk-residence-lalpur/01.jpg?v=11f88d6d",
+      "../../thumbs/project-photos/2bhk-residence-lalpur/02.jpg?v=9e8d6ae2",
+      "../../thumbs/project-photos/2bhk-residence-lalpur/03.jpg?v=d1e10efe",
+      "../../thumbs/project-photos/2bhk-residence-lalpur/04.jpg?v=4df22619",
+      "../../thumbs/project-photos/2bhk-residence-lalpur/05.jpg?v=8d4be76e"
+    ],
     "folder": "2bhk-residence-lalpur"
   },
   {
@@ -1407,6 +1716,11 @@ window.PROJECTS = [
       "1000x600",
       "1000x600",
       "1000x600"
+    ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/1-37.jpg",
+      "../../thumbs/assets/uploads/2025/09/4-23.jpg",
+      "../../thumbs/assets/uploads/2025/09/3-27.jpg"
     ],
     "folder": "homoeopathic-clinic"
   },
@@ -1443,6 +1757,15 @@ window.PROJECTS = [
       "1672x941",
       "1086x1448"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/guest-house-borivali-east/01.jpg?v=4bdb6f23",
+      "../../thumbs/project-photos/guest-house-borivali-east/02.jpg?v=32608b1d",
+      "../../thumbs/project-photos/guest-house-borivali-east/03.jpg?v=13ae2524",
+      "../../thumbs/project-photos/guest-house-borivali-east/04.jpg?v=8bd7e8ad",
+      "../../thumbs/project-photos/guest-house-borivali-east/05.jpg?v=9e83ae8b",
+      "../../thumbs/project-photos/guest-house-borivali-east/06.jpg?v=11cbce48",
+      "../../thumbs/project-photos/guest-house-borivali-east/07.jpg?v=c37aa9d3"
+    ],
     "folder": "guest-house-borivali-east"
   },
   {
@@ -1469,6 +1792,10 @@ window.PROJECTS = [
       "1672x941",
       "1470x1070"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/bungalow-interiors-harmu/01.jpg?v=c4e09d2c",
+      "../../thumbs/project-photos/bungalow-interiors-harmu/02.jpg?v=65368d6f"
+    ],
     "folder": "bungalow-interiors-harmu"
   },
   {
@@ -1493,6 +1820,10 @@ window.PROJECTS = [
     "sizes": [
       "1000x600",
       "1000x600"
+    ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/2-36.jpg",
+      "../../thumbs/assets/uploads/2025/09/3-28.jpg"
     ],
     "folder": "2bhk-residence-dahisar-west"
   },
@@ -1529,6 +1860,15 @@ window.PROJECTS = [
       "1920x1080",
       "2560x1440"
     ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2026/06/01.png.jpg",
+      "../../thumbs/assets/uploads/2026/06/02.png.jpg",
+      "../../thumbs/assets/uploads/2026/06/03.png.jpg",
+      "../../thumbs/assets/uploads/2026/06/04.png.jpg",
+      "../../thumbs/assets/uploads/2026/06/05.png.jpg",
+      "../../thumbs/assets/uploads/2026/06/06.png.jpg",
+      "../../thumbs/assets/uploads/2026/06/07-scaled.jpg"
+    ],
     "folder": "mp-s-office"
   },
   {
@@ -1551,6 +1891,9 @@ window.PROJECTS = [
     ],
     "sizes": [
       "1000x600"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/1bhk-residence-versova/01.jpg?v=aacd8300"
     ],
     "folder": "1bhk-residence-versova"
   },
@@ -1591,6 +1934,17 @@ window.PROJECTS = [
       "1000x600",
       "1000x600"
     ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/1-40.jpg",
+      "../../thumbs/assets/uploads/2025/09/4-24.jpg",
+      "../../thumbs/assets/uploads/2025/09/3-29.jpg",
+      "../../thumbs/assets/uploads/2025/09/6-13.jpg",
+      "../../thumbs/assets/uploads/2025/09/5-16.jpg",
+      "../../thumbs/assets/uploads/2025/09/7-8.jpg",
+      "../../thumbs/assets/uploads/2025/09/8-6.jpg",
+      "../../thumbs/assets/uploads/2025/09/10-4.jpg",
+      "../../thumbs/assets/uploads/2025/09/9-5.jpg"
+    ],
     "folder": "3bhk-residence-buti"
   },
   {
@@ -1618,6 +1972,11 @@ window.PROJECTS = [
       "1000x600",
       "1000x600"
     ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/1-41.jpg",
+      "../../thumbs/assets/uploads/2025/09/2-38.jpg",
+      "../../thumbs/assets/uploads/2025/09/3-30.jpg"
+    ],
     "folder": "2bhk-residence-seawoods"
   },
   {
@@ -1641,6 +2000,9 @@ window.PROJECTS = [
     "sizes": [
       "1659x948"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/garments-showroom-bandra-west/01.jpg?v=2e6d0446"
+    ],
     "folder": "garments-showroom-bandra-west"
   },
   {
@@ -1663,6 +2025,9 @@ window.PROJECTS = [
     ],
     "sizes": [
       "1000x600"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/3bhk-residence-kathal-more/01.jpg?v=be069904"
     ],
     "folder": "3bhk-residence-kathal-more"
   },
@@ -1688,6 +2053,10 @@ window.PROJECTS = [
     "sizes": [
       "1000x600",
       "1000x600"
+    ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/1-42.jpg",
+      "../../thumbs/assets/uploads/2025/09/2-39.jpg"
     ],
     "folder": "3bhk-residence-kandra"
   },
@@ -1718,6 +2087,12 @@ window.PROJECTS = [
       "1000x600",
       "1000x600"
     ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/1-43.jpg",
+      "../../thumbs/assets/uploads/2025/09/2-40.jpg",
+      "../../thumbs/assets/uploads/2025/09/3-31.jpg",
+      "../../thumbs/assets/uploads/2025/09/4-25.jpg"
+    ],
     "folder": "3bhk-residence-bokaro"
   },
   {
@@ -1745,6 +2120,11 @@ window.PROJECTS = [
       "1000x600",
       "1000x600"
     ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/1-44.jpg",
+      "../../thumbs/assets/uploads/2025/09/2-41.jpg",
+      "../../thumbs/assets/uploads/2025/09/3-32.jpg"
+    ],
     "folder": "3bhk-residence-deogarh"
   },
   {
@@ -1771,6 +2151,11 @@ window.PROJECTS = [
       "1672x941",
       "1671x941",
       "1670x941"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/bedroom-hinoo/01.jpg?v=0e3d6624",
+      "../../thumbs/project-photos/bedroom-hinoo/02.jpg?v=5481d9a2",
+      "../../thumbs/project-photos/bedroom-hinoo/03.jpg?v=ecf824e6"
     ],
     "folder": "bedroom-hinoo"
   },
@@ -1806,6 +2191,15 @@ window.PROJECTS = [
       "1000x600",
       "1000x600",
       "1000x600"
+    ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/2-43.jpg",
+      "../../thumbs/assets/uploads/2025/09/3-34.jpg",
+      "../../thumbs/assets/uploads/2025/09/4-27.jpg",
+      "../../thumbs/assets/uploads/2025/09/5-18.jpg",
+      "../../thumbs/assets/uploads/2025/09/6-14.jpg",
+      "../../thumbs/assets/uploads/2025/09/7-9.jpg",
+      "../../thumbs/assets/uploads/2025/09/8-7.jpg"
     ],
     "folder": "2-5bhk-residence-andheri-west"
   },
@@ -1874,6 +2268,31 @@ window.PROJECTS = [
       "1670x941",
       "1800x2400"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/01.jpg?v=7669178e",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/02.jpg?v=81dbf280",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/03.jpg?v=82e080ca",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/04.jpg?v=0712a864",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/05.jpg?v=1e8a234e",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/06.jpg?v=9b46608e",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/07.jpg?v=c0716950",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/08.jpg?v=202ce5b5",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/09.jpg?v=38595086",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/10.jpg?v=3ee9f621",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/11.jpg?v=d1941497",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/12.jpg?v=2415e30a",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/13.jpg?v=8d69e048",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/14.jpg?v=dd1d65cc",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/15.jpg?v=33af331b",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/16.jpg?v=69116e70",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/17.jpg?v=05b60ea5",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/18.jpg?v=2e67f80f",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/19.jpg?v=acfe17ac",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/20.jpg?v=1e2d5571",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/21.jpg?v=33ea1c69",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/22.jpg?v=669e21e0",
+      "../../thumbs/project-photos/2-5bhk-residence-mulund-west/23.jpg?v=edaec937"
+    ],
     "folder": "2-5bhk-residence-mulund-west"
   },
   {
@@ -1912,6 +2331,16 @@ window.PROJECTS = [
       "1000x600",
       "1000x600"
     ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/2-45.jpg",
+      "../../thumbs/assets/uploads/2025/09/3-36.jpg",
+      "../../thumbs/assets/uploads/2025/09/4-28.jpg",
+      "../../thumbs/assets/uploads/2025/09/6-15.jpg",
+      "../../thumbs/assets/uploads/2025/09/5-19.jpg",
+      "../../thumbs/assets/uploads/2025/09/8-8.jpg",
+      "../../thumbs/assets/uploads/2025/09/7-10.jpg",
+      "../../thumbs/assets/uploads/2025/09/9-6.jpg"
+    ],
     "folder": "the-curve-dental-solutions"
   },
   {
@@ -1940,6 +2369,12 @@ window.PROJECTS = [
       "1670x942",
       "1672x941",
       "1672x941"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/aranya-restaurant/01.jpg?v=c479d9e2",
+      "../../thumbs/project-photos/aranya-restaurant/02.jpg?v=e82f6650",
+      "../../thumbs/project-photos/aranya-restaurant/03.jpg?v=92c74856",
+      "../../thumbs/project-photos/aranya-restaurant/04.jpg?v=a5cde8f2"
     ],
     "folder": "aranya-restaurant"
   },
@@ -1972,6 +2407,13 @@ window.PROJECTS = [
       "1920x1080",
       "1920x1080"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/oak-elegance/01.jpg?v=e5bd3d47",
+      "../../thumbs/project-photos/oak-elegance/02.jpg?v=61ca092a",
+      "../../thumbs/project-photos/oak-elegance/03.jpg?v=9609e4b8",
+      "../../thumbs/project-photos/oak-elegance/04.jpg?v=8ee00244",
+      "../../thumbs/project-photos/oak-elegance/05.jpg?v=85dacbb0"
+    ],
     "folder": "oak-elegance"
   },
   {
@@ -1995,6 +2437,9 @@ window.PROJECTS = [
     "sizes": [
       "1000x600"
     ],
+    "thumbs": [
+      "../../thumbs/assets/uploads/2025/09/21-A-13_CV-Farmhouse.jpg"
+    ],
     "folder": "cv-farmhouse"
   },
   {
@@ -2017,6 +2462,9 @@ window.PROJECTS = [
     ],
     "sizes": [
       "1671x941"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/gossner-college-gate/01.jpg?v=27e1dd14"
     ],
     "folder": "gossner-college-gate"
   },
@@ -2051,6 +2499,14 @@ window.PROJECTS = [
       "2400x1695",
       "2400x1350"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/oak-elegance-landscape/01.jpg?v=b7c22b48",
+      "../../thumbs/project-photos/oak-elegance-landscape/02.jpg?v=96b3a914",
+      "../../thumbs/project-photos/oak-elegance-landscape/03.jpg?v=948619dc",
+      "../../thumbs/project-photos/oak-elegance-landscape/04.jpg?v=00ea5255",
+      "../../thumbs/project-photos/oak-elegance-landscape/05.jpg?v=b7b5af12",
+      "../../thumbs/project-photos/oak-elegance-landscape/06.JPG?v=906da9e6"
+    ],
     "folder": "oak-elegance-landscape"
   },
   {
@@ -2073,6 +2529,9 @@ window.PROJECTS = [
     ],
     "sizes": [
       "1659x948"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/st-michael-s-school-gate/01.jpg?v=1950680b"
     ],
     "folder": "st-michael-s-school-gate"
   },
@@ -2103,6 +2562,12 @@ window.PROJECTS = [
       "1670x941",
       "2400x1695"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/oak-forest/01.jpg?v=751edc24",
+      "../../thumbs/project-photos/oak-forest/02.jpg?v=471536dd",
+      "../../thumbs/project-photos/oak-forest/03.jpg?v=074db5ff",
+      "../../thumbs/project-photos/oak-forest/04.jpg?v=80ba952b"
+    ],
     "folder": "oak-forest"
   },
   {
@@ -2128,6 +2593,10 @@ window.PROJECTS = [
     "sizes": [
       "1672x941",
       "2400x1695"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/triveni-garden/01.jpg?v=90e76ab1",
+      "../../thumbs/project-photos/triveni-garden/02.jpg?v=3ec18fbe"
     ],
     "folder": "triveni-garden"
   },
@@ -2155,6 +2624,11 @@ window.PROJECTS = [
       "1672x941",
       "1672x941",
       "1672x941"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/rameshwaram-vatika/01.jpg?v=5c189989",
+      "../../thumbs/project-photos/rameshwaram-vatika/02.jpg?v=29f0bfe4",
+      "../../thumbs/project-photos/rameshwaram-vatika/03.jpg?v=fe1861f9"
     ],
     "folder": "rameshwaram-vatika"
   },
@@ -2191,6 +2665,15 @@ window.PROJECTS = [
       "1672x941",
       "1087x1447"
     ],
+    "thumbs": [
+      "../../thumbs/project-photos/2bhk-residence-lower-parel/01.jpg?v=906d730b",
+      "../../thumbs/project-photos/2bhk-residence-lower-parel/02.jpg?v=e0a6fce6",
+      "../../thumbs/project-photos/2bhk-residence-lower-parel/03.jpg?v=43109663",
+      "../../thumbs/project-photos/2bhk-residence-lower-parel/04.jpg?v=4ec9c9de",
+      "../../thumbs/project-photos/2bhk-residence-lower-parel/05.jpg?v=055324b2",
+      "../../thumbs/project-photos/2bhk-residence-lower-parel/06.jpg?v=6ce644ac",
+      "../../thumbs/project-photos/2bhk-residence-lower-parel/07.jpg?v=b0038f2c"
+    ],
     "folder": "2bhk-residence-lower-parel"
   },
   {
@@ -2215,6 +2698,10 @@ window.PROJECTS = [
     "sizes": [
       "1536x1024",
       "1516x1038"
+    ],
+    "thumbs": [
+      "../../thumbs/project-photos/3bhk-residence-thane/01.jpg?v=33778a53",
+      "../../thumbs/project-photos/3bhk-residence-thane/02.jpg?v=9ef6e4b5"
     ],
     "folder": "3bhk-residence-thane"
   }

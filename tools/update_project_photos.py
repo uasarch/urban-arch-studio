@@ -32,6 +32,11 @@ IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".avif"}
 ORIGINALS = ROOT.parent / "project-photos-originals"
 MAX_SIDE = 2400                # pixels on the longest side
 MAX_BYTES = 1_200_000          # anything larger than this is re-saved
+# Small copies of every photo for the project cards, the List view and the Gallery, so those pages
+# don't download full-size photos. The full photo is still used when a project is opened.
+THUMBS = ROOT / "thumbs"
+THUMB_SIDE = 960               # pixels on the longest side
+THUMB_QUALITY = 78
 
 # info.txt label -> field in projects.js, in the order they are written
 FIELDS = [
@@ -297,6 +302,58 @@ def export():
     print(f"Wrote info.txt for {len(projects)} projects.")
 
 
+def thumbs_for(images):
+    """A small copy of each photo in thumbs/ (same path as the photo), made again when the photo
+    changes. Returns their links, written like the photo links; None without Pillow."""
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        return None
+    from urllib.parse import unquote
+    out = []
+    for src in images:
+        path, _, query = src.partition("?")
+        photo = (SITE / unquote(path)).resolve()
+        try:
+            rel = photo.relative_to(ROOT)
+        except ValueError:
+            return None
+        name = rel.as_posix() if photo.suffix.lower() in (".jpg", ".jpeg") else rel.as_posix() + ".jpg"
+        thumb = THUMBS / name
+        if not photo.exists():
+            return None
+        if not thumb.exists() or thumb.stat().st_mtime < photo.stat().st_mtime:
+            thumb.parent.mkdir(parents=True, exist_ok=True)
+            with Image.open(photo) as im:
+                im = ImageOps.exif_transpose(im)
+                im.thumbnail((THUMB_SIDE, THUMB_SIDE), Image.LANCZOS)
+                if im.mode in ("RGBA", "LA", "P"):
+                    im = im.convert("RGBA")
+                    bg = Image.new("RGB", im.size, "white")
+                    bg.paste(im, mask=im.split()[-1])
+                    im = bg
+                elif im.mode != "RGB":
+                    im = im.convert("RGB")
+                im.save(thumb, "JPEG", quality=THUMB_QUALITY, optimize=True, progressive=True)
+        out.append("../../thumbs/" + quote(name) + (f"?{query}" if query else ""))
+    return out
+
+
+def remove_old_thumbs(projects):
+    """Delete small copies whose photo is no longer on the site."""
+    from urllib.parse import unquote
+    keep = {unquote(t.split("?", 1)[0])[len("../../thumbs/"):] for p in projects for t in p.get("thumbs", [])}
+    gone = 0
+    for t in THUMBS.rglob("*") if THUMBS.exists() else []:
+        if t.is_file() and t.relative_to(THUMBS).as_posix() not in keep:
+            t.unlink()
+            gone += 1
+    for d in sorted((d for d in THUMBS.rglob("*") if d.is_dir()), key=lambda d: -len(d.parts)):
+        if not any(d.iterdir()):
+            d.rmdir()
+    return gone
+
+
 def update():
     shrunk = shrink_photos()
     if shrunk:
@@ -361,6 +418,11 @@ def update():
             ordered["sizes"] = sizes
         elif p.get("sizes") and len(p["sizes"]) == len(p["images"]):
             ordered["sizes"] = p["sizes"]
+        thumbs = thumbs_for(p["images"])
+        if thumbs:
+            ordered["thumbs"] = thumbs
+        elif p.get("thumbs") and len(p["thumbs"]) == len(p["images"]):
+            ordered["thumbs"] = p["thumbs"]
         ordered["folder"] = name
         result.append(ordered)
         if not before:
@@ -374,6 +436,7 @@ def update():
 
     if result != old:
         save_data(result)
+    remove_old_thumbs(result)
     print(f"{len(result)} projects. Added {len(added)}, updated {len(changed)}, removed {len(removed)}.")
     for label, items in (("Added", added), ("Updated", changed), ("Removed (folder deleted)", removed)):
         for t in items:

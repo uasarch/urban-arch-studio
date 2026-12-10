@@ -223,8 +223,9 @@ def blog_title(path):
 
 def card(p, eager=False):
     meta = " · ".join(x for x in (p.get("type"), p.get("location"), p.get("status")) if x)
-    img = (f'<img src="{esc(p["images"][0])}" alt="{esc(p["title"])}" loading="{"eager" if eager else "lazy"}" decoding="async">'
-           if p.get("images") else "")
+    src = (p.get("thumbs") or p.get("images") or [""])[0]  # the small copy (thumbs/) when there is one
+    img = (f'<img src="{esc(src)}" alt="{esc(p["title"])}" loading="{"eager" if eager else "lazy"}" decoding="async">'
+           if src else "")
     return (f'        <a class="sv-card" href="projects/{p["id"]}/">\n'
             f'          <div class="sv-media">{img}</div>\n'
             f'          <h3>{esc(p["title"])}</h3>\n'
@@ -413,7 +414,7 @@ def render_index(projects, chrome_parts):
     for i, page in enumerate(PAGES):
         ps = picks(page, projects)
         cover = next((p for p in ps if p.get("images")), None)
-        img = (f'<img src="{esc(cover["images"][0])}" alt="{esc(page["h1"])}" loading="{"eager" if i < 3 else "lazy"}" decoding="async">'
+        img = (f'<img src="{esc((cover.get("thumbs") or cover["images"])[0])}" alt="{esc(page["h1"])}" loading="{"eager" if i < 3 else "lazy"}" decoding="async">'
                if cover else "")
         items.append(f'        <a class="sv-card" href="services/{page["slug"]}/">\n'
                      f'          <div class="sv-media">{img}</div>\n'

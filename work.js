@@ -15,6 +15,7 @@
   const endYear = p => /ongoing/i.test(p.year) ? 9999 : +(String(p.year).match(/\d{4}/g) || ['0']).pop();
   const pin = p => +p.pin > 0 ? +p.pin : Infinity;
   const pad = n => String(n).padStart(2, '0');
+  const thumb = (p, n = 0) => (p.thumbs && p.thumbs[n]) || p.images[n]; // small copy for cards (thumbs/)
   const setURL = u => { try { history.replaceState(null, '', u); } catch (e) { /* ignore */ } };
   const store = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -75,7 +76,7 @@
   // Grid: Option B's cards (photo whole on a blurred copy of itself, title, place · year)
   const renderGrid = list => list.map((p, k) => `
     <a class="pj" href="projects/${p.id}/" data-id="${p.id}" style="--d:${(k % 3) * 90}ms">
-      <div class="pj-media" style="--src:url('${esc(p.images[0])}')"><img src="${esc(p.images[0])}" alt="${esc(p.title)}" loading="${k < 6 ? 'eager' : 'lazy'}"></div>
+      <div class="pj-media" style="--src:url('${esc(thumb(p))}')"><img src="${esc(thumb(p))}" alt="${esc(p.title)}" loading="${k < 6 ? 'eager' : 'lazy'}"></div>
       <h3><span>${esc(p.title)}</span></h3>
       <p>${meta(p)}</p>
     </a>`).join('');
@@ -84,8 +85,8 @@
     <a class="l-row" href="projects/${p.id}/" data-id="${p.id}">
       <span class="l-n">${pad(k + 1)}</span>
       <div class="l-title"><h2>${esc(p.title)}</h2><p>${meta(p)}${p.type ? ' · ' + esc(p.type) : ''}</p></div>
-      <div class="l-strip">${p.images.filter((src, n) => !(p.text || []).includes(n + 1)).slice(0, 8).map(src =>
-        `<img src="${esc(src)}" alt="" loading="lazy">`).join('')}</div>
+      <div class="l-strip">${p.images.map((src, n) => n).filter(n => !(p.text || []).includes(n + 1)).slice(0, 8).map(n =>
+        `<img src="${esc(thumb(p, n))}" alt="" loading="lazy">`).join('')}</div>
     </a>`).join('');
 
   // Gallery: every project as a cluster (its first photo large, the rest smaller around it),
@@ -105,7 +106,7 @@
   // photos that are only text ("Text photos" in info.txt) are left out of the gallery
   const renderGallery = list => list.flatMap(p => p.images.map((src, n) => (p.text || []).includes(n + 1) ? '' : `
     <a class="ga-item" href="projects/${p.id}/" data-id="${p.id}" data-photo="${n}" data-r="${ratioOf(p, n).toFixed(4)}">
-      <img data-src="${esc(src)}" alt="${esc(p.title)}${n ? ' — photo ' + (n + 1) : ''}" decoding="async">
+      <img data-src="${esc(thumb(p, n))}" alt="${esc(p.title)}${n ? ' — photo ' + (n + 1) : ''}" decoding="async">
       <span class="ga-cap">${esc(p.title)}</span>
     </a>`)).join('');
 
