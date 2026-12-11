@@ -234,7 +234,12 @@
 <title>${esc(docTitle)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;500;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  @page { size: A4; margin: 14mm 13mm; }
+  /* our own page header and footer: filling the margin boxes keeps the browser's (date, title, about:blank) off the PDF */
+  @page { size: A4; margin: 14mm 13mm 16mm;
+    @top-left { content: ""; } @top-center { content: ""; } @top-right { content: ""; }
+    @bottom-left { content: "Urban Arch Studio · urbanarchstudio.in"; font: 8pt Roboto, system-ui, sans-serif; color: #888; }
+    @bottom-center { content: ""; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt Roboto, system-ui, sans-serif; color: #888; } }
   * { box-sizing: border-box; }
   body { margin: 0; background: #fff; color: #3a3a3a; font: 10.5pt/1.5 Roboto, system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .page { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
