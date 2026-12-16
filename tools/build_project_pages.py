@@ -287,6 +287,25 @@ def render(p, prev_p, next_p, chrome_parts):
 """
 
 
+def write_project_links(order):
+    """Ordinary links to every project inside the grid of projects.html, so search engines find them
+    without running work.js. work.js replaces them with the photo cards as soon as it runs."""
+    f = ROOT / "projects.html"
+    raw = f.read_bytes().decode("utf-8")
+    links = "\n".join(
+        f'          <a class="pj" href="projects/{p["id"]}/"><h3><span>{esc(p["title"])}</span></h3>'
+        f'<p>{esc(" · ".join(x for x in (p.get("location"), str(start_year(p) or "")) if x))}</p></a>' for p in order)
+    start, end = "<!-- project links: built by tools/build_project_pages.py -->", "<!-- /project links -->"
+    block = f"{start}\n{links}\n        {end}"
+    text, n = re.subn(re.escape(start) + ".*?" + re.escape(end), lambda m: block, raw.replace("\r\n", "\n"), flags=re.S)
+    if n != 1:
+        sys.exit("projects.html: the 'project links' marks are missing, so the links were not updated.")
+    if "\r\n" in raw:
+        text = text.replace("\n", "\r\n")
+    if text != raw:
+        f.write_bytes(text.encode("utf-8"))
+
+
 def page_file(path):
     """The file behind a site path: "/" -> index.html, "/a/" -> a/index.html, "/x.html" -> x.html."""
     return ROOT / (path.strip("/") + "/index.html" if path.endswith("/") and path != "/" else path.strip("/") or "index.html")
@@ -373,6 +392,7 @@ def build():
     sys.dont_write_bytecode = True  # no __pycache__ folder in the website
     import build_service_pages  # service pages show these projects; they go in the sitemap too
     services = build_service_pages.build(order, parts)
+    write_project_links(order)
     write_sitemap([p["id"] for p in order], changed, services)
     print(f"Project pages: {len(order)} ({len(changed)} new or updated, {len(removed)} removed).")
 
