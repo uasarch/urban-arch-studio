@@ -15,6 +15,7 @@
   const PH = src => (DB ? DB.photoUrl(src) : src); // private site photos -> signed links
 
   let data = { clients: [], projects: [] };
+  let logins = { off: false, list: [] }; // client logins, newest first (Notifications)
   const reload = async () => { data = await DB.load('staff'); window.portalBoq.off = !!data.approvalsOff; };
   // Client logins live in data.clients; a project names its login in project.login.username.
   // One client can have several projects on the same login.
@@ -65,10 +66,10 @@
   };
 
   /* ---------- Views ---------- */
-  const views = ['loginView', 'listView', 'editView', 'enqView'];
+  const views = ['loginView', 'listView', 'editView', 'enqView', 'noteView'];
   const showView = v => { views.forEach(id => { $(id).hidden = id !== v; }); window.scrollTo(0, 0); };
 
-  const seen = pr => (data.visits || {})[String(pr.login.username || '').toLowerCase()];
+  const lastLogin = pr => (logins.list.find(v => same(v.client_username, pr.login.username)) || {}).visited_at; // newest first
   function renderList() {
     $('projectList').innerHTML = data.projects.length ? data.projects.map(pr => {
       const t = totals(pr);
@@ -79,7 +80,7 @@
           <p>${esc([TYPES[pr.project.type] && TYPES[pr.project.type].label, pr.project.client, pr.project.location].filter(Boolean).join(' · ') || 'No client details yet')}</p>
           ${boqChips(pr)}
           <p>Client login: <code>${esc(pr.login.username)}</code>${projectsOn(pr.login.username).length > 1 ? ` · ${projectsOn(pr.login.username).length} projects on this login` : ''}${pr.project.updated ? ` · Updated ${fmtDate(pr.project.updated)}` : ''}</p>
-          ${seen(pr) ? `<p>Client last opened the portal: ${esc(window.portalBoq.when(seen(pr)))}</p>` : ''}
+          ${lastLogin(pr) ? `<p>Client last logged in: ${esc(window.portalBoq.when(lastLogin(pr)))}</p>` : ''}
         </div>
         <div class="ad-num">Progress<b>${Math.round(t.progress)}%</b><div class="meter thin"><span style="width:${t.progress}%"></span></div></div>
         <div class="ad-num">Due in 30 days<b>${rupees(t.due)}</b></div>
@@ -1559,6 +1560,51 @@
     }
   });
 
+  /* ---------- Notifications: client logins (supabase/client-logins.sql) ---------- */
+  const unseen = () => logins.list.filter(v => !v.seen_at);
+  function showNoteCount() {
+    const n = unseen().length, c = $('noteCount');
+    c.hidden = !n; c.textContent = n > 99 ? '99+' : n;
+    $('openNotes').setAttribute('aria-label', n ? `Notifications, ${n} new` : 'Notifications');
+  }
+  function renderNotes() {
+    if (logins.off) {
+      $('noteList').innerHTML = '<p class="pt-empty">Login notifications aren\'t switched on yet. In Supabase → SQL Editor, run the file <code>supabase/client-logins.sql</code> once, then click Refresh.</p>';
+      return;
+    }
+    $('noteList').innerHTML = logins.list.map(v => {
+      const c = clientOf(v.client_username), on = projectsOn(v.client_username).map(p => p.project.title || 'Untitled project');
+      return `
+      <article class="ad-card ad-enq${v.seen_at ? '' : ' is-new'}">
+        <div>
+          <h3>${esc((c && c.name) || v.client_username)} logged in</h3>
+          <p>${esc(enqWhen(v.visited_at))}${on.length ? ` · ${esc(on.join(', '))}` : ''} · Username: <code>${esc(v.client_username)}</code></p>
+        </div>
+        ${v.seen_at ? '' : '<div class="ad-actions"><span class="chip warn"><i class="fa-solid fa-circle"></i>New</span></div>'}
+      </article>`;
+    }).join('') || '<p class="pt-empty">No client has logged in yet. Logins will show here.</p>';
+  }
+  // opening the screen counts as seeing them: they stay marked New on it until it is opened or refreshed again
+  async function openNotes() {
+    await loadLogins(); renderNotes(); showView('noteView');
+    const news = unseen();
+    if (!news.length) return;
+    await DB.loginsSeen(news[0].id);
+    news.forEach(v => { v.seen_at = new Date().toISOString(); });
+    showNoteCount();
+  }
+  async function loadLogins() { logins = DB ? await DB.logins() : { off: true, list: [] }; showNoteCount(); }
+  const firstLogins = () => loadLogins().then(() => { if (!$('listView').hidden) renderList(); }).catch(() => {});
+  $('openNotes').addEventListener('click', () => busy(openNotes));
+  $('noteRefresh').addEventListener('click', () => busy(async () => { await openNotes(); toast('Notifications refreshed.'); }));
+  $('noteBack').addEventListener('click', () => { renderList(); showView('listView'); });
+  // look for new logins every minute while the project list is on screen
+  setInterval(() => {
+    if (document.hidden || $('listView').hidden || working || logins.off) return;
+    const top = (logins.list[0] || {}).id;
+    loadLogins().then(() => { if ((logins.list[0] || {}).id !== top && !$('listView').hidden) renderList(); }).catch(() => {});
+  }, 60000);
+
   /* ---------- Staff log in ---------- */
   $('loginForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -1572,7 +1618,7 @@
       await DB.login('staff', u, p);
       if (!(await DB.isStaff('staff'))) { await DB.logout('staff'); return oops('This login isn\'t a studio staff login.'); }
       await reload();
-      err.hidden = true; renderList(); showView('listView'); loadEnq().catch(() => {});
+      err.hidden = true; renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins();
     } catch (x) {
       await DB.logout('staff');
       oops(x.code === 'email_not_confirmed' || /not confirmed/i.test(x.message)
@@ -1589,7 +1635,7 @@
   });
   $('logout').addEventListener('click', async () => {
     if (DB) await DB.logout('staff');
-    data = { clients: [], projects: [] }; enq = { off: false, list: [] }; showEnqCount();
+    data = { clients: [], projects: [] }; enq = { off: false, list: [] }; showEnqCount(); logins = { off: false, list: [] }; showNoteCount();
     $('loginForm').reset(); showView('loginView');
   });
 
@@ -1597,7 +1643,7 @@
   showView(null);
   (async () => {
     try {
-      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); renderList(); showView('listView'); loadEnq().catch(() => {}); return; }
+      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); return; }
     } catch (e) { /* not logged in, or offline: show the login */ }
     showView('loginView');
   })();

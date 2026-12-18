@@ -66,6 +66,7 @@
             <h1>Client projects</h1>
           </div>
           <div class="ad-actions">
+            <button class="ad-btn ghost" id="openNotes" type="button"><i class="fa-regular fa-bell"></i> Notifications <span class="ad-count" id="noteCount" hidden></span></button>
             <button class="ad-btn ghost" id="openEnq" type="button"><i class="fa-regular fa-envelope"></i> Enquiries <span class="ad-count" id="enqCount" hidden></span></button>
             <button class="ad-btn ghost" id="dlPdf" type="button" title="All projects as one PDF report"><i class="fa-regular fa-file-pdf"></i> PDF</button>
             <button class="ad-btn ghost" id="dlExcel" type="button" title="All projects in one Excel file"><i class="fa-regular fa-file-excel"></i> Excel</button>
@@ -92,6 +93,24 @@
         </div>
         <div class="ad-enq-filters" id="enqFilters" role="tablist" aria-label="Show enquiries"></div>
         <div class="ad-list" id="enqList"></div>
+      </div>
+    </section>
+
+    <!-- Notifications: client logins -->
+    <section class="ad-wrap" id="noteView" hidden>
+      <div class="container">
+        <button class="ad-back" id="noteBack" type="button"><i class="fa-solid fa-arrow-left"></i> All projects</button>
+        <div class="ad-top">
+          <div>
+            <p class="eyebrow">Studio admin</p>
+            <h1>Notifications</h1>
+          </div>
+          <div class="ad-actions">
+            <button class="ad-btn ghost" id="noteRefresh" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button>
+          </div>
+        </div>
+        <p class="ad-hint">Client logins, newest first. If a client comes back within an hour, it counts as the same login.</p>
+        <div class="ad-list" id="noteList"></div>
       </div>
     </section>
 
@@ -144,10 +163,10 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=8"></script>
+  <script src="portal-db.js?v=9"></script>
   <script src="portal-report.js?v=24"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="script.js?v=38"></script>
-  <script src="admin.js?v=35"></script>
+  <script src="admin.js?v=36"></script>
 </body>
 </html>

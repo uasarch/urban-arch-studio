@@ -79,16 +79,10 @@
       const ap = await c.from('boq_approvals').select('id, project_id, version, boq, gst, client_username, signed_name, approved_at').order('version');
       projects.forEach(p => { p.approvals = ap.error ? [] : ap.data.filter(a => a.project_id === p.id); });
       if (ap.error) console.warn('BOQ approvals could not be loaded:', ap.error.message);
-      // staff: when each client last opened the portal (downloads-and-login-alert.sql; nothing is shown before it is run)
-      const visits = {};
-      if (kind === 'staff') {
-        const v = await c.from('portal_visits').select('client_username, visited_at').order('visited_at', { ascending: false }).limit(500);
-        (v.data || []).forEach(x => { visits[x.client_username] = visits[x.client_username] || x.visited_at; });
-      }
       await signPhotos(kind, projects);
-      return { clients: cl.data, projects, approvalsOff: !!ap.error, visits };
+      return { clients: cl.data, projects, approvalsOff: !!ap.error };
     },
-    // tell the studio that this client is in the portal (the database keeps it to once an hour, and emails the studio)
+    // tell the studio that this client is in the portal (the database notes it at most once an hour; staff page, Notifications)
     async visited() {
       try { const { error } = await client('client').rpc('portal_visit'); if (error) console.warn('Visit not noted:', error.message); }
       catch (e) { /* never in the client's way */ }
@@ -105,6 +99,20 @@
         throw e;
       }
       return data;
+    },
+    // client logins for the staff page's Notifications (supabase/client-logins.sql), newest first. off = not set up yet
+    async logins() {
+      const { data, error } = await client('staff').from('portal_visits')
+        .select('id, client_username, visited_at, seen_at').order('id', { ascending: false }).limit(300);
+      if (error) {
+        if (/portal_visits/.test(error.message || '') && /exist|schema cache/i.test(error.message || '')) return { off: true, list: [] };
+        throw fail(error, 'Could not load the notifications');
+      }
+      return { off: false, list: data };
+    },
+    async loginsSeen(upToId) {
+      const { error } = await client('staff').from('portal_visits').update({ seen_at: new Date().toISOString() }).is('seen_at', null).lte('id', upToId);
+      if (error) throw fail(error, 'Could not mark the notifications as seen');
     },
     // website enquiries (supabase/enquiries.sql), newest first; staff only. off = the table isn't set up yet
     async enquiries() {

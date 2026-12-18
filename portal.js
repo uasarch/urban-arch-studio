@@ -659,7 +659,7 @@
     }
     err.hidden = true;
     DATA = data; MODE = mode; USER = u;
-    if (mode === 'client') window.UASDB.visited(); // emails the studio; not waited for
+    if (mode === 'client') window.UASDB.visited(); // shows under Notifications on the staff page; not waited for
     open(mine.length === 1 ? mine[0] : 'pick');
   });
   $('fillDemo').addEventListener('click', () => {

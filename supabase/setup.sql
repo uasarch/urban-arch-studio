@@ -133,8 +133,8 @@ create policy "clients see own drawings" on storage.objects
 -- ---------- BOQ approvals ----------
 -- In their own file: run supabase/boq-approvals.sql after this one.
 
--- ---------- Client login alerts ----------
--- In their own file: supabase/downloads-and-login-alert.sql.
+-- ---------- Client login notifications ----------
+-- In their own file: supabase/client-logins.sql.
 
 -- ---------- Daily check-in ----------
 -- The free plan pauses a project after 7 days without activity. A GitHub job calls this once a day
