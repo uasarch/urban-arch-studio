@@ -79,8 +79,19 @@
       const ap = await c.from('boq_approvals').select('id, project_id, version, boq, gst, client_username, signed_name, approved_at').order('version');
       projects.forEach(p => { p.approvals = ap.error ? [] : ap.data.filter(a => a.project_id === p.id); });
       if (ap.error) console.warn('BOQ approvals could not be loaded:', ap.error.message);
+      // staff: when each client last opened the portal (downloads-and-login-alert.sql; nothing is shown before it is run)
+      const visits = {};
+      if (kind === 'staff') {
+        const v = await c.from('portal_visits').select('client_username, visited_at').order('visited_at', { ascending: false }).limit(500);
+        (v.data || []).forEach(x => { visits[x.client_username] = visits[x.client_username] || x.visited_at; });
+      }
       await signPhotos(kind, projects);
-      return { clients: cl.data, projects, approvalsOff: !!ap.error };
+      return { clients: cl.data, projects, approvalsOff: !!ap.error, visits };
+    },
+    // tell the studio that this client is in the portal (the database keeps it to once an hour, and emails the studio)
+    async visited() {
+      try { const { error } = await client('client').rpc('portal_visit'); if (error) console.warn('Visit not noted:', error.message); }
+      catch (e) { /* never in the client's way */ }
     },
     // a client approves the BOQ they are shown; the database stamps the time, login and version (boq-approvals.sql)
     async approveBoq(projectId, boq, name) {

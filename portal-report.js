@@ -171,6 +171,7 @@
 
     const body = projects.map((pr, k) => {
       const m = summary(pr), P = m.P;
+      const has = k => wants(opts)(k) && !(k === 'boq' && opts.noBoq && opts.noBoq(pr)); // BOQ downloads can be off for one project
       // the BOQ part: only the items picked for this download, with totals of those items
       const bg = pickedGroups(pr, m, opts), all = m.groups.reduce((s, g) => s + g.items.length, 0), nPicked = bg.reduce((s, g) => s + g.items.length, 0);
       const part = nPicked < all, bSum = bg.reduce((s, g) => s + g.amount, 0), bGst = bSum * m.gstPct / 100;

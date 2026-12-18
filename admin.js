@@ -68,6 +68,7 @@
   const views = ['loginView', 'listView', 'editView', 'enqView'];
   const showView = v => { views.forEach(id => { $(id).hidden = id !== v; }); window.scrollTo(0, 0); };
 
+  const seen = pr => (data.visits || {})[String(pr.login.username || '').toLowerCase()];
   function renderList() {
     $('projectList').innerHTML = data.projects.length ? data.projects.map(pr => {
       const t = totals(pr);
@@ -78,6 +79,7 @@
           <p>${esc([TYPES[pr.project.type] && TYPES[pr.project.type].label, pr.project.client, pr.project.location].filter(Boolean).join(' · ') || 'No client details yet')}</p>
           ${boqChips(pr)}
           <p>Client login: <code>${esc(pr.login.username)}</code>${projectsOn(pr.login.username).length > 1 ? ` · ${projectsOn(pr.login.username).length} projects on this login` : ''}${pr.project.updated ? ` · Updated ${fmtDate(pr.project.updated)}` : ''}</p>
+          ${seen(pr) ? `<p>Client last opened the portal: ${esc(window.portalBoq.when(seen(pr)))}</p>` : ''}
         </div>
         <div class="ad-num">Progress<b>${Math.round(t.progress)}%</b><div class="meter thin"><span style="width:${t.progress}%"></span></div></div>
         <div class="ad-num">Due in 30 days<b>${rupees(t.due)}</b></div>
@@ -245,10 +247,22 @@
         <label class="pt-field"><span>Project lead</span><input data-d="architect" value="${esc(P.architect)}"></label>
         <h3>Client login</h3>
         ${loginSection()}
+        <h3>What the client can download</h3>
+        <div class="ad-switches full">${[['noBoqDl', 'BOQ', 'Off: the client still sees the BOQ in the portal, but it is left out of their PDF and Excel downloads.'],
+          ['noDrawDl', 'Drawings', 'Off: the client can still view PDFs and images, but there are no download buttons, and CAD files are not available.']].map(([k, t, hint]) => `
+          <label class="ad-switch"><input type="checkbox" role="switch" data-dlon="${k}"${P[k] ? '' : ' checked'}><span class="ad-switch-dot" aria-hidden="true"></span><span><b>${t}</b><small>${hint}</small></span></label>`).join('')}
+        </div>
         <h3>Remove project</h3>
         <div class="full"><button class="ad-btn danger" id="deleteProject" type="button"><i class="fa-solid fa-trash"></i> Delete this project</button></div>
       </div>`;
   }
+
+  $('edPanel').addEventListener('change', e => {
+    const k = e.target.dataset.dlon;
+    if (!k) return;
+    if (e.target.checked) delete cur.project[k]; else cur.project[k] = true;
+    setDirty(true);
+  });
 
   function loginSection() {
     const others = data.clients.filter(c => !same(c.username, cur.loginOwn));

@@ -124,11 +124,17 @@ create policy "clients see own drawings" on storage.objects
       select 1 from public.projects p
       where p.id = (storage.foldername(name))[1]
         and p.client_username = (select public.my_username())
+        -- downloads turned off on the staff page: only files that can be viewed in the browser
+        and (coalesce(p.data -> 'project' ->> 'noDrawDl', 'false') <> 'true'
+             or name ~* '\.(pdf|jpe?g|png|webp|gif|svg)$')
     )
   );
 
 -- ---------- BOQ approvals ----------
 -- In their own file: run supabase/boq-approvals.sql after this one.
+
+-- ---------- Client login alerts ----------
+-- In their own file: supabase/downloads-and-login-alert.sql.
 
 -- ---------- Daily check-in ----------
 -- The free plan pauses a project after 7 days without activity. A GitHub job calls this once a day

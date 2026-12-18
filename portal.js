@@ -275,11 +275,13 @@
   const extOf = d => ((String(d.fname || '').match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();
   const viewable = d => /^(pdf|jpe?g|png|webp|gif|svg)$/.test(extOf(d));
   const dwIcon = d => ({ pdf: 'fa-file-pdf', dwg: 'fa-compass-drafting', dxf: 'fa-compass-drafting', jpg: 'fa-file-image', jpeg: 'fa-file-image', png: 'fa-file-image', webp: 'fa-file-image', zip: 'fa-file-zipper', xlsx: 'fa-file-excel', xls: 'fa-file-excel', doc: 'fa-file-word', docx: 'fa-file-word' }[extOf(d)] || 'fa-file');
+  // downloads the studio has turned off for a project (staff page, Details tab). Both stay readable on the page
+  const noBoq = pr => !!(pr.project || {}).noBoqDl, noDraw = pr => !!(pr.project || {}).noDrawDl;
   const dbKind = () => (MODE === 'staff' ? 'staff' : 'client');
   function renderDrawings() {
     const list = M.drawings, withFile = list.filter(d => d.file).length;
     $('dwNote').textContent = list.length ? `${list.length} drawing${list.length === 1 ? '' : 's'}` : '';
-    $('dwZip').hidden = withFile < 2;
+    $('dwZip').hidden = withFile < 2 || noDraw(M.pr);
     if (!list.length) { $('dwList').innerHTML = empty('Drawings will appear here once the studio shares them.'); return; }
     const cats = [...new Set(list.map(d => d.cat || 'Other'))];
     $('dwList').innerHTML = cats.map(c => `
@@ -294,7 +296,7 @@
           </div>
           <div class="dw-btns">${d.file ? `
             ${viewable(d) ? `<button class="pt-logout small" type="button" data-dw="${d.k}" data-act="view"><i class="fa-regular fa-eye"></i> View</button>` : ''}
-            <button class="pt-logout small" type="button" data-dw="${d.k}" data-act="get"><i class="fa-solid fa-download"></i> Download</button>`
+            ${!noDraw(M.pr) ? `<button class="pt-logout small" type="button" data-dw="${d.k}" data-act="get"><i class="fa-solid fa-download"></i> Download</button>` : viewable(d) ? '' : '<span class="chip idle"><i class="fa-solid fa-lock"></i>Ask the studio for this file</span>'}`
             : '<span class="chip idle"><i class="fa-solid fa-flask"></i>Sample, no file</span>'}
           </div>
         </div>`).join('')}
@@ -351,7 +353,7 @@
   const apHistory = S => !S.list.length ? '' : `
       <details class="boq-ap-hist"><summary>Approval history (${S.list.length})</summary><ul>${[...S.list].reverse().map(a => `
         <li><span><b>Version ${esc(a.version)}</b> · ${esc(PB.when(a.approved_at))} · ${esc(a.signed_name)}</span><span class="n">${rupees(PB.value(a.boq, a.gst))}</span>
-        <button class="pt-logout small" type="button" data-appdf="${esc(a.version)}" title="The BOQ as approved in version ${esc(a.version)}"><i class="fa-regular fa-file-pdf"></i> PDF</button></li>`).join('')}</ul></details>`;
+        ${noBoq(M.pr) ? '' : `<button class="pt-logout small" type="button" data-appdf="${esc(a.version)}" title="The BOQ as approved in version ${esc(a.version)}"><i class="fa-regular fa-file-pdf"></i> PDF</button>`}</li>`).join('')}</ul></details>`;
   function apPanel(S) {
     if (S.state === 'none') return '';
     const totalWord = S.gstNow || S.gstThen || (M.P.gst > 0) ? 'Total including GST' : 'Total';
@@ -439,7 +441,10 @@
   try { const saved = JSON.parse(localStorage.getItem(PARTS_KEY)); if (Array.isArray(saved)) partBoxes.forEach(b => { b.checked = saved.includes(b.value); }); } catch (e) { /* keep all ticked */ }
   const dlParts = () => partBoxes.filter(b => b.checked && !b.disabled).map(b => b.value);
   const partsRefresh = () => {
-    $('dlBoq').hidden = !partBoxes.find(b => b.value === 'boq').checked;
+    const boq = partBoxes.find(b => b.value === 'boq'), list = dlProjects();
+    boq.disabled = list.length > 0 && list.every(noBoq);
+    boq.closest('label').hidden = boq.disabled;
+    $('dlBoq').hidden = boq.disabled || !boq.checked;
     const photos = partBoxes.find(b => b.value === 'photos'), updates = partBoxes.find(b => b.value === 'updates');
     photos.disabled = !updates.checked;
     $('dlPartsAll').textContent = partBoxes.every(b => b.checked) ? 'Clear all' : 'Select all';
@@ -453,7 +458,7 @@
   const boqOff = new Set();
   const pid = pr => String(pr.id || (pr.project || {}).title || '');
   const itemId = (pr, gi, i) => `${pid(pr)}|${gi}|${i.key}`;
-  const boqPick = (pr, gi, i) => !boqOff.has(itemId(pr, gi, i));
+  const boqPick = (pr, gi, i) => !noBoq(pr) && !boqOff.has(itemId(pr, gi, i));
   const boqItemBoxes = () => [...$('dlBoqTree').querySelectorAll('input[data-item]')];
   // a group or sub-group box covers the items below it: ticked, unticked or partly (indeterminate)
   const boqBoxesOf = box => boqItemBoxes().filter(b => b.dataset.g === box.dataset.g && (!box.dataset.sub || b.dataset.subs.split(' ').includes(box.dataset.sub)));
@@ -468,7 +473,7 @@
     $('dlBoqAll').hidden = $('dlBoqPick').hidden = !all.length;
   };
   const boqRender = () => {
-    const list = dlProjects(), many = list.length > 1;
+    const all = dlProjects(), list = all.filter(p => !noBoq(p)), many = all.length > 1;
     // one tick box of the list: cls is grp (a BOQ group), sub (a sub-group) or itm (an item); d is how far it is indented
     const box = (attrs, on, name, amount, cls, d) => `<label class="${cls}" style="--d:${d}"><input type="checkbox" ${attrs}${on ? ' checked' : ''}><span>${esc(name)} <small>${rupees(amount)}</small></span></label>`;
     $('dlBoqTree').innerHTML = list.map(pr => {
@@ -500,10 +505,11 @@
     $('dlBoqPick').setAttribute('aria-expanded', String(open));
   });
   const dlRefresh = e => {
-    if (!e || e.target.name === 'dlscope') boqRender();
-    const n = dlProjects().reduce((s, p) => s + (p.drawings || []).filter(d => d.file).length, 0);
+    if (!e || e.target.name === 'dlscope') { boqRender(); partsRefresh(); }
+    const can = dlProjects().filter(p => !noDraw(p)), n = can.reduce((s, p) => s + (p.drawings || []).filter(d => d.file).length, 0);
     $('dlZipNote').textContent = n ? `${n} file${n === 1 ? '' : 's'}, in folders by type of drawing.` : 'No drawing files to download yet.';
     dl.querySelector('[data-dl="zip"]').disabled = !n;
+    dl.querySelector('[data-dl="zip"]').hidden = !can.length;
   };
   function openDownloads(scope, run) {
     const many = projectsOf(USER).length > 1;
@@ -532,7 +538,7 @@
     const list = dlProjects();
     const c = (DATA.clients || []).find(x => String(x.username).toLowerCase() === String(USER).toLowerCase());
     if (b.dataset.dl === 'pdf') {
-      dlStatus(R.pdf(list, { photoUrl: PH, client: (c && c.name) || (M && M.P.client) || '', parts: dlParts(), boqPick })
+      dlStatus(R.pdf(list, { photoUrl: PH, client: (c && c.name) || (M && M.P.client) || '', parts: dlParts(), boqPick, noBoq })
         ? 'The report opened in a new tab. In the print window, choose “Save as PDF”.'
         : 'Your browser blocked the report tab. Allow pop-ups for this site and try again.');
       return;
@@ -542,7 +548,7 @@
       if (b.dataset.dl === 'excel') { dlStatus('Preparing the spreadsheet…'); await R.excel(list, { parts: dlParts(), boqPick }); dlStatus('Excel file downloaded.'); }
       else {
         dlStatus('Preparing the drawings…');
-        const n = await R.drawingsZip(list, d => window.UASDB.drawingBlob(dbKind(), d), (k, t) => dlStatus(`Downloading drawings: ${k} of ${t}…`));
+        const n = await R.drawingsZip(list.filter(p => !noDraw(p)), d => window.UASDB.drawingBlob(dbKind(), d), (k, t) => dlStatus(`Downloading drawings: ${k} of ${t}…`));
         dlStatus(n ? `ZIP with ${n} drawing${n === 1 ? '' : 's'} downloaded.` : 'No drawing files to download yet.');
       }
     } catch (x) { dlStatus(x.message || 'Something went wrong. Please try again.'); }
@@ -653,6 +659,7 @@
     }
     err.hidden = true;
     DATA = data; MODE = mode; USER = u;
+    if (mode === 'client') window.UASDB.visited(); // emails the studio; not waited for
     open(mine.length === 1 ? mine[0] : 'pick');
   });
   $('fillDemo').addEventListener('click', () => {
@@ -1058,6 +1065,7 @@
     } catch (x) { USER = null; }
     const mine = USER ? projectsOf(USER) : [];
     if (!mine.length) { USER = null; MODE = null; }
+    if (MODE === 'client') window.UASDB.visited(); // came back while still logged in
     const pr = saved.project && mine.find(x => x.id === saved.project);
     show(pr || (mine.length === 1 ? mine[0] : mine.length ? 'pick' : null));
   })();

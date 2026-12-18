@@ -238,3 +238,15 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 .ad-room-item:focus-visible, .ad-items-list button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 @media (max-width: 560px) { .ad-items-find { grid-template-columns: 1fr; } }
 .ad-btn-row + .ad-grand { margin-top: 16px; }
+
+/* on/off switches (Details tab) */
+.ad-switches { display: grid; gap: 14px; }
+.ad-switch { display: flex; align-items: flex-start; gap: 14px; cursor: pointer; max-width: 640px; }
+.ad-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ad-switch-dot { flex: none; width: 44px; height: 24px; margin-top: 2px; border: 1px solid var(--muted); border-radius: 999px; position: relative; transition: background .2s, border-color .2s; }
+.ad-switch-dot::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .2s, background .2s; }
+.ad-switch input:checked + .ad-switch-dot { background: var(--ink); border-color: var(--ink); }
+.ad-switch input:checked + .ad-switch-dot::after { transform: translateX(20px); background: var(--on-ink); }
+.ad-switch input:focus-visible + .ad-switch-dot { outline: 2px solid var(--ink); outline-offset: 3px; }
+.ad-switch b { font-weight: 500; }
+.ad-switch small { display: block; color: var(--muted); font-size: .85rem; line-height: 1.45; }
