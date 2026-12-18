@@ -13,7 +13,7 @@
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=39">
   <link rel="stylesheet" href="portal.css?v=16">
-  <link rel="stylesheet" href="admin.css?v=17">
+  <link rel="stylesheet" href="admin.css?v=18">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body class="portal-page admin-page">
@@ -115,6 +115,7 @@
         <div class="ad-tabs" role="tablist" id="edTabs">
           <button role="tab" data-tab="details">Details</button>
           <button role="tab" data-tab="timeline">Timeline</button>
+          <button role="tab" data-tab="rooms">Rooms</button>
           <button role="tab" data-tab="boq">BOQ</button>
           <button role="tab" data-tab="payments">Payments</button>
           <button role="tab" data-tab="updates">Site updates</button>
@@ -125,6 +126,17 @@
     </section>
   </main>
 
+  <!-- Rooms tab: choose an item from the studio's rate list -->
+  <dialog class="ad-items" id="itemDialog" aria-labelledby="itemTitle">
+    <div class="ad-items-head"><h3 id="itemTitle">Choose an item</h3><button class="ad-icon" id="itemClose" type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="ad-items-find">
+      <input class="ad-in" id="itemSearch" type="search" placeholder="Search, e.g. vitrified tile" aria-label="Search items" autocomplete="off">
+      <select class="ad-in" id="itemTrade" aria-label="Trade"></select>
+    </div>
+    <div class="ad-items-list" id="itemList"></div>
+    <button class="ad-btn ghost small" id="itemOwn" type="button" hidden></button>
+  </dialog>
+
   <div class="ad-toast" id="toast" role="status" hidden></div>
 
   <footer class="footer">
@@ -132,10 +144,10 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=6"></script>
-  <script src="portal-report.js?v=22"></script>
+  <script src="portal-db.js?v=7"></script>
+  <script src="portal-report.js?v=23"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="script.js?v=38"></script>
-  <script src="admin.js?v=33"></script>
+  <script src="admin.js?v=34"></script>
 </body>
 </html>

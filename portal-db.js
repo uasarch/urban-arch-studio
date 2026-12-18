@@ -25,9 +25,9 @@
   };
 
   // a row from the database <-> a project as the portal and admin pages use it
-  const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], designPays: [], vendorPays: [], updates: [], drawings: [] }, r.data, { id: r.id, login: { username: r.client_username } });
+  const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], designPays: [], vendorPays: [], updates: [], drawings: [], rooms: [] }, r.data, { id: r.id, login: { username: r.client_username } });
   // boqDraft: the studio's BOQ changes not yet sent to the client (the client is shown boq; see admin.js)
-  const toData = p => ({ project: p.project || {}, stages: p.stages || [], boq: p.boq || [], boqDraft: p.boqDraft || null, payments: p.payments || [], designPays: p.designPays || [], vendorPays: p.vendorPays || [], updates: p.updates || [], drawings: p.drawings || [] });
+  const toData = p => ({ project: p.project || {}, stages: p.stages || [], boq: p.boq || [], boqDraft: p.boqDraft || null, payments: p.payments || [], designPays: p.designPays || [], vendorPays: p.vendorPays || [], updates: p.updates || [], drawings: p.drawings || [], rooms: p.rooms || [] });
 
   // private photos need short-lived signed links; keep them in a map from "sp:..." to the link
   const photoUrls = new Map();
@@ -152,6 +152,22 @@
       const { error } = await client('staff').storage.from(DRAWINGS).upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
       if (error) throw fail(error, `Could not upload ${file.name}`);
       return { file: path, fname: file.name, size: file.size, mime: file.type || '' };
+    },
+    // the studio's rate list (BOQ master) for the Rooms tab. It sits in the drawings bucket in a folder that is no
+    // project's, so the storage rules let staff read it and no client. null = not uploaded yet
+    async rateList() {
+      const box = client('staff').storage.from(DRAWINGS);
+      const { data: found, error } = await box.list('studio-library', { search: 'boq-master.json' });
+      if (error) throw fail(error, 'Could not load the rate list');
+      if (!found.length) return null;
+      const { data, error: e2 } = await box.download('studio-library/boq-master.json');
+      if (e2) throw fail(e2, 'Could not load the rate list');
+      return JSON.parse(await data.text());
+    },
+    async saveRateList(list) {
+      const { error } = await client('staff').storage.from(DRAWINGS)
+        .upload('studio-library/boq-master.json', new Blob([JSON.stringify(list)], { type: 'application/json' }), { contentType: 'application/json', cacheControl: '0', upsert: true });
+      if (error) throw fail(error, 'Could not save the rate list');
     },
     // a short-lived link to a drawing; download = true makes the browser save it under its original name
     async drawingUrl(kind, d, download) {

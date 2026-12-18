@@ -357,5 +357,8 @@
     return list.length;
   }
 
-  window.UASReport = { pdf, excel, drawingsZip, size };
+  // the spreadsheet tool, for reading an uploaded Excel file (the staff page's BOQ upload)
+  const xlsx = () => loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js').then(() => window.XLSX);
+
+  window.UASReport = { pdf, excel, drawingsZip, size, xlsx };
 })();

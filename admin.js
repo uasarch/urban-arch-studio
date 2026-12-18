@@ -100,7 +100,7 @@
     // a login shared with other projects opens as "existing client"; a login of its own as "new login"
     cur.loginMode = projectsOn(pr.login.username, pr.id).length ? 'existing' : 'new';
     cur.loginOwn = cur.loginMode === 'new' ? pr.login.username : null; // its own login, which it may rename
-    ['stages', 'boq', 'payments', 'designPays', 'vendorPays', 'updates', 'drawings', 'approvals'].forEach(k => { cur[k] = cur[k] || []; });
+    ['stages', 'boq', 'payments', 'designPays', 'vendorPays', 'updates', 'drawings', 'approvals', 'rooms'].forEach(k => { cur[k] = cur[k] || []; });
     giveIds(cur.boq);
     cur.boqDraft = giveIds(cur.boqDraft || JSON.parse(JSON.stringify(cur.boq))); // the BOQ tab edits this; Send revision copies it to boq
     freezePays(); // the amounts as they stand now; from here a BOQ change moves only the last instalment
@@ -108,6 +108,7 @@
     pickOff = new WeakSet(); pickOpen = false; // every BOQ item ticked for downloads
     cur.removed = { drawings: [], photos: [] }; // stored files to delete once the project is saved without them
     cur.savedInv = invFiles(cur); // invoices on the server, to clear away those no longer used after a Save
+    roomOpen = new Set(cur.rooms.slice(0, 1).map(r => r.id));
     tab = 'details';
     setDirty(false);
     showView('editView');
@@ -119,7 +120,7 @@
     $('edTitle').textContent = cur.project.title || 'Untitled project';
     $('edEyebrow').textContent = cur.sample ? 'Project · sample data' : 'Project';
     document.querySelectorAll('#edTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
-    ({ details: tabDetails, timeline: tabTimeline, boq: tabBoq, payments: tabPayments, updates: tabUpdates, drawings: tabDrawings })[tab]();
+    ({ details: tabDetails, timeline: tabTimeline, rooms: tabRooms, boq: tabBoq, payments: tabPayments, updates: tabUpdates, drawings: tabDrawings })[tab]();
     const part = DL_PARTS[tab];
     if (part) $('edPanel').insertAdjacentHTML('afterbegin', `
       <div class="ad-dlbar"><span>Download the ${part.what} of this project</span>
@@ -463,7 +464,11 @@
           ${boqBody(g, String(gi), addBtn(`data-addgroupafter="${gi}"`, 'Add group below'))}
         </div>`).join('')}
       <datalist id="units"><option value="sq ft"><option value="rft"><option value="nos"><option value="LS"><option value="points"><option value="sets"><option value="cu m"></datalist>
-      <button class="ad-btn ghost small" id="addGroup" type="button"><i class="fa-solid fa-plus"></i> Add group</button>
+      <div class="ad-btn-row">
+        <button class="ad-btn ghost small" id="addGroup" type="button"><i class="fa-solid fa-plus"></i> Add group</button>
+        <label class="ad-btn ghost small ad-file" title="Adds every row of the file that has a quantity"><i class="fa-regular fa-file-excel"></i> Upload Excel<input type="file" id="boqFile" accept=".xlsx,.xls,.csv" aria-label="Upload a BOQ Excel file"></label>
+      </div>
+      <p class="ad-hint">Upload Excel adds the rows that have a quantity, from the studio's BOQ master or a BOQ downloaded from here, into matching groups and sub-groups.</p>
       <div class="ad-sum"><span>Total contract value</span><b data-calc="total">${rupees(t.contract)}</b></div>
       <div class="ad-sum ad-gst"><label for="gstPct">GST</label><span class="ad-gst-in"><input id="gstPct" type="number" min="0" max="100" step="any" data-gst value="${t.gstPct || ''}" placeholder="0" aria-label="GST percent"> %</span><b data-calc="gst">${rupees(t.gst)}</b></div>
       <div class="ad-sum ad-grand"><span>Total including GST</span><b data-calc="grand">${rupees(t.total)}</b></div>`;
@@ -474,6 +479,292 @@
     put('total', t.contract); put('gst', t.gst); put('grand', t.total);
     fixLast('payments'); // a new BOQ value changes only the last instalment
   }
+
+  /* ---------- Rooms: sizes and finishes of each room, worked out into BOQ items ---------- */
+  // room: { id, name, l, w, h, opens: [{ kind: 'door'|'window', w, h, n }], lines: [...], gone: [ids of BOQ items whose line was deleted] }
+  // line: { id, on, group, sub, name, unit, rate, waste, w, h, n, bid, sent }. "on" is what its quantity is measured from.
+  // Sizes are kept as typed, in feet: 12.5 or 12'6". In the BOQ a line goes under its trade, in a sub-group named after the room.
+  // bid is the id of the line's BOQ item, and sent holds the values last put there. An update changes only the values
+  // that differ from sent, so a quantity or rate corrected by hand on the BOQ tab stays unless the same value changed here.
+  const ROOM_ON = { floor: ['Floor area', 'sq ft'], ceiling: ['Ceiling area', 'sq ft'], wall: ['Wall area', 'sq ft'], skirting: ['Skirting length', 'rft'], size: ['Width × height', 'sq ft'], length: ['Length', 'rft'], count: ['Number', ''] };
+  const TRADES = ['Civil', 'Electrical', 'Plumbing', 'False ceiling', 'Carpentry', 'Painting', 'HVAC'];
+  let roomOpen = new Set();
+  const feet = v => { // NaN: not a size
+    const s = String(v ?? '').trim().replace(/[’′]/g, "'").replace(/[”″]|''/g, '"');
+    if (!s) return 0;
+    if (/^(\d+\.?\d*|\.\d+)$/.test(s)) return +s;
+    let m = s.match(/^(\d+(?:\.\d+)?)\s*(?:'|ft|feet)\s*-?\s*(?:(\d+(?:\.\d+)?)\s*(?:"|in|inch|inches)?)?$/i);
+    if (m) return +m[1] + (+m[2] || 0) / 12;
+    m = s.match(/^(\d+(?:\.\d+)?)\s*(?:"|in|inch|inches)$/i);
+    return m ? +m[1] / 12 : NaN;
+  };
+  const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+  const roomSizes = r => {
+    const l = feet(r.l), w = feet(r.w), h = feet(r.h), run = l && w ? 2 * (l + w) : 0;
+    const opens = r.opens.map(o => ({ door: o.kind === 'door', w: feet(o.w), h: feet(o.h), n: +o.n || 0 }));
+    const cut = opens.reduce((s, o) => s + o.w * o.h * o.n, 0), doors = opens.reduce((s, o) => s + (o.door ? o.w * o.n : 0), 0);
+    return { floor: l * w, ceiling: l * w, wall: run * h ? Math.max(0, run * h - cut) : 0, skirting: Math.max(0, run - doors) };
+  };
+  const lineQty = (r, x) => {
+    const base = x.on === 'size' ? feet(x.w) * feet(x.h) : x.on === 'length' ? feet(x.w) : x.on === 'count' ? +x.n || 0 : roomSizes(r)[x.on];
+    return round2(base * (1 + (x.on === 'count' ? 0 : Math.max(0, +x.waste || 0)) / 100));
+  };
+  const sizesOf = r => [r.l, r.w, r.h, ...r.opens.flatMap(o => [o.w, o.h]), ...r.lines.flatMap(x => (x.on === 'size' ? [x.w, x.h] : x.on === 'length' ? [x.w] : []))];
+  const roomBad = r => sizesOf(r).some(v => Number.isNaN(feet(v)));
+  const lineVals = (r, x) => ({ name: x.name.trim(), qty: lineQty(r, x), unit: x.unit, rate: +x.rate || 0, group: x.group, room: r.name.trim() });
+  const roomSum = r => r.lines.reduce((s, x) => s + (x.name ? (lineQty(r, x) || 0) * (+x.rate || 0) : 0), 0);
+  const sameText = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  // what putting this room in the BOQ would do now
+  function roomPlan(r) {
+    const add = [], change = [], remove = new Set((r.gone || []).filter(id => byId(cur.boqDraft, id)));
+    r.lines.forEach(x => {
+      const v = lineVals(r, x), it = byId(cur.boqDraft, x.bid);
+      if (!v.name || !(v.qty > 0)) { if (it) remove.add(x.bid); return; }
+      if (!it) { add.push({ x, v }); return; }
+      const was = x.sent || {}, keys = Object.keys(v).filter(k => v[k] !== was[k]);
+      if (keys.length) change.push({ x, v, it, was, keys });
+    });
+    return { add, change, remove: [...remove], any: add.length + change.length + remove.size > 0 };
+  }
+  const roomChip = r => {
+    const c = (k, i, t) => `<span class="chip ${k}"><i class="fa-solid ${i}"></i>${t}</span>`;
+    if (roomBad(r)) return c('bad', 'fa-triangle-exclamation', 'Check the sizes');
+    const p = roomPlan(r), inBoq = r.lines.some(x => byId(cur.boqDraft, x.bid)) || p.remove.length;
+    return p.any ? (inBoq ? c('warn', 'fa-rotate', 'Room changed, update BOQ?') : c('idle', 'fa-pen', 'Not in the BOQ yet')) : inBoq ? c('good', 'fa-circle-check', 'In the BOQ') : c('idle', 'fa-ruler-combined', 'No items yet');
+  };
+  const num = n => (Number.isNaN(n) ? '–' : round2(n).toLocaleString('en-IN'));
+  const roomFacts = r => { const s = roomSizes(r); return `Floor and ceiling <b>${num(s.floor)} sq ft</b> · Walls <b>${num(s.wall)} sq ft</b> · Skirting <b>${num(s.skirting)} rft</b>`; };
+  const unitWarn = x => { const u = ROOM_ON[x.on][1]; return x.name && u && !sameText(x.unit, u) ? `Priced per ${x.unit || '?'}, measured in ${u}` : ''; };
+  const sizeIn = (attr, v, label, ph) => `<input class="w-size" ${attr} value="${esc(v)}" placeholder="${ph}" aria-label="${label}" autocomplete="off"${Number.isNaN(feet(v)) ? ' aria-invalid="true"' : ''}>`;
+  const newLine = on => ({ id: newId(), on, group: '', sub: '', name: '', unit: '', rate: 0, waste: 0, w: '', h: '', n: 1 });
+  const newRoom = () => ({ id: newId(), name: '', l: '', w: '', h: '10', opens: [{ kind: 'door', w: '3', h: '7', n: 1 }], gone: [],
+    lines: ['floor', 'skirting', 'wall', 'ceiling'].map(newLine) });
+
+  function roomCard(r, ri) {
+    const open = roomOpen.has(r.id), name = esc(r.name || 'this room');
+    return `
+      <div class="ad-group" data-room="${ri}">
+        <div class="ad-group-head">
+          <button class="ad-icon" data-rmtoggle="${ri}" type="button" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${name}"><i class="fa-solid fa-chevron-${open ? 'down' : 'right'}"></i></button>
+          <input class="ad-in" data-rm="${ri}:name" value="${esc(r.name)}" aria-label="Room name" placeholder="Room, e.g. Master bedroom">
+          <span data-rmchip="${ri}">${roomChip(r)}</span>
+          <span class="ad-sub" data-rmsum="${ri}">${rupees(roomSum(r))}</span>
+          <button class="ad-icon" data-rmcopy="${ri}" type="button" aria-label="Copy ${name}" title="Copy room"><i class="fa-regular fa-copy"></i></button>
+          <button class="ad-icon del" data-rmdel="${ri}" type="button" aria-label="Delete ${name}" title="Delete room"><i class="fa-solid fa-trash"></i></button>
+        </div>
+        ${!open ? '' : `
+        <div class="ad-room-size">
+          ${[['l', 'Length'], ['w', 'Width'], ['h', 'Height']].map(([k, t]) => `<label><span>${t} (ft)</span>${sizeIn(`data-rm="${ri}:${k}"`, r[k], t, k === 'h' ? '10' : "12'6&quot;")}</label>`).join('')}
+        </div>
+        ${r.opens.map((o, oi) => `
+        <div class="ad-room-open">
+          <select class="ad-in" data-ro="${ri}:${oi}:kind" aria-label="Door or window"><option value="door"${o.kind === 'door' ? ' selected' : ''}>Door</option><option value="window"${o.kind === 'window' ? ' selected' : ''}>Window</option></select>
+          ${sizeIn(`data-ro="${ri}:${oi}:w"`, o.w, 'Opening width in feet', 'Width')}<span>×</span>${sizeIn(`data-ro="${ri}:${oi}:h"`, o.h, 'Opening height in feet', 'Height')}<span>ft, number</span>
+          <input class="w-size" type="number" min="0" step="1" data-ro="${ri}:${oi}:n" value="${esc(o.n)}" aria-label="How many">
+          <button class="ad-icon del" data-rodel="${ri}:${oi}" type="button" aria-label="Delete opening"><i class="fa-solid fa-trash"></i></button>
+        </div>`).join('')}
+        <div class="ad-group-btns">${addBtn(`data-roadd="${ri}:door"`, 'Add door')}${addBtn(`data-roadd="${ri}:window"`, 'Add window')}</div>
+        <p class="ad-room-facts" data-rmfacts="${ri}">${roomFacts(r)}</p>
+        ${!r.lines.length ? '' : `
+        <div class="ad-table-wrap"><table class="ad-table ad-room-lines">
+          <thead><tr><th>Measured from</th><th>Item</th><th class="n">Wastage %</th><th class="n">Qty</th><th>Unit</th><th class="n">Rate (₹)</th><th class="n">Amount</th><th></th></tr></thead>
+          <tbody>${r.lines.map((x, li) => { const k = `${ri}:${li}`; return `
+            <tr>
+              <td><select data-rl="${k}:on" aria-label="Measured from">${Object.entries(ROOM_ON).map(([v, [t]]) => `<option value="${v}"${x.on === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
+                ${x.on === 'size' ? `<div class="ad-room-wh">${sizeIn(`data-rl="${k}:w"`, x.w, 'Width in feet', 'Width')}<span>×</span>${sizeIn(`data-rl="${k}:h"`, x.h, 'Height in feet', 'Height')}</div>` : ''}
+                ${x.on === 'length' ? `<div class="ad-room-wh">${sizeIn(`data-rl="${k}:w"`, x.w, 'Length in feet', 'Length')}</div>` : ''}
+                ${x.on === 'count' ? `<div class="ad-room-wh"><input class="w-size" type="number" min="0" step="any" data-rl="${k}:n" value="${esc(x.n)}" aria-label="Number"></div>` : ''}</td>
+              <td><button class="ad-room-item" data-rlpick="${k}" type="button">${x.name ? `${esc(x.name)}<small>${esc([x.group, x.sub].filter(Boolean).join(' › '))}</small>` : 'Choose an item'}</button></td>
+              <td>${x.on === 'count' ? '' : `<input type="number" min="0" step="any" class="w-pct" data-rl="${k}:waste" value="${esc(x.waste)}" aria-label="Wastage percent">`}</td>
+              <td class="calc" data-rlqty="${k}">${num(lineQty(r, x))}</td>
+              <td>${esc(x.unit)}<small class="ad-room-warn">${esc(unitWarn(x))}</small></td>
+              <td><input type="number" min="0" step="any" class="w-num" data-rl="${k}:rate" value="${esc(x.rate)}" aria-label="Rate"${x.name ? '' : ' disabled'}></td>
+              <td class="calc" data-rlamt="${k}">${rupees(x.name ? lineQty(r, x) * (+x.rate || 0) : 0)}</td>
+              <td><button class="ad-icon del" data-rldel="${k}" type="button" aria-label="Delete line"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>`; }).join('')}</tbody></table></div>`}
+        <div class="ad-group-btns">
+          ${addBtn(`data-rladd="${ri}:size"`, 'Add joinery (width × height)')}${addBtn(`data-rladd="${ri}:count"`, 'Add lights, points or fittings')}${addBtn(`data-rladd="${ri}:floor"`, 'Add another finish')}
+        </div>
+        <div class="ad-btn-row"><button class="ad-btn small" data-rmsend="${ri}" type="button"><i class="fa-solid fa-arrow-right"></i> Put this room in the BOQ</button></div>`}
+      </div>`;
+  }
+  function tabRooms() {
+    $('edPanel').innerHTML = `
+      <h2>Rooms</h2>
+      <p class="ad-hint">Enter each room's size and choose its finishes; the quantities work themselves out. Type sizes in feet, as 12.5 or 12'6". Doors and windows are taken off the walls, and doors off the skirting. If a rate already includes wastage, leave wastage at 0. The client sees nothing until you send the BOQ revision.</p>
+      ${libBar()}
+      ${cur.rooms.map(roomCard).join('') || '<p class="pt-empty">No rooms yet.</p>'}
+      <div class="ad-btn-row">
+        <button class="ad-btn ghost small" id="addRoom" type="button"><i class="fa-solid fa-plus"></i> Add room</button>
+        ${cur.rooms.length > 1 ? '<button class="ad-btn small" data-rmsend="all" type="button"><i class="fa-solid fa-arrow-right"></i> Put all rooms in the BOQ</button>' : ''}
+      </div>
+      ${cur.rooms.length ? `<div class="ad-sum ad-grand"><span>All rooms, before GST</span><b id="roomsTotal">${rupees(cur.rooms.reduce((s, r) => s + roomSum(r), 0))}</b></div>` : ''}`;
+    loadLib();
+  }
+  // refresh the worked-out figures in place, so the box being typed in keeps its focus
+  function roomSync(ri) {
+    const r = cur.rooms[ri], put = (sel, html) => { const e = document.querySelector(sel); if (e) e.innerHTML = html; };
+    put(`[data-rmchip="${ri}"]`, roomChip(r)); put(`[data-rmsum="${ri}"]`, rupees(roomSum(r))); put(`[data-rmfacts="${ri}"]`, roomFacts(r));
+    r.lines.forEach((x, li) => {
+      const q = lineQty(r, x);
+      put(`[data-rlqty="${ri}:${li}"]`, num(q)); put(`[data-rlamt="${ri}:${li}"]`, rupees(x.name ? q * (+x.rate || 0) : 0));
+    });
+    put('#roomsTotal', rupees(cur.rooms.reduce((s, y) => s + roomSum(y), 0)));
+  }
+  $('edPanel').addEventListener('input', e => {
+    const el = e.target, key = el.dataset.rm || el.dataset.ro || el.dataset.rl;
+    if (!key) return;
+    const p = key.split(':'), r = cur.rooms[+p[0]], f = p[p.length - 1];
+    const on = el.dataset.rm ? r : el.dataset.ro ? r.opens[+p[1]] : r.lines[+p[1]];
+    on[f] = el.type === 'number' ? Math.max(0, +el.value || 0) : el.value;
+    setDirty(true);
+    if (el.dataset.rl && f === 'on') { renderEditor(); document.querySelector(`[data-rl="${key}"]`)?.focus(); return; }
+    if (el.classList.contains('w-size') && el.type !== 'number') { if (Number.isNaN(feet(el.value))) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); }
+    roomSync(+p[0]);
+  });
+  $('edPanel').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const d = b.dataset, R = cur && cur.rooms;
+    const add = (r, at) => { R.splice(at, 0, r); roomOpen = new Set([r.id]); };
+    if (b.id === 'addRoom') { restructure(() => add(newRoom(), R.length)); document.querySelector(`[data-rm="${R.length - 1}:name"]`)?.focus(); }
+    else if (d.rmtoggle) { const id = R[+d.rmtoggle].id; if (!roomOpen.delete(id)) roomOpen.add(id); renderEditor(); document.querySelector(`[data-rmtoggle="${d.rmtoggle}"]`)?.focus(); }
+    else if (d.rmcopy) {
+      const i = +d.rmcopy, c = JSON.parse(JSON.stringify(R[i]));
+      c.id = newId(); c.name = `${c.name || 'Room'} copy`; c.gone = [];
+      c.lines.forEach(x => { x.id = newId(); delete x.bid; delete x.sent; }); // the copy gets BOQ items of its own
+      restructure(() => add(c, i + 1));
+      document.querySelector(`[data-rm="${i + 1}:name"]`)?.select();
+    }
+    else if (d.rmdel) {
+      const r = R[+d.rmdel], n = r.lines.filter(x => byId(cur.boqDraft, x.bid)).length;
+      if (confirm(`Delete ${r.name ? `“${r.name}”` : 'this room'}?${n ? ` Its ${n} item${n === 1 ? '' : 's'} already in the BOQ stay there; delete them on the BOQ tab if they aren't needed.` : ''}`)) restructure(() => R.splice(+d.rmdel, 1));
+    }
+    else if (d.roadd) { const [i, kind] = d.roadd.split(':'); restructure(() => R[+i].opens.push({ kind, w: kind === 'door' ? '3' : '4', h: kind === 'door' ? '7' : '4', n: 1 })); }
+    else if (d.rodel) { const [i, o] = d.rodel.split(':'); restructure(() => R[+i].opens.splice(+o, 1)); }
+    else if (d.rladd) { const [i, on] = d.rladd.split(':'); restructure(() => R[+i].lines.push(newLine(on))); }
+    else if (d.rldel) {
+      const [i, l] = d.rldel.split(':'), r = R[+i];
+      restructure(() => { const [x] = r.lines.splice(+l, 1); if (x.bid) r.gone = [...(r.gone || []), x.bid]; });
+    }
+    else if (d.rlpick) openPicker(d.rlpick);
+    else if (d.rmsend) sendRooms(d.rmsend === 'all' ? R : [R[+d.rmsend]]);
+  });
+
+  /* rooms -> the BOQ draft */
+  const boqHome = id => { // the list that holds a BOQ item
+    const look = n => ((n.items || []).some(it => it[5] === id) ? n.items : subsOf(n).reduce((f, s) => f || look(s), null));
+    return cur.boqDraft.reduce((f, g) => f || look(g), null);
+  };
+  const takeOut = id => { const list = boqHome(id); return list ? list.splice(list.findIndex(it => it[5] === id), 1)[0] : null; };
+  function roomPlace(v) { // Trade › Room, made if it isn't there
+    const trade = v.group || 'Items';
+    let g = cur.boqDraft.find(y => sameText(y.group, trade));
+    if (!g) { g = { group: trade, items: [], subs: [] }; cur.boqDraft.push(g); }
+    g.subs = subsOf(g);
+    let s = g.subs.find(y => sameText(y.name, v.room));
+    if (!s) { s = { name: v.room, items: [] }; g.subs.push(s); }
+    s.items = s.items || [];
+    return s.items;
+  }
+  function sendRooms(list) {
+    const bad = list.find(roomBad), unnamed = list.find(r => !r.name.trim());
+    const show = (r, msg) => { roomOpen.add(r.id); renderEditor(); toast(msg); };
+    if (unnamed) return show(unnamed, 'Give the room a name first. It becomes the sub-group in the BOQ.');
+    if (bad) return show(bad, `A size in “${bad.name}” can't be read. Type it as 12.5 or 12'6".`);
+    const plans = list.map(r => ({ r, p: roomPlan(r) })).filter(x => x.p.any);
+    if (!plans.length) return toast(list.some(r => r.lines.some(x => byId(cur.boqDraft, x.bid))) ? 'The BOQ already matches.' : 'Nothing to put in the BOQ yet. Enter the sizes and choose an item first.');
+    // values corrected by hand on the BOQ tab that this update would replace, and items it would take out
+    const at = { name: 0, qty: 1, unit: 2, rate: 3 };
+    const hand = plans.flatMap(({ p }) => p.change.flatMap(c => c.keys.filter(k => k in at && c.it[at[k]] !== c.was[k] && c.it[at[k]] !== c.v[k]).map(k => `${c.it[0]}: ${k === 'qty' ? 'quantity' : k} ${c.it[at[k]]} becomes ${c.v[k]}`)));
+    const out = plans.flatMap(({ p }) => p.remove.map(id => byId(cur.boqDraft, id)[0]));
+    const some = a => a.slice(0, 8).map(s => `• ${s}`).join('\n') + (a.length > 8 ? `\n…and ${a.length - 8} more` : '');
+    if ((hand.length || out.length) && !confirm([hand.length && `You changed these on the BOQ tab. The room's values will replace them:\n${some(hand)}`, out.length && `These are no longer in the room and will be removed from the BOQ:\n${some(out)}`, 'Update the BOQ?'].filter(Boolean).join('\n\n'))) return;
+    let added = 0, changed = 0;
+    const tidy = (trade, room) => { // drop a room's sub-group that the update left empty
+      const g = cur.boqDraft.find(y => sameText(y.group, trade));
+      if (g) g.subs = subsOf(g).filter(s => !sameText(s.name, room) || allItems(s).length || subsOf(s).length);
+    };
+    restructure(() => plans.forEach(({ r, p }) => {
+      p.change.forEach(({ x, v, it, was, keys }) => {
+        keys.forEach(k => { if (k in at) it[at[k]] = v[k]; });
+        if (keys.includes('group') || keys.includes('room')) { const item = takeOut(x.bid); roomPlace(v).push(item); tidy(was.group, was.room); }
+        x.sent = v; changed++;
+      });
+      p.add.forEach(({ x, v }) => { x.bid = newId(); x.sent = v; roomPlace(v).push([v.name, v.qty, v.unit, v.rate, 0, x.bid]); added++; });
+      p.remove.forEach(takeOut);
+      if (p.remove.length) cur.boqDraft.forEach(g => tidy(g.group, r.name));
+    }));
+    toast(`BOQ updated: ${[added && `${added} added`, changed && `${changed} changed`, out.length && `${out.length} removed`].filter(Boolean).join(', ')}. Check the BOQ tab, then send the revision to the client.`);
+  }
+  // after "Discard these changes" the BOQ is back at older values: compare the rooms with those
+  const roomsResync = () => cur.rooms.forEach(r => r.lines.forEach(x => {
+    const it = byId(cur.boqDraft, x.bid);
+    if (it && x.sent) x.sent = { ...x.sent, name: it[0], qty: it[1], unit: it[2], rate: it[3] };
+  }));
+
+  /* the studio's rate list (BOQ master), kept in private storage that only staff can read: { name, date, items: [[trade, part, item, unit, rate]] } */
+  let lib = null, libState = ''; // '' not asked yet · loading · ready · none · error
+  const libBar = () => `
+      <div class="ad-dlbar" id="libBar"><span>${libState === 'ready' ? `Rates from ${esc(lib.name)}: ${lib.items.length.toLocaleString('en-IN')} items, uploaded ${fmtDate(lib.date)}`
+        : libState === 'none' ? 'No rate list yet. Upload your BOQ master once, and every project can use it.'
+        : libState === 'error' ? 'The rate list could not be loaded. Check the internet connection and open this tab again.' : 'Loading the rate list…'}</span>
+        <label class="ad-btn ghost small ad-file"><i class="fa-regular fa-file-excel"></i> ${libState === 'ready' ? 'Replace' : 'Upload'} BOQ master<input type="file" id="libFile" accept=".xlsx,.xls,.csv" aria-label="Upload the BOQ master"></label>
+      </div>`;
+  const showLib = () => { const e = $('libBar'); if (e) e.outerHTML = libBar(); };
+  async function loadLib() {
+    if (libState === 'loading' || libState === 'ready' || libState === 'none') return;
+    libState = 'loading'; showLib();
+    try { lib = await DB.rateList(); libState = lib ? 'ready' : 'none'; } catch (x) { console.warn(x); libState = 'error'; }
+    showLib();
+  }
+  $('edPanel').addEventListener('change', async e => {
+    if (e.target.id !== 'libFile') return;
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    await busy(async () => {
+      const items = (await readBoqRows(f)).map(x => [x.group, x.sub, x.name, x.unit, x.rate]);
+      if (!items.length) throw new Error('No items were found in this file.');
+      if (lib && !confirm(`Replace the rate list (${lib.items.length} items) with ${f.name} (${items.length} items)?\n\nItems already chosen in rooms keep their rates.`)) return;
+      const next = { name: f.name, date: todayISO, items };
+      await DB.saveRateList(next);
+      lib = next; libState = 'ready'; showLib();
+      toast(`Rate list saved: ${items.length} items. It is ready for every project.`);
+    });
+  });
+
+  /* choosing an item for a line */
+  let pickFor = null;
+  const picker = $('itemDialog');
+  function openPicker(key) {
+    const [ri, li] = key.split(':').map(Number);
+    pickFor = cur.rooms[ri].lines[li];
+    const trades = lib ? [...new Set(lib.items.map(i => i[0]).filter(Boolean))] : TRADES;
+    $('itemTrade').innerHTML = `<option value="">All trades</option>${trades.map(t => `<option${sameText(t, pickFor.group || (pickFor.on === 'size' ? 'Carpentry' : '')) ? ' selected' : ''}>${esc(t)}</option>`).join('')}`;
+    $('itemSearch').value = '';
+    drawPicker(); picker.showModal(); $('itemSearch').focus();
+  }
+  function drawPicker() {
+    const own = $('itemSearch').value.trim(), words = own.toLowerCase().split(/\s+/).filter(Boolean), trade = $('itemTrade').value, unit = ROOM_ON[pickFor.on][1];
+    const hits = (lib ? lib.items : []).map((i, n) => ({ i, n })).filter(({ i }) => (!trade || i[0] === trade) && words.every(w => `${i[0]} ${i[1]} ${i[2]}`.toLowerCase().includes(w)));
+    if (unit) hits.sort((a, b) => sameText(b.i[3], unit) - sameText(a.i[3], unit) || a.n - b.n); // items priced in the line's unit first
+    $('itemList').innerHTML = (hits.length ? hits.slice(0, 60).map(({ i, n }) => `<button type="button" data-lib="${n}"><span>${esc(i[2])}<small>${esc([i[0], i[1]].filter(Boolean).join(' › '))}</small></span><b>${rupees(i[4])} / ${esc(i[3])}</b></button>`).join('')
+      : `<p class="ad-hint">${lib ? 'No item matches.' : 'No rate list is loaded. Upload your BOQ master on the Rooms tab, or type a name to add your own item.'}</p>`)
+      + (hits.length > 60 ? `<p class="ad-hint">Showing 60 of ${hits.length}. Type more words to narrow it down.</p>` : '');
+    $('itemOwn').hidden = !own;
+    $('itemOwn').textContent = trade ? `Add “${own}” as your own ${trade} item` : `To add “${own}” as your own item, choose a trade first`;
+    $('itemOwn').disabled = !trade;
+  }
+  const pickDone = v => { picker.close(); restructure(() => Object.assign(pickFor, v)); };
+  $('itemSearch').addEventListener('input', drawPicker);
+  $('itemTrade').addEventListener('change', drawPicker);
+  $('itemClose').addEventListener('click', () => picker.close());
+  $('itemOwn').addEventListener('click', () => pickDone({ group: $('itemTrade').value, sub: '', name: $('itemSearch').value.trim(), unit: ROOM_ON[pickFor.on][1] || 'nos', rate: 0 }));
+  $('itemList').addEventListener('click', e => {
+    const b = e.target.closest('[data-lib]');
+    if (b) { const [group, sub, name, unit, rate] = lib.items[+b.dataset.lib]; pickDone({ group, sub, name, unit, rate }); }
+  });
 
   /* ---------- Payments ---------- */
   const pct2 = n => +(+n || 0).toFixed(2); // shares are kept exact, shown to 2 decimals
@@ -844,7 +1135,7 @@
     const d = b.dataset;
     if (d.boqsend !== undefined) { sendRevision(); return; }
     if (d.boqdiscard !== undefined) {
-      if (confirm('Discard the BOQ changes not sent to the client? The BOQ goes back to what the client sees.')) restructure(() => { cur.boqDraft = JSON.parse(JSON.stringify(cur.boq)); });
+      if (confirm('Discard the BOQ changes not sent to the client? The BOQ goes back to what the client sees.')) restructure(() => { cur.boqDraft = JSON.parse(JSON.stringify(cur.boq)); roomsResync(); });
       return;
     }
     if (d.appdf) {
@@ -975,6 +1266,65 @@
       }
     });
     if (n) { setDirty(true); renderEditor(); toast(`${n} drawing${n === 1 ? '' : 's'} uploaded. Check the names, then click Save to share ${n === 1 ? 'it' : 'them'} with the client.`); }
+  });
+  /* ---------- BOQ: add items from an Excel file (the studio's BOQ master, or a BOQ downloaded from here) ---------- */
+  // Reads the sheet named BOQ (or the first sheet), finds the heading row (Item, Qty, Rate…) and takes each row with
+  // a quantity above 0. Groups and sub-groups are matched by name, or made; "A › B" in Sub-group nests, as in the
+  // downloads. An item with the same name in the same place is updated and keeps its id, so approvals show it as changed.
+  const cellNum = v => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(/[₹,\s]/g, '')); return isFinite(n) ? n : 0; };
+  async function readBoqRows(f) {
+    const X = await window.UASReport.xlsx();
+    let wb;
+    try { wb = X.read(await f.arrayBuffer()); } catch (x) { throw new Error(`${f.name} isn't an Excel file the browser can read.`); }
+    const sheet = wb.SheetNames.find(n => n.trim().toLowerCase() === 'boq') || wb.SheetNames[0];
+    const rows = X.utils.sheet_to_json(wb.Sheets[sheet], { header: 1, defval: '' });
+    const norm = s => String(s).toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z%]/g, '');
+    const hi = rows.findIndex(r => r.some(c => norm(c) === 'item') && r.some(c => ['qty', 'quantity'].includes(norm(c))));
+    if (hi < 0) throw new Error('No heading row with Item and Qty was found. Use the BOQ master, or a BOQ downloaded from here.');
+    const h = rows[hi].map(norm), col = (...k) => h.findIndex(x => k.includes(x));
+    const c = { group: col('group', 'trade'), sub: col('subgroup'), item: col('item'), qty: col('qty', 'quantity'), unit: col('unit'), rate: col('rate'), done: col('%done') };
+    if (c.rate < 0) throw new Error('No Rate column was found in this file.');
+    const text = (r, i) => (i < 0 ? '' : String(r[i] ?? '').trim());
+    return rows.slice(hi + 1).map(r => ({ group: text(r, c.group), sub: text(r, c.sub), name: text(r, c.item), qty: cellNum(r[c.qty]),
+      unit: text(r, c.unit), rate: cellNum(r[c.rate]), done: c.done < 0 ? 0 : Math.min(100, Math.max(0, cellNum(r[c.done]))) }))
+      .filter(x => x.name);
+  }
+  const readBoqFile = async f => (await readBoqRows(f)).filter(x => x.qty > 0);
+  function mergeBoq(list) {
+    const key = s => String(s || '').trim().toLowerCase();
+    const taken = new Set(); // BOQ items this file has already filled: a name repeated in the file is another item, not an update
+    let added = 0, updated = 0;
+    list.forEach(x => {
+      let g = cur.boqDraft.find(y => key(y.group) === key(x.group || 'Items'));
+      if (!g) { g = { group: x.group || 'Items', items: [], subs: [] }; cur.boqDraft.push(g); }
+      let n = g;
+      x.sub.split('›').map(s => s.trim()).filter(Boolean).forEach(s => {
+        n.subs = subsOf(n);
+        let next = n.subs.find(y => key(y.name) === key(s));
+        if (!next) { next = { name: s, items: [] }; n.subs.push(next); }
+        n = next;
+      });
+      if (!n.items) n.items = [];
+      const same = n.items.find(it => key(it[0]) === key(x.name) && !taken.has(it));
+      if (same) { taken.add(same); same[1] = x.qty; same[2] = x.unit || same[2]; same[3] = x.rate; updated++; }
+      else { const it = [x.name, x.qty, x.unit, x.rate, x.done, newId()]; taken.add(it); n.items.push(it); added++; }
+    });
+    return { added, updated };
+  }
+  $('edPanel').addEventListener('change', async e => {
+    if (e.target.id !== 'boqFile') return;
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    await busy(async () => {
+      const list = await readBoqFile(f);
+      if (!list.length) { toast('No rows with a quantity were found. Type quantities in the Qty column, save the file, and upload it again.'); return; }
+      const sum = list.reduce((s, x) => s + x.qty * x.rate, 0);
+      if (!confirm(`Add ${list.length} item${list.length === 1 ? '' : 's'} from ${f.name} (${rupees(sum)} before GST) to this BOQ?\n\nItems already in the BOQ stay. An item with the same name in the same group and sub-group takes the file's quantity, unit and rate. The client sees nothing until you send the revision.`)) return;
+      let r;
+      restructure(() => { r = mergeBoq(list); });
+      toast(`${r.added} item${r.added === 1 ? '' : 's'} added${r.updated ? `, ${r.updated} updated` : ''}. Check them, then send the revision to the client.`);
+    });
   });
   $('edPanel').addEventListener('change', async e => {
     if (e.target.id !== 'updPhotos') return;
@@ -1113,7 +1463,7 @@
       project: { title: '', type: '', location: '', client: '', architect: '', handover: null, updated: null },
       stages: [], boq: [], boqDraft: [], approvals: [], updates: [], drawings: [], removed: { drawings: [], photos: [] }, savedInv: [],
       payments: [], // filled with the usual schedule once a type is chosen
-      designPays: [], vendorPays: []
+      designPays: [], vendorPays: [], rooms: []
     };
     tab = 'details';
     setDirty(true);
