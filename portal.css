@@ -395,3 +395,22 @@
 .pt-ap-ok { font-size: 1.05rem; color: var(--ink); }
 .pt-ap-ok i { color: var(--good); }
 @media (max-width: 640px) { .boq-ap { grid-template-columns: 1fr; gap: 6px; padding: 16px; } .boq-ap-hist li { grid-template-columns: 1fr auto; } .boq-ap-hist li button { grid-column: 1 / -1; justify-self: start; } }
+
+/* ---------- Watermark (projects whose downloads are off) ---------- */
+#boq.marked { position: relative; }
+#boq.marked::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: var(--mark) center top; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.mk { box-sizing: border-box; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--text); background: var(--bg); overflow: hidden; }
+.mk[open] { display: flex; flex-direction: column; }
+.mk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.mk-head h3 { min-width: 0; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-tools { display: flex; align-items: center; gap: 6px; flex: none; }
+.mk-tools button { width: 44px; height: 44px; font-size: 1rem; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.mk-tools button:hover:not(:disabled) { border-color: var(--ink); }
+.mk-tools button:disabled { opacity: .4; cursor: default; }
+.mk-tools button:focus-visible, .mk-pages:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.mk-tools span { min-width: 46px; text-align: center; font-size: .88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mk-status { margin: 0; padding: 24px 16px; text-align: center; color: var(--ink); }
+.mk-pages { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.mk-page { width: calc(100% * var(--zoom, 1)); margin: 0 0 12px; background: #fff; border: 1px solid var(--line); box-sizing: border-box; }
+.mk-page canvas { display: block; width: 100%; height: 100%; }
+@media (max-width: 480px) { .mk-head { padding: 8px 10px; } .mk-tools span { display: none; } }

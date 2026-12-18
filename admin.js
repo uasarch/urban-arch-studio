@@ -249,8 +249,8 @@
         <h3>Client login</h3>
         ${loginSection()}
         <h3>What the client can download</h3>
-        <div class="ad-switches full">${[['noBoqDl', 'BOQ', 'Off: the client still sees the BOQ in the portal, but it is left out of their PDF and Excel downloads.'],
-          ['noDrawDl', 'Drawings', 'Off: the client can still view PDFs and images, but there are no download buttons, and CAD files are not available.']].map(([k, t, hint]) => `
+        <div class="ad-switches full">${[['noBoqDl', 'BOQ', 'Off: the client still sees the BOQ in the portal, with a watermark of their name and the date, but it is left out of their PDF and Excel downloads.'],
+          ['noDrawDl', 'Drawings', 'Off: the client can still view PDFs and images, with a watermark of their name and the date, but there are no download buttons, and CAD files are not available.']].map(([k, t, hint]) => `
           <label class="ad-switch"><input type="checkbox" role="switch" data-dlon="${k}"${P[k] ? '' : ' checked'}><span class="ad-switch-dot" aria-hidden="true"></span><span><b>${t}</b><small>${hint}</small></span></label>`).join('')}
         </div>
         <h3>Remove project</h3>

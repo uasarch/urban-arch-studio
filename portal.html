@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=39">
-  <link rel="stylesheet" href="portal.css?v=16">
+  <link rel="stylesheet" href="portal.css?v=17">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body class="portal-page">
@@ -223,6 +223,21 @@
     <p class="pt-dl-status" id="dlStatus" role="status"></p>
   </dialog>
 
+  <!-- Drawings of a project whose downloads are off: shown here with a watermark -->
+  <dialog class="mk" id="mkDialog" aria-labelledby="mkTitle">
+    <div class="mk-head">
+      <h3 id="mkTitle"></h3>
+      <div class="mk-tools">
+        <button type="button" id="mkOut" aria-label="Zoom out"><i class="fa-solid fa-minus"></i></button>
+        <span id="mkZoom" aria-live="polite">100%</span>
+        <button type="button" id="mkIn" aria-label="Zoom in"><i class="fa-solid fa-plus"></i></button>
+        <button type="button" id="mkClose" aria-label="Close the drawing"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+    <p class="mk-status" id="mkStatus" role="status"></p>
+    <div class="mk-pages" id="mkPages" tabindex="0" aria-label="Drawing pages"></div>
+  </dialog>
+
   <!-- Approve the BOQ -->
   <dialog class="pt-dl pt-ap" id="apDialog" aria-labelledby="apTitle">
     <div class="pt-dl-head">
@@ -256,6 +271,6 @@
   <script src="portal-report.js?v=24"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="script.js?v=38"></script>
-  <script src="portal.js?v=29"></script>
+  <script src="portal.js?v=30"></script>
 </body>
 </html>

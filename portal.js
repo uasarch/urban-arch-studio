@@ -115,6 +115,7 @@
     $('ptTitle').textContent = P.title || 'Your project';
     $('ptMeta').textContent = [TYPES[P.type], P.location, P.client, P.updated && `Updated ${fmtDate(P.updated)}`].filter(Boolean).join(' · ');
     $('ptSample').hidden = !M.pr.sample;
+    markBoq();
     $('allProjects').hidden = projectsOf(USER).length < 2;
 
     const nextPay = dueNow[0];
@@ -308,6 +309,7 @@
     const d = (M.pr.drawings || [])[+b.dataset.dw];
     if (!d || !d.file) return;
     const view = b.dataset.act === 'view';
+    if (view && noDraw(M.pr)) { openMarked(d); return; } // downloads off: shown on the page, with a watermark
     const w = view ? window.open('', '_blank') : null; // opened straight from the click so it isn't blocked
     b.disabled = true;
     try {
@@ -320,6 +322,139 @@
     } finally { b.disabled = false; }
   });
   $('dwZip').addEventListener('click', () => openDownloads('one', 'zip'));
+
+  /* ---------- Watermark, for projects whose downloads are turned off ---------- */
+  // A web page can't stop a screenshot, so what is on screen says whose login it came from and when. Over the BOQ
+  // it is a see-through layer; on a drawing it is painted into the picture, so a saved picture carries it too.
+  const markLines = () => [`${clientName() || 'Client'} (${USER}) · ${fmtDate(iso(new Date()))}`, 'Urban Arch Studio · Not for construction'];
+  function markBoq() {
+    const on = noBoq(M.pr), sec = $('boq');
+    sec.classList.toggle('marked', on);
+    if (!on) { sec.style.removeProperty('--mark'); return; }
+    const [a, b] = markLines(), w = Math.max(340, Math.max(a.length, b.length) * 8.5 + 60), h = Math.round(w * .5);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><g transform="translate(${w / 2} ${h / 2}) rotate(-24)" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#808080" fill-opacity=".34"><text y="-5">${esc(a)}</text><text y="16">${esc(b)}</text></g></svg>`;
+    sec.style.setProperty('--mark', `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, '%27')}")`);
+  }
+  function paintMark(ctx, W, H) {
+    const [a, b] = markLines(), f = Math.max(12, Math.min(W, H) / 38);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.font = `${f}px Arial, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = f / 9;
+    ctx.fillStyle = 'rgba(90,90,90,.30)'; ctx.strokeStyle = 'rgba(255,255,255,.28)'; // the pale edge keeps it readable on dark pictures
+    const dx = Math.max(ctx.measureText(a).width, ctx.measureText(b).width) + f * 4, dy = f * 8, R = Math.hypot(W, H) / 2;
+    ctx.translate(W / 2, H / 2); ctx.rotate(-24 * Math.PI / 180);
+    for (let r = -Math.ceil(R / dy); r <= Math.ceil(R / dy); r++) {
+      for (let c = -Math.ceil(R / dx) - 1; c <= Math.ceil(R / dx); c++) {
+        const x = c * dx + (r % 2 ? dx / 2 : 0), y = r * dy;
+        [[a, y], [b, y + f * 1.4]].forEach(([t, ty]) => { ctx.strokeText(t, x, ty); ctx.fillText(t, x, ty); });
+      }
+    }
+    ctx.restore();
+  }
+  const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+  let pdfLib = null;
+  const loadPdfLib = () => pdfLib || (pdfLib = import(`${PDFJS}legacy/build/pdf.min.mjs`).then(m => {
+    m.GlobalWorkerOptions.workerSrc = `${PDFJS}legacy/build/pdf.worker.min.mjs`;
+    return m;
+  }).catch(x => { pdfLib = null; console.warn(x); throw new Error('The drawing viewer could not be loaded'); }));
+  const vw = $('mkDialog'), vwPages = $('mkPages');
+  let vwRun = 0, vwZoom = 1, vwDone = null, vwList = []; // vwList: { el, w, h, paint(ctx, scale), task, at, seen }
+  const vwSay = t => { $('mkStatus').textContent = t; $('mkStatus').hidden = !t; };
+  const vwWatch = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(x => {
+    const p = vwList.find(y => y.el === x.target);
+    if (!p) return;
+    p.seen = x.isIntersecting;
+    if (p.seen) vwPaint(p);
+    else if (p.at) { p.el.replaceChildren(); p.at = 0; } // long drawing sets: keep only the pages near the screen in memory
+  }), { root: vwPages, rootMargin: '300px' }) : null;
+  async function vwPaint(p) {
+    const run = vwRun, cssW = p.el.clientWidth;
+    // sharp enough for this screen, within the canvas size that phones allow
+    const px = Math.min(cssW * Math.min(window.devicePixelRatio || 1, 2), 4000, 4000 * p.w / p.h, Math.sqrt(14e6 * p.w / p.h));
+    const scale = px / p.w;
+    if (!cssW || p.at === scale || p.busy) return;
+    p.busy = true;
+    try {
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(p.w * scale)); c.height = Math.max(1, Math.round(p.h * scale));
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      await p.paint(ctx, scale);
+      if (run !== vwRun) return;
+      paintMark(ctx, c.width, c.height);
+      c.setAttribute('role', 'img'); c.setAttribute('aria-label', p.label);
+      if (p.seen) { p.el.replaceChildren(c); p.at = scale; }
+    } catch (x) { if (run === vwRun) { console.warn(x); vwSay('Part of this drawing could not be shown. Please close it and try again.'); } return; } finally { p.busy = false; }
+    if (run === vwRun && p.seen) vwPaint(p); // the zoom changed while it was being drawn
+  }
+  function vwSize(z) {
+    const old = vwZoom, box = vwPages, fx = (box.scrollLeft + box.clientWidth / 2) / old, fy = (box.scrollTop + box.clientHeight / 2) / old;
+    vwZoom = Math.min(4, Math.max(1, z));
+    box.style.setProperty('--zoom', vwZoom);
+    box.scrollLeft = fx * vwZoom - box.clientWidth / 2; box.scrollTop = fy * vwZoom - box.clientHeight / 2;
+    $('mkOut').disabled = vwZoom <= 1; $('mkIn').disabled = vwZoom >= 4;
+    $('mkZoom').textContent = `${Math.round(vwZoom * 100)}%`;
+    vwList.filter(p => p.seen).forEach(vwPaint);
+  }
+  function vwReset() {
+    vwRun++;
+    if (vwWatch) vwWatch.disconnect();
+    vwPages.replaceChildren(); vwList = [];
+    if (vwDone) vwDone();
+    vwDone = null;
+  }
+  const vwClose = () => { if (!vw.open) return; if (typeof vw.close === 'function') vw.close(); else vw.removeAttribute('open'); vwReset(); };
+  async function openMarked(d) {
+    vwReset();
+    const run = vwRun, name = d.name || d.fname || 'Drawing';
+    $('mkTitle').textContent = name;
+    vwSay('Opening the drawing…'); vwSize(1);
+    if (typeof vw.showModal === 'function') vw.showModal(); else vw.setAttribute('open', '');
+    let drop = null; // frees the file if the viewer is closed while it is still opening
+    try {
+      const blob = await window.UASDB.drawingBlob(dbKind(), d);
+      if (run !== vwRun) return;
+      const pages = [];
+      if (extOf(d) === 'pdf') {
+        const lib = await loadPdfLib();
+        const task = lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false, cMapUrl: `${PDFJS}cmaps/`, cMapPacked: true, standardFontDataUrl: `${PDFJS}standard_fonts/` });
+        drop = () => { task.destroy(); };
+        const doc = await task.promise;
+        for (let n = 1; n <= doc.numPages && run === vwRun; n++) {
+          const pg = await doc.getPage(n), v = pg.getViewport({ scale: 1 });
+          pages.push({ w: v.width, h: v.height, label: `${name}, page ${n} of ${doc.numPages}`, paint: (ctx, scale) => pg.render({ canvasContext: ctx, viewport: pg.getViewport({ scale }) }).promise });
+        }
+      } else {
+        const url = URL.createObjectURL(extOf(d) === 'svg' ? new Blob([blob], { type: 'image/svg+xml' }) : blob), im = new Image();
+        drop = () => URL.revokeObjectURL(url);
+        await new Promise((ok, bad) => { im.onload = ok; im.onerror = () => bad(new Error('Could not open the drawing')); im.src = url; });
+        const w = im.naturalWidth || 1600, h = im.naturalHeight || 1200;
+        pages.push({ w, h, label: name, paint: async (ctx, scale) => ctx.drawImage(im, 0, 0, w * scale, h * scale) });
+      }
+      if (run !== vwRun) { drop(); return; }
+      vwDone = drop;
+      vwList = pages.map(p => {
+        const el = document.createElement('div');
+        el.className = 'mk-page'; el.style.aspectRatio = `${p.w} / ${p.h}`;
+        vwPages.append(el);
+        return { ...p, el, at: 0, busy: false, seen: !vwWatch };
+      });
+      vwSay('');
+      vwList.forEach(p => { if (vwWatch) vwWatch.observe(p.el); else vwPaint(p); });
+    } catch (x) {
+      if (drop) drop();
+      if (run !== vwRun) return;
+      console.warn(x);
+      vwSay(`${/^(Could not|The drawing viewer)/.test(x.message) ? x.message : 'Could not open the drawing'}. Please try again, or call the studio.`);
+    }
+  }
+  $('mkClose').addEventListener('click', vwClose);
+  vw.addEventListener('close', () => { if (!vw.open) vwReset(); }); // Esc; the event comes late, when another drawing may already be open
+  $('mkIn').addEventListener('click', () => vwSize(vwZoom * 1.5));
+  $('mkOut').addEventListener('click', () => vwSize(vwZoom / 1.5));
+  vwPages.addEventListener('contextmenu', e => e.preventDefault());
+  let vwTimer = 0;
+  window.addEventListener('resize', () => { clearTimeout(vwTimer); vwTimer = setTimeout(() => vwList.filter(p => p.seen).forEach(vwPaint), 200); });
   // invoices attached to payments: open in a new tab (PDFs and photos show in the browser)
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-inv]');
