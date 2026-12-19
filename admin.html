@@ -13,7 +13,7 @@
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=39">
   <link rel="stylesheet" href="portal.css?v=17">
-  <link rel="stylesheet" href="admin.css?v=20">
+  <link rel="stylesheet" href="admin.css?v=21">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body class="portal-page admin-page">
@@ -68,6 +68,7 @@
           <div class="ad-actions">
             <button class="ad-btn ghost" id="openNotes" type="button"><i class="fa-regular fa-bell"></i> Notifications <span class="ad-count" id="noteCount" hidden></span></button>
             <button class="ad-btn ghost" id="openEnq" type="button"><i class="fa-regular fa-envelope"></i> Enquiries <span class="ad-count" id="enqCount" hidden></span></button>
+            <button class="ad-btn ghost" id="openMats" type="button"><i class="fa-solid fa-swatchbook"></i> Materials</button>
             <button class="ad-btn ghost" id="dlPdf" type="button" title="All projects as one PDF report"><i class="fa-regular fa-file-pdf"></i> PDF</button>
             <button class="ad-btn ghost" id="dlExcel" type="button" title="All projects in one Excel file"><i class="fa-regular fa-file-excel"></i> Excel</button>
             <button class="ad-btn" id="newProject" type="button"><i class="fa-solid fa-plus"></i> New project</button>
@@ -114,6 +115,28 @@
       </div>
     </section>
 
+    <!-- Materials: the studio's library -->
+    <section class="ad-wrap" id="matView" hidden>
+      <div class="container">
+        <button class="ad-back" id="matBack" type="button"><i class="fa-solid fa-arrow-left"></i> All projects</button>
+        <div class="ad-top">
+          <div>
+            <p class="eyebrow">Studio admin</p>
+            <h1>Materials</h1>
+          </div>
+          <div class="ad-actions">
+            <button class="ad-btn" id="matAdd" type="button"><i class="fa-solid fa-plus"></i> Add material</button>
+          </div>
+        </div>
+        <p class="ad-hint">The materials the studio uses, with the vendor, buying price and delivery time. Add them to a project on its Purchases tab. Only the studio can see this list.</p>
+        <div class="ad-items-find ad-mat-find">
+          <input class="ad-in" id="matSearch" type="search" placeholder="Search by name, brand or vendor" aria-label="Search materials" autocomplete="off">
+          <select class="ad-in" id="matCat" aria-label="Type of material"></select>
+        </div>
+        <div class="ad-list" id="matList"></div>
+      </div>
+    </section>
+
     <!-- Project editor -->
     <section class="ad-wrap" id="editView" hidden>
       <div class="ad-bar">
@@ -137,6 +160,7 @@
           <button role="tab" data-tab="rooms">Rooms</button>
           <button role="tab" data-tab="boq">BOQ</button>
           <button role="tab" data-tab="payments">Payments</button>
+          <button role="tab" data-tab="purchases">Purchases</button>
           <button role="tab" data-tab="updates">Site updates</button>
           <button role="tab" data-tab="drawings">Drawings</button>
         </div>
@@ -167,6 +191,49 @@
     </div>
   </dialog>
 
+  <!-- Materials: add or edit one -->
+  <dialog class="ad-items" id="matDialog" aria-labelledby="matTitle">
+    <div class="ad-items-head"><h3 id="matTitle">Add a material</h3><button class="ad-icon" id="matClose" type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <form class="ad-mat-form" id="matForm" novalidate>
+      <div class="ad-mat-photo">
+        <div class="ad-mat-pic" id="matPic"></div>
+        <label class="ad-btn ghost small ad-file"><i class="fa-solid fa-camera"></i> Choose photo<input type="file" id="matFile" accept="image/*" aria-label="Photo of the material"></label>
+        <button class="ad-btn ghost small" id="matNoPic" type="button" hidden>Remove photo</button>
+      </div>
+      <div class="ad-buy-form">
+        <label class="ad-buy-f wide"><span>Name</span><input class="ad-in" name="name" placeholder="e.g. Vitrified tile, matt grey" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>Type</span><input class="ad-in" name="cat" list="matCats" placeholder="e.g. Tiles and stone" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>Brand</span><input class="ad-in" name="brand" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>Code or shade</span><input class="ad-in" name="code" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>Size or finish</span><input class="ad-in" name="size" placeholder="e.g. 600 × 1200 mm" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>Buying price (₹)</span><input class="ad-in" name="price" type="number" min="0" step="any" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>Price is per</span><input class="ad-in" name="unit" list="matUnits" placeholder="e.g. sq ft" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>GST %</span><input class="ad-in" name="gst" type="number" min="0" step="any" max="100" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>Delivery time (days)</span><input class="ad-in" name="lead" type="number" min="0" step="1" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>Vendor</span><input class="ad-in" name="vendor" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>Vendor phone</span><input class="ad-in" name="phone" type="tel" autocomplete="off"></label>
+        <label class="ad-buy-f wide"><span>Website link</span><input class="ad-in" name="link" type="url" placeholder="https://" autocomplete="off"></label>
+        <label class="ad-buy-f wide"><span>Note</span><input class="ad-in" name="note" autocomplete="off"></label>
+      </div>
+      <datalist id="matCats"></datalist>
+      <p class="pt-error" id="matError" role="alert" hidden></p>
+      <div class="ad-cad-foot"><button class="ad-btn small" type="submit">Save material</button><button class="ad-btn danger small" id="matDel" type="button" hidden>Delete</button></div>
+    </form>
+  </dialog>
+  <datalist id="matUnits"><option value="sq ft"><option value="rft"><option value="nos"><option value="sets"><option value="box"><option value="bag"><option value="kg"><option value="litre"><option value="sheet"></datalist>
+
+  <!-- Purchases tab: choose from the library or the BOQ -->
+  <dialog class="ad-items" id="buyDialog" aria-labelledby="buyTitle">
+    <div class="ad-items-head"><h3 id="buyTitle"></h3><button class="ad-icon" id="buyClose" type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <p class="ad-hint" id="buyNote"></p>
+    <div class="ad-items-find">
+      <input class="ad-in" id="buySearch" type="search" placeholder="Search" aria-label="Search" autocomplete="off">
+      <select class="ad-in" id="buyGroup" aria-label="Type"></select>
+    </div>
+    <div class="ad-items-list" id="buyList"></div>
+    <div class="ad-cad-foot"><button class="ad-btn small" id="buyAdd" type="button"></button></div>
+  </dialog>
+
   <div class="ad-toast" id="toast" role="status" hidden></div>
 
   <footer class="footer">
@@ -174,11 +241,11 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=9"></script>
+  <script src="portal-db.js?v=10"></script>
   <script src="portal-report.js?v=24"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="cad-rooms.js?v=1"></script>
   <script src="script.js?v=38"></script>
-  <script src="admin.js?v=38"></script>
+  <script src="admin.js?v=39"></script>
 </body>
 </html>

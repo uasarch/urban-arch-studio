@@ -47,6 +47,15 @@
     return (m[1].replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'drawing') + (m[2] || '');
   };
 
+  // when a file in the studio-library folder was last written; null if it isn't there
+  async function studioVer(name) {
+    const [file, ...dirs] = `studio-library/${name}`.split('/').reverse();
+    const { data, error } = await client('staff').storage.from(DRAWINGS).list(dirs.reverse().join('/'), { search: file });
+    if (error) throw fail(error, 'Could not reach the studio\'s lists');
+    const f = data.find(x => x.name === file);
+    return f ? f.updated_at : null;
+  }
+
   window.UASDB = {
     usernameOf,
     async login(kind, username, password) {
@@ -188,6 +197,24 @@
         .upload('studio-library/boq-master.json', new Blob([JSON.stringify(list)], { type: 'application/json' }), { contentType: 'application/json', cacheControl: '0', upsert: true });
       if (error) throw fail(error, 'Could not save the rate list');
     },
+    // the studio's own lists (materials, purchases), kept beside the rate list in the same staff-only folder:
+    // { data, ver }, where ver tells which version was read; both null when there is no such file yet
+    async studioFile(name) {
+      const ver = await studioVer(name);
+      if (!ver) return { data: null, ver: null };
+      const { data, error } = await client('staff').storage.from(DRAWINGS).download(`studio-library/${name}`, { cacheNonce: ver });
+      if (error) throw fail(error, 'Could not load the list');
+      return { data: JSON.parse(await data.text()), ver };
+    },
+    // saves only over the version that was read, so two open windows can't undo each other's work; returns the new version
+    async saveStudioFile(name, value, ver) {
+      if (await studioVer(name) !== ver) throw new Error('They were changed in another window. Note your changes, refresh the page, and enter them again.');
+      const { error } = await client('staff').storage.from(DRAWINGS)
+        .upload(`studio-library/${name}`, new Blob([JSON.stringify(value)], { type: 'application/json' }), { contentType: 'application/json', cacheControl: '0', upsert: true });
+      if (error) throw fail(error, 'Could not save the list');
+      return studioVer(name);
+    },
+    signLibrary: photos => signPhotos('staff', [{ updates: [{ photos }] }]), // links for the material photos
     // a short-lived link to a drawing; download = true makes the browser save it under its original name
     async drawingUrl(kind, d, download) {
       const { data, error } = await client(kind).storage.from(DRAWINGS).createSignedUrl(d.file, 3600, download ? { download: d.fname || true } : undefined);

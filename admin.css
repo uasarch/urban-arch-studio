@@ -256,3 +256,44 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 .ad-cad-row input { width: 18px; height: 18px; accent-color: var(--ink); }
 .ad-cad-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .ad-cad-foot label { color: var(--muted); font-size: .9rem; }
+
+/* Materials screen and Purchases tab */
+#matView .ad-back { margin-bottom: 16px; }
+.ad-mat-find { max-width: 620px; margin-bottom: 20px; }
+.ad-mat { grid-template-columns: 72px 1fr 170px 150px 180px; }
+.ad-mat a.ad-btn { text-decoration: none; }
+.ad-mat .ad-num { align-content: start; }
+.ad-mat .ad-num a { color: var(--ink); }
+.ad-mat-pic { display: grid; place-items: center; width: 72px; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: var(--tint); color: var(--muted); }
+.ad-mat-pic img { width: 100%; height: 100%; object-fit: cover; }
+.ad-mat-form { display: grid; gap: 16px; overflow-y: auto; padding-right: 10px; }
+.ad-mat-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ad-mat-photo [hidden], .ad-cad-foot [hidden] { display: none; }
+.ad-buy-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 16px; }
+.ad-mat-form .ad-buy-form { grid-template-columns: 1fr 1fr; }
+.ad-buy-f { display: grid; gap: 4px; align-content: start; }
+.ad-buy-f > span { font-size: .85rem; color: var(--muted); }
+.ad-buy-f.wide { grid-column: 1 / -1; }
+.ad-buy { padding: 10px 14px; margin-bottom: 10px; }
+.ad-buy-head { display: grid; grid-template-columns: 32px minmax(0, 1fr) 90px 100px 210px 126px 32px; gap: 12px; align-items: center; }
+.ad-buy-name b { display: block; font-family: var(--head); font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+.ad-buy-name small { color: var(--muted); font-size: .85rem; }
+.ad-buy-qty, .ad-buy-amt { text-align: right; font-size: .9rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ad-buy .ad-buy-form { margin: 14px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ad-buy .ad-warn { margin: 10px 0 4px; }
+.ad-buy .chip { white-space: normal; width: auto; max-width: max-content; }
+.ad-link { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.ad-cad-row input:disabled { opacity: .4; }
+.ad-cad-row b { font-weight: 500; white-space: nowrap; }
+@media (max-width: 1000px) {
+  .ad-buy-head { grid-template-columns: 32px minmax(0, 1fr) auto 32px; gap: 6px 10px; }
+  .ad-buy-head > .ad-icon.del { grid-column: 4; grid-row: 1; }
+  .ad-buy-qty { grid-column: 2; grid-row: 2; text-align: left; }
+  .ad-buy-amt { grid-column: 3; grid-row: 1; }
+  .ad-buy-head > [data-bychip] { grid-column: 2 / -1; grid-row: 3; }
+  .ad-buy-act { grid-column: 3 / -1; grid-row: 2; justify-self: end; }
+  .ad-buy-form { grid-template-columns: 1fr 1fr; }
+  .ad-mat { grid-template-columns: 72px 1fr; }
+  .ad-mat > div:first-child { grid-column: auto; }
+  .ad-mat .ad-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}

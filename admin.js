@@ -66,7 +66,7 @@
   };
 
   /* ---------- Views ---------- */
-  const views = ['loginView', 'listView', 'editView', 'enqView', 'noteView'];
+  const views = ['loginView', 'listView', 'editView', 'enqView', 'noteView', 'matView'];
   const showView = v => { views.forEach(id => { $(id).hidden = id !== v; }); window.scrollTo(0, 0); };
 
   const lastLogin = pr => (logins.list.find(v => same(v.client_username, pr.login.username)) || {}).visited_at; // newest first
@@ -112,6 +112,7 @@
     cur.removed = { drawings: [], photos: [] }; // stored files to delete once the project is saved without them
     cur.savedInv = invFiles(cur); // invoices on the server, to clear away those no longer used after a Save
     roomOpen = new Set(cur.rooms.slice(0, 1).map(r => r.id));
+    buyOpen = new Set(); buySeg = 'all'; // the purchases load when their tab is opened
     tab = 'details';
     setDirty(false);
     showView('editView');
@@ -123,7 +124,7 @@
     $('edTitle').textContent = cur.project.title || 'Untitled project';
     $('edEyebrow').textContent = cur.sample ? 'Project · sample data' : 'Project';
     document.querySelectorAll('#edTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
-    ({ details: tabDetails, timeline: tabTimeline, rooms: tabRooms, boq: tabBoq, payments: tabPayments, updates: tabUpdates, drawings: tabDrawings })[tab]();
+    ({ details: tabDetails, timeline: tabTimeline, rooms: tabRooms, boq: tabBoq, payments: tabPayments, purchases: tabPurchases, updates: tabUpdates, drawings: tabDrawings })[tab]();
     const part = DL_PARTS[tab];
     if (part) $('edPanel').insertAdjacentHTML('afterbegin', `
       <div class="ad-dlbar"><span>Download the ${part.what} of this project</span>
@@ -1000,6 +1001,285 @@
       ${body}`;
   }
 
+  /* ---------- Material library and purchases (studio only) ---------- */
+  // Buying prices never go in the project's own record, because a client's login can read that whole record. They are
+  // files in the studio-library folder of private storage, which only staff can read (see DB.studioFile).
+  // material: { id, name, cat, brand, code, size, unit, price, gst, vendor, phone, lead, link, note, photo }
+  // purchase: { id, name, room, vendor, phone, qty, unit, rate, gst, need, lead, ordered, due, gotQty, got, note, mid, bid, bq }
+  //   mid = the material it came from; bid = its BOQ item, and bq the BOQ quantity when it was brought in.
+  //   Its state isn't stored: it follows from the dates and the quantity received.
+  const MATS = 'materials.json', buyFile = id => `purchases/${id}.json`;
+  const addDays = (iso, n) => { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+  const isDate = s => /^[12]\d{3}-\d\d-\d\d$/.test(s || ''); // false while a year is still being typed
+  const priceOf = x => (+x.qty || 0) * (+x.rate || 0) * (1 + (+x.gst || 0) / 100);
+  const orderBy = x => (isDate(x.need) ? addDays(x.need, -Math.min(3650, Math.round(+x.lead || 0))) : '');
+  const buyState = x => {
+    const got = +x.gotQty || 0;
+    if (x.got || (got > 0 && got >= (+x.qty || 0))) return { seg: 'got', k: 'good', i: 'fa-circle-check', t: 'Received' };
+    if (x.ordered) {
+      const by = isDate(x.due) ? x.due : isDate(x.need) ? x.need : '', some = got ? `${num(got)} of ${num(+x.qty || 0)} received` : '';
+      if (by && by < todayISO) return { seg: 'way', k: 'bad', i: 'fa-triangle-exclamation', t: `Late, due ${fmtDate(by)}${some ? `, ${some}` : ''}` };
+      return { seg: 'way', k: 'idle', i: 'fa-truck', t: `${some || 'Ordered'}${by ? `, due ${fmtDate(by)}` : ''}` };
+    }
+    const by = orderBy(x);
+    if (!by) return { seg: 'todo', k: 'idle', i: 'fa-pen', t: 'To order' };
+    return by < todayISO ? { seg: 'todo', k: 'bad', i: 'fa-triangle-exclamation', t: `Order was due ${fmtDate(by)}` }
+      : { seg: 'todo', k: by <= addDays(todayISO, 7) ? 'warn' : 'idle', i: 'fa-calendar', t: `Order by ${fmtDate(by)}` };
+  };
+  const chipOf = s => `<span class="chip ${s.k}"><i class="fa-solid ${s.i}"></i>${esc(s.t)}</span>`;
+
+  let mats = [], matsVer = null; // the library, and the version of its file it was read from
+  async function loadMats() {
+    const f = await DB.studioFile(MATS);
+    mats = (f.data && f.data.items) || []; matsVer = f.ver;
+    await DB.signLibrary(mats.map(m => m.photo).filter(Boolean));
+  }
+
+  /* the Purchases tab */
+  let buyOpen = new Set(), buySeg = 'all';
+  const BUY_SEGS = [['all', 'All'], ['todo', 'To order'], ['way', 'On the way'], ['got', 'Received']];
+  async function loadBuys() {
+    const p = cur;
+    if (p.buyLoad === 'loading') return;
+    p.buyLoad = 'loading';
+    try { const f = await DB.studioFile(buyFile(p.id)); p.purchases = (f.data && f.data.items) || []; p.buyVer = f.ver; p.buyLoad = 'ready'; }
+    catch (x) { console.warn(x); p.buyLoad = 'error'; }
+    if (cur === p && tab === 'purchases') renderEditor();
+  }
+  const buyChange = fn => restructure(() => { fn(); cur.buyDirty = true; });
+  const buyIn = k => cur.purchases.filter(x => k === 'all' || buyState(x).seg === k);
+  const buySegs = () => BUY_SEGS.map(([k, t]) => `<button type="button" role="tab" data-buyseg="${k}" aria-selected="${k === buySeg}">${t} (${buyIn(k).length})</button>`).join('');
+  const buySums = () => {
+    const S = k => rupees(buyIn(k).reduce((s, x) => s + priceOf(x), 0));
+    return `<div class="ad-sum"><span>Still to order</span><b>${S('todo')}</b></div><div class="ad-sum"><span>On the way</span><b>${S('way')}</b></div><div class="ad-sum"><span>Received</span><b>${S('got')}</b></div><div class="ad-sum ad-grand"><span>All purchases including GST</span><b>${S('all')}</b></div>`;
+  };
+  const buySub = x => esc([x.room, x.vendor].map(s => String(s || '').trim()).filter(Boolean).join(' · '));
+  const buyAct = (x, i) => ({ todo: `<button class="ad-btn ghost small" data-bydo="${i}:ordered" type="button">Mark ordered</button>`, way: `<button class="ad-btn ghost small" data-bydo="${i}:got" type="button">Mark received</button>`, got: '' }[buyState(x).seg]);
+  const buyBoqNote = x => { // the BOQ changed after this was brought in
+    const it = x.bid && byId(cur.boqDraft, x.bid);
+    return !x.bid ? '' : !it ? 'This item is no longer in the BOQ.' : (+it[1] || 0) !== +x.bq ? `The BOQ quantity is now ${num(+it[1] || 0)} ${it[2]} (it was ${num(+x.bq)}).` : '';
+  };
+  const buyField = (i, f, label, v, attrs = '') => `<label class="ad-buy-f"><span>${label}</span><input class="ad-in" data-by="${i}:${f}" value="${esc(v ?? '')}" ${attrs}></label>`;
+  const numAt = 'type="number" min="0" step="any"';
+  function buyRow(x, i) {
+    const open = buyOpen.has(x.id), name = esc(x.name || 'this purchase'), note = buyBoqNote(x);
+    return `
+      <div class="ad-group ad-buy">
+        <div class="ad-buy-head">
+          <button class="ad-icon" data-bytoggle="${i}" type="button" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${name}"><i class="fa-solid fa-chevron-${open ? 'down' : 'right'}"></i></button>
+          <div class="ad-buy-name"><b data-byname="${i}">${esc(x.name || 'Untitled item')}</b><small data-bysub="${i}">${buySub(x)}</small></div>
+          <span class="ad-buy-qty" data-byqty="${i}">${num(+x.qty || 0)} ${esc(x.unit)}</span>
+          <span class="ad-buy-amt" data-byamt="${i}">${rupees(priceOf(x))}</span>
+          <span data-bychip="${i}">${chipOf(buyState(x))}</span>
+          <span class="ad-buy-act" data-byact="${i}">${buyAct(x, i)}</span>
+          <button class="ad-icon del" data-bydel="${i}" type="button" aria-label="Delete ${name}"><i class="fa-solid fa-trash"></i></button>
+        </div>
+        ${note ? `<p class="ad-warn"><i class="fa-solid fa-triangle-exclamation"></i><span>${esc(note)} ${byId(cur.boqDraft, x.bid) ? `<button class="ad-link" data-byboq="${i}" type="button">Use the BOQ quantity</button>` : ''}</span></p>` : ''}
+        ${!open ? '' : `
+        <div class="ad-buy-form">
+          ${buyField(i, 'name', 'Item', x.name, 'placeholder="e.g. Vitrified tile"')}
+          ${buyField(i, 'room', 'For', x.room, 'placeholder="e.g. Master bedroom"')}
+          ${buyField(i, 'vendor', 'Vendor', x.vendor)}
+          ${buyField(i, 'phone', 'Vendor phone', x.phone, 'type="tel"')}
+          ${buyField(i, 'qty', 'Quantity', x.qty || '', numAt)}
+          ${buyField(i, 'unit', 'Unit', x.unit, 'list="matUnits"')}
+          ${buyField(i, 'rate', 'Buying price (₹)', x.rate || '', numAt)}
+          ${buyField(i, 'gst', 'GST %', x.gst || '', `${numAt} max="100" placeholder="0"`)}
+          ${buyField(i, 'need', 'Needed on site', x.need, 'type="date"')}
+          ${buyField(i, 'lead', 'Delivery time (days)', x.lead || '', 'type="number" min="0" step="1"')}
+          ${buyField(i, 'ordered', 'Ordered on', x.ordered, 'type="date"')}
+          ${buyField(i, 'due', 'Promised delivery', x.due, 'type="date"')}
+          ${buyField(i, 'gotQty', 'Quantity received', x.gotQty || '', numAt)}
+          ${buyField(i, 'got', 'Fully received on', x.got, 'type="date"')}
+          <label class="ad-buy-f wide"><span>Note</span><input class="ad-in" data-by="${i}:note" value="${esc(x.note || '')}"></label>
+        </div>`}
+      </div>`;
+  }
+  function tabPurchases() {
+    const head = `
+      <h2>Purchases</h2>
+      <p class="ad-hint">What the studio buys for this project, from order to delivery. Only the studio can see this: buying prices and vendors are never sent to the client. Enter when an item is needed on site and how long it takes to arrive, and the order date is worked out for you.</p>`;
+    if (cur.buyLoad !== 'ready') {
+      const bad = cur.buyLoad === 'error';
+      $('edPanel').innerHTML = head + (bad
+        ? '<p class="pt-empty">The purchases could not be loaded. Check the internet connection.</p><div class="ad-btn-row"><button class="ad-btn ghost small" id="buyRetry" type="button">Try again</button></div>'
+        : '<p class="pt-empty">Loading the purchases…</p>');
+      if (!bad) loadBuys();
+      return;
+    }
+    const rows = cur.purchases.map((x, i) => ({ x, i })).filter(({ x }) => buySeg === 'all' || buyState(x).seg === buySeg);
+    $('edPanel').innerHTML = `${head}
+      ${cur.purchases.length ? `<div class="ad-seg" id="buySegs" role="tablist" aria-label="Show purchases">${buySegs()}</div>` : ''}
+      ${rows.map(({ x, i }) => buyRow(x, i)).join('') || `<p class="pt-empty">${cur.purchases.length ? 'Nothing here.' : 'No purchases yet.'}</p>`}
+      <div class="ad-btn-row">
+        <button class="ad-btn small" data-buyfrom="lib" type="button"><i class="fa-solid fa-swatchbook"></i> Add from the library</button>
+        <button class="ad-btn ghost small" data-buyfrom="boq" type="button"><i class="fa-solid fa-list"></i> Add from the BOQ</button>
+        <button class="ad-btn ghost small" id="buyBlank" type="button"><i class="fa-solid fa-plus"></i> Add another item</button>
+      </div>
+      ${cur.purchases.length ? `<div id="buySums">${buySums()}</div>` : ''}`;
+  }
+  const newBuy = v => ({ id: newId(), name: '', room: '', vendor: '', phone: '', qty: 0, unit: 'nos', rate: 0, gst: 0, need: null, lead: 0, ordered: null, due: null, gotQty: 0, got: null, note: '', ...v });
+  // refresh the worked-out figures in place, so the box being typed in keeps its focus
+  function buySync(i) {
+    const x = cur.purchases[i], set = (k, html) => { const e = document.querySelector(`[data-${k}="${i}"]`); if (e) e.innerHTML = html; };
+    set('byname', esc(x.name || 'Untitled item')); set('bysub', buySub(x)); set('byqty', `${num(+x.qty || 0)} ${esc(x.unit)}`);
+    set('byamt', rupees(priceOf(x))); set('bychip', chipOf(buyState(x))); set('byact', buyAct(x, i));
+    $('buySegs').innerHTML = buySegs(); $('buySums').innerHTML = buySums();
+  }
+  $('edPanel').addEventListener('input', e => {
+    const el = e.target;
+    if (!el.dataset.by) return;
+    const [i, f] = el.dataset.by.split(':'), x = cur.purchases[+i];
+    x[f] = el.type === 'number' ? Math.max(0, +el.value || 0) : el.type === 'date' ? el.value || null : el.value;
+    cur.buyDirty = true; setDirty(true); buySync(+i);
+  });
+  $('edPanel').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || tab !== 'purchases') return;
+    const d = b.dataset, P = cur.purchases;
+    if (b.id === 'buyRetry') { cur.buyLoad = ''; renderEditor(); }
+    else if (d.buyseg) { buySeg = d.buyseg; renderEditor(); document.querySelector(`[data-buyseg="${buySeg}"]`)?.focus(); }
+    else if (d.bytoggle) { const id = P[+d.bytoggle].id; if (!buyOpen.delete(id)) buyOpen.add(id); renderEditor(); document.querySelector(`[data-bytoggle="${d.bytoggle}"]`)?.focus(); }
+    else if (d.bydo) {
+      const [i, f] = d.bydo.split(':'), x = P[+i];
+      buyChange(() => {
+        x[f] = todayISO;
+        if (f === 'got') x.gotQty = +x.qty || 0;
+        else if (!x.due && +x.lead) x.due = addDays(todayISO, Math.min(3650, Math.round(+x.lead))); // the usual delivery time, until the vendor gives a date
+      });
+      toast(f === 'got' ? 'Marked as received today.' : `Marked as ordered today${x.due ? `, expected ${fmtDate(x.due)}` : ''}.`);
+    }
+    else if (d.byboq) buyChange(() => { const x = P[+d.byboq], it = byId(cur.boqDraft, x.bid); x.qty = x.bq = +it[1] || 0; });
+    else if (d.bydel) { if (confirm(`Delete “${P[+d.bydel].name || 'this purchase'}” from the purchases?`)) buyChange(() => P.splice(+d.bydel, 1)); }
+    else if (b.id === 'buyBlank') {
+      const x = newBuy(); buySeg = 'all'; buyOpen = new Set([x.id]);
+      buyChange(() => P.push(x));
+      document.querySelector(`[data-by="${P.length - 1}:name"]`)?.focus();
+    }
+    else if (d.buyfrom) busy(async () => { if (d.buyfrom === 'lib') await loadMats(); openBuyPick(d.buyfrom); });
+  });
+
+  /* choosing purchases: from the library, or from the BOQ */
+  const buyBox = $('buyDialog');
+  let buyPick = null; // { list: [{ name, sub, right, group, text, row, used }], on: Set of places in the list }
+  function openBuyPick(from) {
+    let list;
+    if (from === 'lib') list = mats.map(m => ({ name: m.name, sub: matSub(m), right: `${rupees(m.price)} / ${m.unit}`, group: m.cat, text: matText(m),
+      row: { name: [m.name, m.size].filter(Boolean).join(', '), vendor: m.vendor, phone: m.phone, unit: m.unit, rate: m.price, gst: m.gst, lead: m.lead, note: [m.brand, m.code].filter(Boolean).join(' '), mid: m.id } }));
+    else {
+      const walk = (n, trade, path) => [...(n.items || []).filter(it => it[0]).map(it => ({ name: it[0], sub: [trade, ...path].join(' › '), right: `${num(+it[1] || 0)} ${it[2] || ''}`, group: trade, text: [it[0], trade, ...path].join(' ').toLowerCase(),
+        used: cur.purchases.some(x => x.bid === it[5]), row: { name: it[0], room: path.join(', '), qty: +it[1] || 0, unit: it[2] || 'nos', bid: it[5], bq: +it[1] || 0 } })),
+        ...subsOf(n).flatMap(s => walk(s, trade, [...path, s.name].filter(Boolean)))];
+      list = cur.boqDraft.flatMap(g => walk(g, g.group || 'Items', []));
+    }
+    if (!list.length) return toast(from === 'lib' ? 'The material library is empty. Add materials from the project list, under “Materials”.' : 'The BOQ has no items yet.');
+    buyPick = { list, on: new Set() };
+    $('buyTitle').textContent = from === 'lib' ? 'Add from the material library' : 'Add from the BOQ';
+    $('buyNote').textContent = from === 'lib' ? 'Tick the materials to buy. You enter the quantities next.' : 'Tick the items the studio has to buy. The quantity is copied. The client’s rate is not, so enter the buying price yourself.';
+    $('buySearch').value = '';
+    $('buyGroup').innerHTML = `<option value="">All</option>${[...new Set(list.map(x => x.group).filter(Boolean))].map(g => `<option>${esc(g)}</option>`).join('')}`;
+    drawBuyPick(); buyBox.showModal(); $('buySearch').focus();
+  }
+  const buyPickCount = () => { const n = buyPick.on.size; $('buyAdd').disabled = !n; $('buyAdd').textContent = n ? `Add ${n} item${n === 1 ? '' : 's'}` : 'Tick an item'; };
+  function drawBuyPick() {
+    const words = $('buySearch').value.toLowerCase().split(/\s+/).filter(Boolean), g = $('buyGroup').value;
+    const hits = buyPick.list.map((x, n) => ({ x, n })).filter(({ x }) => (!g || x.group === g) && words.every(w => x.text.includes(w)));
+    $('buyList').innerHTML = hits.map(({ x, n }) => `
+      <label class="ad-cad-row"><input type="checkbox" data-buyn="${n}"${buyPick.on.has(n) ? ' checked' : ''}${x.used ? ' disabled' : ''}>
+        <span>${esc(x.name)}<small>${esc([x.used ? 'Already in purchases' : '', x.sub].filter(Boolean).join(' · '))}</small></span><b>${esc(x.right)}</b></label>`).join('') || '<p class="ad-hint">Nothing matches.</p>';
+    buyPickCount();
+  }
+  $('buySearch').addEventListener('input', drawBuyPick);
+  $('buyGroup').addEventListener('change', drawBuyPick);
+  $('buyList').addEventListener('change', e => {
+    const n = +e.target.dataset.buyn;
+    if (e.target.checked) buyPick.on.add(n); else buyPick.on.delete(n);
+    buyPickCount();
+  });
+  $('buyClose').addEventListener('click', () => buyBox.close());
+  $('buyAdd').addEventListener('click', () => {
+    const rows = [...buyPick.on].sort((a, b) => a - b).map(n => newBuy(buyPick.list[n].row));
+    buyBox.close(); buySeg = 'all'; buyOpen = new Set(rows.slice(0, 1).map(x => x.id));
+    buyChange(() => cur.purchases.push(...rows));
+    toast(`${rows.length} item${rows.length === 1 ? '' : 's'} added. Check the quantity, price and date needed, then Save.`);
+  });
+
+  /* the Materials screen */
+  const MAT_TYPES = ['Tiles and stone', 'Laminate and veneer', 'Plywood and board', 'Hardware', 'Lights', 'Electrical', 'Sanitary and CP', 'Paint', 'Glass', 'Fabric', 'Furniture', 'Appliances'];
+  const matSub = m => [m.brand, m.code, m.size].filter(Boolean).join(' · ');
+  const matText = m => [m.name, m.cat, m.brand, m.code, m.size, m.vendor, m.note].join(' ').toLowerCase();
+  const matBox = $('matDialog'), matForm = $('matForm');
+  const matFields = () => [...matForm.elements].filter(el => el.name);
+  let matCur = null, matPhoto = ''; // the material being edited (null: a new one), and the photo on the form
+  function drawMats() {
+    const words = $('matSearch').value.toLowerCase().split(/\s+/).filter(Boolean), cats = [...new Set(mats.map(m => m.cat).filter(Boolean))].sort(), was = $('matCat').value;
+    $('matCat').innerHTML = `<option value="">All types</option>${cats.map(c => `<option${c === was ? ' selected' : ''}>${esc(c)}</option>`).join('')}`;
+    const cat = $('matCat').value, hits = mats.filter(m => (!cat || m.cat === cat) && words.every(w => matText(m).includes(w))).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+    $('matList').innerHTML = hits.map(m => `
+      <article class="ad-card ad-mat">
+        <div class="ad-mat-pic">${m.photo && PH(m.photo) ? `<img src="${esc(PH(m.photo))}" alt="" loading="lazy">` : '<i class="fa-solid fa-swatchbook"></i>'}</div>
+        <div><h3>${esc(m.name)}</h3><p>${esc([m.cat, matSub(m)].filter(Boolean).join(' · '))}</p>${m.note ? `<p>${esc(m.note)}</p>` : ''}</div>
+        <div class="ad-num"><span>${esc(m.vendor || 'No vendor yet')}</span>${m.phone ? `<a href="tel:${esc(m.phone.replace(/[^\d+]/g, ''))}">${esc(m.phone)}</a>` : ''}${+m.lead ? `<span>${+m.lead} days to deliver</span>` : ''}</div>
+        <div class="ad-num">Buying price<b>${rupees(m.price)} / ${esc(m.unit)}</b>${+m.gst ? `<span>plus ${+m.gst}% GST</span>` : ''}</div>
+        <div class="ad-actions">${safeLink(m.link) ? `<a class="ad-btn ghost small" href="${esc(safeLink(m.link))}" target="_blank" rel="noopener">Website</a>` : ''}<button class="ad-btn small" data-matedit="${esc(m.id)}" type="button"><i class="fa-solid fa-pen"></i> Edit</button></div>
+      </article>`).join('') || `<p class="pt-empty">${mats.length ? 'No material matches.' : 'No materials yet. Add the ones the studio uses often, such as tiles, laminates, hardware and lights.'}</p>`;
+  }
+  $('openMats').addEventListener('click', () => busy(async () => { await loadMats(); $('matSearch').value = ''; $('matCat').innerHTML = ''; drawMats(); showView('matView'); }));
+  $('matBack').addEventListener('click', () => { renderList(); showView('listView'); });
+  $('matSearch').addEventListener('input', drawMats);
+  $('matCat').addEventListener('change', drawMats);
+  const matSay = msg => { $('matError').textContent = msg; $('matError').hidden = !msg; }; // the page's own messages sit behind an open dialog
+  const showMatPhoto = () => {
+    const src = matPhoto && PH(matPhoto);
+    $('matPic').innerHTML = src ? `<img src="${esc(src)}" alt="Photo of the material">` : '<i class="fa-solid fa-swatchbook"></i>';
+    $('matNoPic').hidden = !matPhoto;
+  };
+  function editMat(m) {
+    matCur = m; matPhoto = (m && m.photo) || '';
+    matForm.reset(); matSay('');
+    $('matTitle').textContent = m ? 'Edit material' : 'Add a material';
+    $('matDel').hidden = !m;
+    if (m) matFields().forEach(el => { el.value = el.type === 'number' ? +m[el.name] || '' : m[el.name] ?? ''; });
+    $('matCats').innerHTML = [...new Set([...mats.map(x => x.cat).filter(Boolean), ...MAT_TYPES])].map(c => `<option value="${esc(c)}">`).join('');
+    showMatPhoto(); matBox.showModal(); matForm.elements.name.focus();
+  }
+  $('matAdd').addEventListener('click', () => editMat(null));
+  $('matList').addEventListener('click', e => { const b = e.target.closest('[data-matedit]'); if (b) editMat(mats.find(m => m.id === b.dataset.matedit)); });
+  $('matClose').addEventListener('click', () => matBox.close());
+  $('matFile').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try { matPhoto = await shrink(f); matSay(''); showMatPhoto(); } catch (x) { matSay(`${f.name} isn't a photo the browser can read.`); }
+  });
+  $('matNoPic').addEventListener('click', () => { matPhoto = ''; showMatPhoto(); });
+  // save the changed library; if that fails, the screen keeps what is on the server
+  const writeMats = (next, dropPhoto, done) => busy(async () => {
+    matSay('');
+    try {
+      const list = await next();
+      matsVer = await DB.saveStudioFile(MATS, { items: list }, matsVer);
+      mats = list; drawMats(); matBox.close(); toast(done);
+    } catch (x) { matSay(x.message || 'Something went wrong. Please try again.'); return; }
+    if (dropPhoto()) await DB.removeFiles({ photos: [dropPhoto()] });
+  });
+  matForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const old = matCur, v = { id: old ? old.id : newId() };
+    matFields().forEach(el => { v[el.name] = el.type === 'number' ? Math.max(0, +el.value || 0) : el.value.trim(); });
+    if (!v.name) { matSay('Give the material a name.'); matForm.elements.name.focus(); return; }
+    v.unit = v.unit || 'nos';
+    writeMats(async () => {
+      if (matPhoto.startsWith('data:')) matPhoto = await DB.uploadPhoto('studio-library', matPhoto);
+      v.photo = matPhoto;
+      return old ? mats.map(m => (m.id === v.id ? v : m)) : [...mats, v];
+    }, () => (old && old.photo !== v.photo ? old.photo : ''), 'Material saved.');
+  });
+  $('matDel').addEventListener('click', () => {
+    const m = matCur;
+    if (confirm(`Delete “${m.name}” from the library? Purchases already made from it stay as they are.`)) writeMats(async () => mats.filter(x => x !== m), () => m.photo, 'Material deleted.');
+  });
+
   /* ---------- Site updates ---------- */
   let draftPhotos = [];
   function tabUpdates() {
@@ -1216,7 +1496,7 @@
         if (login) {
           await DB.deleteProject(cur.id);
           await DB.removeFiles({
-            drawings: [...cur.drawings.map(x => x.file).filter(Boolean), ...cur.removed.drawings, ...invFiles(cur), ...(cur.savedInv || [])],
+            drawings: [...cur.drawings.map(x => x.file).filter(Boolean), ...cur.removed.drawings, ...invFiles(cur), ...(cur.savedInv || []), `studio-library/${buyFile(cur.id)}`],
             photos: [...cur.updates.flatMap(u => u.photos || []), ...cur.removed.photos]
           });
           if (!left) await DB.manage('delete', { username: login });
@@ -1447,6 +1727,10 @@
       cur.project.updated = todayISO;
       fixLast('payments');
       await DB.saveProject({ ...cur, boqDraft: boqSame(cur.boqDraft, cur.boq) ? null : cur.boqDraft }); // keep unsent BOQ changes for next time
+      if (cur.buyDirty) {
+        try { cur.buyVer = await DB.saveStudioFile(buyFile(cur.id), { items: cur.purchases }, cur.buyVer); cur.buyDirty = false; }
+        catch (x) { throw new Error(`The project is saved, but its purchases are not. ${x.message}`); }
+      }
       // invoices dropped since the last Save (removed, or their payment row deleted or replaced)
       const invNow = invFiles(cur);
       cur.removed.drawings = [...new Set([...cur.removed.drawings, ...(cur.savedInv || []).filter(f => !invNow.includes(f))])].filter(f => !invNow.includes(f));
