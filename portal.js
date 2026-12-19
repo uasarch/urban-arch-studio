@@ -171,6 +171,27 @@
         </div>
       </article>`).join('');
 
+    // changes the studio chose to show (marked "Client sees" on the staff page), newest first; the cost is approved with the BOQ
+    const changes = [...(M.pr.changes || [])].sort((a, b) => b.no - a.no), money = n => (n < 0 ? '−' : '+') + rupees(Math.abs(n));
+    $('changes').hidden = $('changeTab').hidden = !changes.length;
+    $('changeList').innerHTML = changes.map(c => {
+      const s = window.portalBoq.changeState(M.pr, c), d = Math.abs(c.days);
+      const facts = c.drop ? '' : [+s.cost ? `${money(s.cost)} before GST` : '', d ? `${d} day${d === 1 ? '' : 's'} ${c.days > 0 ? 'more' : 'less'}` : ''].filter(Boolean).join(' · ');
+      return `
+      <article class="up">
+        <div class="up-date">${shortDate(c.date)}<small>${fmtDate(c.date, { year: 'numeric' })}</small></div>
+        <div>
+          <p class="up-stage">${esc([`Change ${c.no}`, c.room, c.by && `Asked by: ${c.by}`].filter(Boolean).join(' · '))}</p>
+          <p class="up-note">${esc(c.title)}</p>
+          ${c.detail ? `<p>${esc(c.detail)}</p>` : ''}
+          ${facts ? `<p>${facts}</p>` : ''}
+          ${{ drop: chip('idle', 'fa-ban', 'Not going ahead'), open: chip('idle', 'fa-clock', 'Cost being worked out'), free: chip('good', 'fa-circle-check', 'No extra cost'),
+            todo: chip('idle', 'fa-clock', 'Estimate, not in your BOQ yet'), unsent: chip('idle', 'fa-clock', 'Estimate, not in your BOQ yet'), sent: chip('good', 'fa-circle-check', 'In your BOQ'),
+            waiting: `${chip('warn', 'fa-clock', 'Waiting for your approval')} <a href="#boq">Open the BOQ</a>`, approved: chip('good', 'fa-circle-check', `Approved in BOQ version ${s.version}`) }[s.k]}
+        </div>
+      </article>`;
+    }).join('');
+
     $('boqNote').textContent = groups.length ? `${groups.reduce((s, g) => s + g.items.length, 0)} items · ${Math.round(overall)}% done by value` : srcBoq ? `${srcBoq.reduce((s, g) => s + g.items.length, 0)} items · tentative` : '';
     // approval: a banner above the BOQ, and with changes since the last approval, a tag on each changed or new item
     const S = boqState(), chgOf = (g, i) => { const t = S.state === 'pending' && S.diff.items.get(`${g.gi}|${i.key}`); return t && t.status !== 'same' ? t : null; };

@@ -111,6 +111,7 @@
           <a href="#snags" id="snagTab" hidden>Snag list</a>
           <a href="#drawings">Drawings</a>
           <a href="#boq">BOQ</a>
+          <a href="#changes" id="changeTab" hidden>Changes</a>
           <a href="#payments">Payments</a>
         </div>
       </nav>
@@ -159,6 +160,13 @@
           <div id="boqAp"></div>
           <div id="boqList"></div>
           <div id="boqTent"></div>
+        </div>
+      </section>
+
+      <section class="pt-sec" id="changes" hidden>
+        <div class="container">
+          <div class="pt-sec-head"><h2>Changes</h2><p class="pt-sec-note">Changes to the work since it was agreed. Costs are approved with the BOQ.</p></div>
+          <div class="pt-feed" id="changeList"></div>
         </div>
       </section>
 
@@ -275,10 +283,10 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=13"></script>
-  <script src="portal-report.js?v=24"></script>
+  <script src="portal-db.js?v=14"></script>
+  <script src="portal-report.js?v=25"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="script.js?v=38"></script>
-  <script src="portal.js?v=31"></script>
+  <script src="portal.js?v=32"></script>
 </body>
 </html>

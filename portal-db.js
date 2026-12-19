@@ -25,12 +25,12 @@
   };
 
   // a row from the database <-> a project as the portal and admin pages use it
-  const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], designPays: [], vendorPays: [], updates: [], drawings: [], rooms: [], snags: [] }, r.data, { id: r.id, rowAt: r.updated_at, login: { username: r.client_username } });
+  const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], designPays: [], vendorPays: [], updates: [], drawings: [], rooms: [], snags: [], changes: [] }, r.data, { id: r.id, rowAt: r.updated_at, login: { username: r.client_username } });
   // What goes in the project's row. A client's login can read its whole row, so nothing private may be in it: rooms,
   // vendor payments the client isn't shown, and BOQ changes made after the client approved are left out (see loadPrivate).
   // boqDraft goes in only while the client is shown it, as a tentative schedule (draftShown; portalBoq.payState).
   // split marks a row written this way; a row without it still has everything in it.
-  const toData = (p, draftShown) => ({ split: 1, snags: p.snags || [], project: p.project || {}, stages: p.stages || [], boq: p.boq || [], boqDraft: (draftShown && p.boqDraft) || null, payments: p.payments || [], designPays: p.designPays || [], vendorPays: (p.vendorPays || []).filter(v => v.show), updates: p.updates || [], drawings: p.drawings || [] });
+  const toData = (p, draftShown) => ({ split: 1, snags: p.snags || [], changes: p.changes || [], project: p.project || {}, stages: p.stages || [], boq: p.boq || [], boqDraft: (draftShown && p.boqDraft) || null, payments: p.payments || [], designPays: p.designPays || [], vendorPays: (p.vendorPays || []).filter(v => v.show), updates: p.updates || [], drawings: p.drawings || [] });
   const privFile = id => `private/${id}.json`, privText = new Map(); // project id -> { ver, text } as last read or written here
   // writes the project's private file if it changed, and notes its new version on the project
   async function savePrivate(p) {
@@ -155,12 +155,14 @@
       if (error) throw fail(error, 'Could not delete the enquiry');
     },
     // staff only (the database refuses anyone else). The private file goes first: it holds everything that is left out of the row
-    async saveProject(p, draftShown) {
+    // changesNew: p.changes (the part of the change log the client sees) was changed here; otherwise it stays as it is there
+    async saveProject(p, draftShown, changesNew) {
       await savePrivate(p);
       // the snags shown to the client are written by the site page (shareSnags): keep them as they are now
-      const { data: row, error: e0 } = await client('staff').from('projects').select('snags:data->snags').eq('id', p.id).maybeSingle();
+      const { data: row, error: e0 } = await client('staff').from('projects').select('snags:data->snags, changes:data->changes').eq('id', p.id).maybeSingle();
       if (e0) throw fail(e0, 'Could not save the project');
       p.snags = (row && row.snags) || [];
+      if (!changesNew) p.changes = (row && row.changes) || [];
       const { error } = await client('staff').from('projects')
         .upsert({ id: p.id, client_username: p.login.username, data: toData(p, draftShown), updated_at: new Date().toISOString() });
       if (error) throw fail(error, 'Could not save the project');
@@ -285,7 +287,7 @@
         .upload('studio-library/boq-master.json', new Blob([JSON.stringify(list)], { type: 'application/json' }), { contentType: 'application/json', cacheControl: '0', upsert: true });
       if (error) throw fail(error, 'Could not save the rate list');
     },
-    // the studio's own lists (materials, purchases), kept beside the rate list in the same staff-only folder:
+    // the studio's own lists (materials, purchases, changes and work orders), kept beside the rate list in the same staff-only folder:
     // { data, ver }, where ver tells which version was read; both null when there is no such file yet
     async studioFile(name) {
       const ver = await studioVer(name);

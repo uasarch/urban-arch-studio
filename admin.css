@@ -303,3 +303,16 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 #tellDialog .ad-hint { margin: 0; }
 #tellStatus.bad { color: var(--bad-text); }
 #tellDialog .ad-btn-row { align-items: stretch; }
+/* Change log and work orders */
+.ad-buy-f.two { grid-column: span 2; }
+textarea.ad-in { resize: vertical; line-height: 1.5; }
+.ad-in[readonly] { background: var(--surface); color: var(--muted); border-style: dashed; cursor: not-allowed; }
+.ad-wk { border: 0; padding: 0; margin: 0; min-width: 0; }
+.ad-wk h3 { font-size: 1rem; font-weight: 500; margin: 22px 0 8px; }
+.ad-wk[disabled] .ad-btn, .ad-wk[disabled] .ad-icon { display: none; }
+.ad-wk[disabled] input, .ad-wk[disabled] textarea { background: var(--surface); color: var(--muted); border-style: dashed; cursor: not-allowed; }
+.ad-wk-note { display: block; margin: 4px 0 0; font-size: .85rem; color: var(--bad-text); }
+.ad-wk-note:empty { display: none; }
+.ad-wk-ticks { align-items: center; }
+.ad-wk-ticks label { display: inline-flex; gap: 8px; align-items: center; min-height: 40px; font-size: .9rem; color: var(--ink); cursor: pointer; }
+.ad-wk-ticks input { width: 18px; height: 18px; accent-color: var(--ink); }

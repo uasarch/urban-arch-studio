@@ -74,8 +74,25 @@
     return { boq, state: boqFlat(boq).length ? 'tentative' : '' };
   };
   const payContract = pr => boqFlat(payState(pr).boq).reduce((s, i) => s + i.amount, 0);
+  /* Where a change in the change log stands. Its cost is approved with the BOQ: c.boq says how it got there, either as a
+     line of its own ({ bid }) or through BOQ changes made by hand ({ own, sentAfter }; see admin.js). opts.draft: the
+     studio's unsent BOQ, on the staff page. Returns { k, cost, version } */
+  const changeState = (pr, c, opts = {}) => {
+    const off = opts.off ?? window.portalBoq.off, bid = c.boq && c.boq.bid, list = pr.approvals || [];
+    const amount = boq => { const i = boqFlat(boq).find(x => x.id === bid); return i ? i.amount : null; };
+    const live = bid ? amount(pr.boq) : null, cost = live != null && !opts.draft ? live : c.cost;
+    const is = (k, version) => ({ k, cost, version });
+    if (c.drop) return is('drop');
+    if (cost == null) return is('open');
+    if (!+cost) return is('free');
+    if (!c.boq) return is('todo');
+    if (bid ? live == null || (opts.draft && amount(opts.draft) !== live) : c.boq.sentAfter == null) return is('unsent');
+    if (off) return is('sent');
+    const last = list[list.length - 1], a = bid ? last && amount(last.boq) === live && list.find(x => amount(x.boq) === live) : list.find(x => x.version > c.boq.sentAfter);
+    return a ? is('approved', a.version) : is('waiting');
+  };
   // off: approvals are not switched on (the pages set it from the loaded data)
-  window.portalBoq = { rows: boqRows, heads: boqHeads, flat: boqFlat, diff: boqDiff, status: boqStatus, value: boqValue, when, payState, payContract, off: false };
+  window.portalBoq = { rows: boqRows, heads: boqHeads, flat: boqFlat, diff: boqDiff, status: boqStatus, value: boqValue, when, payState, payContract, changeState, off: false };
   const boqGroup = (group, gi, items) => {
     const amount = items.reduce((s, i) => s + i.amount, 0);
     return { group, gi, items, amount, done: amount ? items.reduce((s, i) => s + i.amount * i.done / 100, 0) / amount * 100 : 0 };
@@ -144,16 +161,114 @@
   const baseName = projects => (projects.length === 1 ? fileSafe(summary(projects[0]).title) : 'All projects');
 
   /* ---------- PDF report ---------- */
+  const abs = src => { try { return new URL(src, location.href).href; } catch (e) { return ''; } };
+  const table = (head, rows, numCols = []) => rows.length ? `<table><thead><tr>${head.map((h, i) => `<th${numCols.includes(i) ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${numCols.includes(i) ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="none">Not added yet.</p>';
+  // writes a page in the studio's report format into the tab w, then opens the print window. cover and foot are HTML
+  function printPage(w, title, cover, body, foot) {
+    const logo = abs('assets/uploads/2023/05/Untitled-design-2026-03-09T163347.533.png');
+    w.document.open();
+    w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;500;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* our own page header and footer: filling the margin boxes keeps the browser's (date, title, about:blank) off the PDF */
+  @page { size: A4; margin: 14mm 13mm 16mm;
+    @top-left { content: ""; } @top-center { content: ""; } @top-right { content: ""; }
+    @bottom-left { content: "Urban Arch Studio · urbanarchstudio.in"; font: 8pt Roboto, system-ui, sans-serif; color: #888; }
+    @bottom-center { content: ""; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt Roboto, system-ui, sans-serif; color: #888; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #3a3a3a; font: 10.5pt/1.5 Roboto, system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1, h2, h3, .eyebrow, .kpis b, .cover b { font-family: Epilogue, system-ui, sans-serif; color: #111; }
+  .bar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; background: #111; color: #fff; padding: 12px 16px; font-size: 14px; }
+  .bar button { font: 500 14px Epilogue, sans-serif; background: #fff; color: #111; border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; }
+  .cover { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 2px solid #111; margin-bottom: 22px; }
+  .cover img { height: 42px; }
+  .cover p { margin: 0; text-align: right; font-size: 9.5pt; color: #666; }
+  .cover b { font-size: 12pt; display: block; }
+  .eyebrow { margin: 0; font-size: 8.5pt; letter-spacing: .14em; text-transform: uppercase; color: #777; }
+  h1 { font-size: 20pt; font-weight: 600; margin: 2px 0 4px; line-height: 1.2; }
+  .meta { margin: 0 0 14px; color: #666; }
+  .stamp { margin: 0 0 8px; padding: 10px 14px; border: 2px solid #006300; border-radius: 6px; color: #333; }
+  .stamp b { display: block; color: #006300; font-family: Epilogue, system-ui, sans-serif; font-weight: 600; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 8px; }
+  .kpis div { border: 1px solid #ddd; border-radius: 6px; padding: 8px 10px; }
+  .kpis span { display: block; font-size: 8.5pt; color: #777; }
+  .kpis b { font-size: 11.5pt; font-weight: 600; }
+  h2 { font-size: 13pt; font-weight: 600; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #ccc; break-after: avoid; }
+  h3 { font-size: 10.5pt; font-weight: 600; margin: 12px 0 4px; break-after: avoid; }
+  h3 span { font-weight: 400; color: #777; font-family: Roboto, sans-serif; font-size: 9.5pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  th { text-align: left; font-weight: 500; color: #777; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid #bbb; padding: 4px 6px; }
+  td { border-bottom: 1px solid #e6e6e6; padding: 5px 6px; vertical-align: top; }
+  tr { break-inside: avoid; }
+  .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td b { color: #111; font-weight: 500; }
+  .total { display: flex; justify-content: flex-end; gap: 16px; margin: 6px 0 0; padding: 6px; border-top: 2px solid #111; }
+  .total b { color: #111; }
+  .none { color: #888; font-style: italic; margin: 4px 0; }
+  .up { break-inside: avoid; padding: 8px 0; border-bottom: 1px solid #e6e6e6; }
+  .up p { margin: 0 0 4px; }
+  .up-head { color: #555; }
+  .photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+  .photos img { width: 100%; height: 110px; object-fit: cover; border-radius: 4px; background: #eee; }
+  .foot { margin-top: 28px; padding-top: 10px; border-top: 1px solid #ccc; font-size: 9pt; color: #777; }
+  .stamp.draft { border-color: #999; } .stamp.draft b { color: #555; }
+  .facts td { width: 36%; } .facts td:nth-child(odd) { width: 14%; color: #777; }
+  .close { break-inside: avoid; } .close + .foot { margin-top: 10px; padding-top: 6px; break-before: avoid; }
+  .terms { white-space: pre-line; margin: 0; }
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; break-inside: avoid; }
+  .sign div { padding-top: 48px; } .sign p { margin: 0; padding-top: 6px; border-top: 1px solid #111; }
+  @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } .photos { grid-template-columns: repeat(2, 1fr); } table { font-size: 8.5pt; } }
+  @media print { .bar { display: none; } .page { padding: 0; max-width: none; } }
+</style></head><body>
+<div class="bar"><span>To keep a copy, choose <b>Save as PDF</b> as the printer.</span><button type="button" onclick="window.print()">Save as PDF / Print</button></div>
+<div class="page">
+  <div class="cover">
+    <img src="${esc(logo)}" alt="${STUDIO.name}">
+    <p>${cover}</p>
+  </div>
+  ${body}
+  <p class="foot">${STUDIO.name} · ${STUDIO.phone} · ${STUDIO.email}. ${foot}</p>
+</div></body></html>`);
+    w.document.close();
+    // open the print window once the photos and fonts are in (or after 8 seconds at most)
+    const imgs = [...w.document.images];
+    const ready = Promise.all(imgs.map(i => (i.complete ? null : new Promise(r => { i.onload = i.onerror = r; }))));
+    const fonts = w.document.fonts ? w.document.fonts.ready : null;
+    Promise.race([Promise.all([ready, fonts]), new Promise(r => setTimeout(r, 8000))]).then(() => { try { w.focus(); w.print(); } catch (e) { /* the button in the page still works */ } });
+  }
+  // a vendor work order (staff page): its sums, and its PDF. Call workOrder straight from a click
+  const orderSums = o => { const base = (o.items || []).reduce((s, x) => s + (+x.qty || 0) * (+x.rate || 0), 0), gst = base * Math.max(0, +o.gst || 0) / 100; return { base, gst, total: base + gst }; };
+  function workOrder(o, no) {
+    const w = window.open('', '_blank');
+    if (!w) return false;
+    const t = orderSums(o), facts = [['Vendor', [o.vendor, o.address].filter(Boolean).join(', ')], ['Phone', o.phone], ['GSTIN', o.gstin], ['Site', o.site], ['Order date', fmtDate(o.date)], ['Start', fmtDate(o.start)], ['Finish by', fmtDate(o.finish)]].filter(f => f[1]);
+    const say = { draft: ['Draft', 'Not issued yet. Do not start work on this copy.'], cancelled: ['Cancelled', 'This order is no longer valid.'] }[o.state];
+    printPage(w, `${no} - ${fileSafe(o.vendor || 'vendor')} - ${stamp()}`, `<b>Work order ${esc(no)}</b>${esc(o.vendor)}<br>${fmtDate(o.date)}`, `
+      <p class="eyebrow">Work order ${esc(no)}</p>
+      <h1>${esc(o.work || 'Work order')}</h1>
+      ${say ? `<p class="stamp draft"><b>${say[0]}</b>${say[1]}</p>` : ''}
+      <table class="facts"><tbody>${facts.map((f, n) => (n % 2 ? '' : `<tr>${[f, facts[n + 1] || ['', '']].map(([k, v]) => `<td>${k}</td><td><b>${esc(v)}</b></td>`).join('')}</tr>`)).join('')}</tbody></table>
+      <h2>Items</h2>
+      ${table(['No.', 'Item', 'Qty', 'Unit', 'Rate', 'Amount'], (o.items || []).map((x, n) => [n + 1, `<b>${esc(x.name)}</b>${x.spec ? `<br>${esc(x.spec)}` : ''}`, (+x.qty || 0).toLocaleString('en-IN'), esc(x.unit), `₹${(+x.rate || 0).toLocaleString('en-IN')}`, `<b>${rupees((+x.qty || 0) * (+x.rate || 0))}</b>`]), [2, 4, 5])}
+      ${t.gst ? `<p class="total"><span>Total before GST</span><b>${rupees(t.base)}</b></p><p class="total"><span>GST ${+o.gst}%</span><b>${rupees(t.gst)}</b></p>` : ''}
+      <p class="total"><span>Order total${t.gst ? ' including GST' : ''}</span><b>${rupees(t.total)}</b></p>
+      ${(o.stages || []).length ? `<h2>Payment stages</h2>${table(['Stage', 'Share', `Amount${t.gst ? ' with GST' : ''}`], o.stages.map(p => [`<b>${esc(p.name)}</b>`, `${+(+p.pct || 0).toFixed(2)}%`, `<b>${rupees(t.total * (+p.pct || 0) / 100)}</b>`]), [1, 2])}` : ''}
+      <div class="close">${o.terms ? `<h2>Terms</h2><p class="terms">${esc(o.terms)}</p>` : ''}
+      <div class="sign"><div><p>For ${STUDIO.name}<br>Name, signature and date</p></div><div><p>Accepted by ${esc(o.vendor || 'the vendor')}<br>Name, signature and date</p></div></div></div>`,
+      `Work order ${esc(no)}.`);
+    return true;
+  }
+
   // Call straight from a click (the report opens in a new tab, which browsers only allow from a click).
   // opts.photoUrl turns a stored photo into an address; opts.client is the client's name for the cover.
   function pdf(projects, opts = {}) {
     const w = window.open('', '_blank');
     if (!w) return false;
-    const abs = src => { try { return new URL(src, location.href).href; } catch (e) { return ''; } };
     const photo = src => abs(opts.photoUrl ? opts.photoUrl(src) : src);
-    const logo = abs('assets/uploads/2023/05/Untitled-design-2026-03-09T163347.533.png');
-    const table = (head, rows, numCols = []) => rows.length ? `<table><thead><tr>${head.map((h, i) => `<th${numCols.includes(i) ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead>
-      <tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${numCols.includes(i) ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="none">Not added yet.</p>';
     // an Invoice column (the attached file's name), only when a row of that table has one
     const hasInv = rows => rows.some(p => p.inv && p.inv.file);
     const invCol = rows => (hasInv(rows) ? ['Invoice'] : []), invOf = (rows, p) => (hasInv(rows) ? [p.inv && p.inv.file ? esc(p.inv.fname || 'Attached') : '–'] : []);
@@ -230,72 +345,8 @@
     }).join('');
 
     const docTitle = `${baseName(projects)} - ${(opts.label || 'project report').toLowerCase()} - ${stamp()}`;
-    w.document.open();
-    w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(docTitle)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;500;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
-<style>
-  /* our own page header and footer: filling the margin boxes keeps the browser's (date, title, about:blank) off the PDF */
-  @page { size: A4; margin: 14mm 13mm 16mm;
-    @top-left { content: ""; } @top-center { content: ""; } @top-right { content: ""; }
-    @bottom-left { content: "Urban Arch Studio · urbanarchstudio.in"; font: 8pt Roboto, system-ui, sans-serif; color: #888; }
-    @bottom-center { content: ""; }
-    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt Roboto, system-ui, sans-serif; color: #888; } }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #fff; color: #3a3a3a; font: 10.5pt/1.5 Roboto, system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .page { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1, h2, h3, .eyebrow, .kpis b, .cover b { font-family: Epilogue, system-ui, sans-serif; color: #111; }
-  .bar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; background: #111; color: #fff; padding: 12px 16px; font-size: 14px; }
-  .bar button { font: 500 14px Epilogue, sans-serif; background: #fff; color: #111; border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; }
-  .cover { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 2px solid #111; margin-bottom: 22px; }
-  .cover img { height: 42px; }
-  .cover p { margin: 0; text-align: right; font-size: 9.5pt; color: #666; }
-  .cover b { font-size: 12pt; display: block; }
-  .eyebrow { margin: 0; font-size: 8.5pt; letter-spacing: .14em; text-transform: uppercase; color: #777; }
-  h1 { font-size: 20pt; font-weight: 600; margin: 2px 0 4px; line-height: 1.2; }
-  .meta { margin: 0 0 14px; color: #666; }
-  .stamp { margin: 0 0 8px; padding: 10px 14px; border: 2px solid #006300; border-radius: 6px; color: #333; }
-  .stamp b { display: block; color: #006300; font-family: Epilogue, system-ui, sans-serif; font-weight: 600; }
-  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 8px; }
-  .kpis div { border: 1px solid #ddd; border-radius: 6px; padding: 8px 10px; }
-  .kpis span { display: block; font-size: 8.5pt; color: #777; }
-  .kpis b { font-size: 11.5pt; font-weight: 600; }
-  h2 { font-size: 13pt; font-weight: 600; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #ccc; break-after: avoid; }
-  h3 { font-size: 10.5pt; font-weight: 600; margin: 12px 0 4px; break-after: avoid; }
-  h3 span { font-weight: 400; color: #777; font-family: Roboto, sans-serif; font-size: 9.5pt; }
-  table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
-  th { text-align: left; font-weight: 500; color: #777; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid #bbb; padding: 4px 6px; }
-  td { border-bottom: 1px solid #e6e6e6; padding: 5px 6px; vertical-align: top; }
-  tr { break-inside: avoid; }
-  .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  td b { color: #111; font-weight: 500; }
-  .total { display: flex; justify-content: flex-end; gap: 16px; margin: 6px 0 0; padding: 6px; border-top: 2px solid #111; }
-  .total b { color: #111; }
-  .none { color: #888; font-style: italic; margin: 4px 0; }
-  .up { break-inside: avoid; padding: 8px 0; border-bottom: 1px solid #e6e6e6; }
-  .up p { margin: 0 0 4px; }
-  .up-head { color: #555; }
-  .photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
-  .photos img { width: 100%; height: 110px; object-fit: cover; border-radius: 4px; background: #eee; }
-  .foot { margin-top: 28px; padding-top: 10px; border-top: 1px solid #ccc; font-size: 9pt; color: #777; }
-  @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } .photos { grid-template-columns: repeat(2, 1fr); } table { font-size: 8.5pt; } }
-  @media print { .bar { display: none; } .page { padding: 0; max-width: none; } }
-</style></head><body>
-<div class="bar"><span>To keep a copy, choose <b>Save as PDF</b> as the printer.</span><button type="button" onclick="window.print()">Save as PDF / Print</button></div>
-<div class="page">
-  <div class="cover">
-    <img src="${esc(logo)}" alt="${STUDIO.name}">
-    <p><b>${esc(opts.label || 'Project report')}</b>${esc([opts.client, `${projects.length} project${projects.length === 1 ? '' : 's'}`].filter(Boolean).join(' · '))}<br>Prepared ${fmtDate(stamp())}</p>
-  </div>
-  ${body}
-  <p class="foot">${STUDIO.name} · ${STUDIO.phone} · ${STUDIO.email}. ${opts.approval ? `This is the BOQ exactly as the client approved it on ${esc(when(opts.approval.approved_at))}, kept unchanged in the client portal.` : `Figures are as recorded in the client portal on ${fmtDate(stamp())}.`}</p>
-</div></body></html>`);
-    w.document.close();
-    // open the print window once the photos and fonts are in (or after 8 seconds at most)
-    const imgs = [...w.document.images];
-    const ready = Promise.all(imgs.map(i => (i.complete ? null : new Promise(r => { i.onload = i.onerror = r; }))));
-    const fonts = w.document.fonts ? w.document.fonts.ready : null;
-    Promise.race([Promise.all([ready, fonts]), new Promise(r => setTimeout(r, 8000))]).then(() => { try { w.focus(); w.print(); } catch (e) { /* the button in the page still works */ } });
+    printPage(w, docTitle, `<b>${esc(opts.label || 'Project report')}</b>${esc([opts.client, `${projects.length} project${projects.length === 1 ? '' : 's'}`].filter(Boolean).join(' · '))}<br>Prepared ${fmtDate(stamp())}`, body,
+      opts.approval ? `This is the BOQ exactly as the client approved it on ${esc(when(opts.approval.approved_at))}, kept unchanged in the client portal.` : `Figures are as recorded in the client portal on ${fmtDate(stamp())}.`);
     return true;
   }
 
@@ -361,5 +412,5 @@
   // the spreadsheet tool, for reading an uploaded Excel file (the staff page's BOQ upload)
   const xlsx = () => loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js').then(() => window.XLSX);
 
-  window.UASReport = { pdf, excel, drawingsZip, size, xlsx };
+  window.UASReport = { pdf, workOrder, orderSums, excel, drawingsZip, size, xlsx };
 })();

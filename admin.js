@@ -134,7 +134,7 @@
     cur.removed = { drawings: [], photos: [] }; // stored files to delete once the project is saved without them
     cur.savedInv = invFiles(cur); // invoices on the server, to clear away those no longer used after a Save
     roomOpen = new Set(cur.rooms.slice(0, 1).map(r => r.id));
-    buyOpen = new Set(); buySeg = 'all'; // the purchases load when their tab is opened
+    buyOpen = new Set(); workOpen = new Set(); buySeg = 'all'; // the purchases, changes and work orders load when their tab is opened
     tab = 'details';
     setDirty(false);
     $('openSite').hidden = false; $('openSite').href = `site.html?project=${encodeURIComponent(id)}`;
@@ -147,7 +147,7 @@
     $('edTitle').textContent = cur.project.title || 'Untitled project';
     $('edEyebrow').textContent = cur.sample ? 'Project · sample data' : 'Project';
     document.querySelectorAll('#edTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
-    ({ details: tabDetails, timeline: tabTimeline, rooms: tabRooms, boq: tabBoq, payments: tabPayments, purchases: tabPurchases, updates: tabUpdates, drawings: tabDrawings })[tab]();
+    ({ details: tabDetails, timeline: tabTimeline, rooms: tabRooms, boq: tabBoq, payments: tabPayments, purchases: tabPurchases, changes: tabChanges, orders: tabOrders, updates: tabUpdates, drawings: tabDrawings })[tab]();
     const part = DL_PARTS[tab];
     if (part) $('edPanel').insertAdjacentHTML('afterbegin', `
       <div class="ad-dlbar"><span>Download the ${part.what} of this project</span>
@@ -1188,20 +1188,20 @@
   /* choosing purchases: from the library, or from the BOQ */
   const buyBox = $('buyDialog');
   let buyPick = null; // { list: [{ name, sub, right, group, text, row, used }], on: Set of places in the list }
-  function openBuyPick(from) {
+  function openBuyPick(from, order) { // order: the items go on this work order, not into the purchases
     let list;
     if (from === 'lib') list = mats.map(m => ({ name: m.name, sub: matSub(m), right: `${rupees(m.price)} / ${m.unit}`, group: m.cat, text: matText(m),
       row: { name: [m.name, m.size].filter(Boolean).join(', '), vendor: m.vendor, phone: m.phone, unit: m.unit, rate: m.price, gst: m.gst, lead: m.lead, note: [m.brand, m.code].filter(Boolean).join(' '), mid: m.id } }));
     else {
       const walk = (n, trade, path) => [...(n.items || []).filter(it => it[0]).map(it => ({ name: it[0], sub: [trade, ...path].join(' › '), right: `${num(+it[1] || 0)} ${it[2] || ''}`, group: trade, text: [it[0], trade, ...path].join(' ').toLowerCase(),
-        used: cur.purchases.some(x => x.bid === it[5]), row: { name: it[0], room: path.join(', '), qty: +it[1] || 0, unit: it[2] || 'nos', bid: it[5], bq: +it[1] || 0 } })),
+        used: !order && cur.purchases.some(x => x.bid === it[5]), on: order ? cur.works.orders.filter(o => o.state !== 'cancelled' && o.items.some(x => x.bid === it[5])).map(orderNo).join(', ') : '', row: { name: it[0], room: path.join(', '), qty: +it[1] || 0, unit: it[2] || 'nos', bid: it[5], bq: +it[1] || 0 } })),
         ...subsOf(n).flatMap(s => walk(s, trade, [...path, s.name].filter(Boolean)))];
       list = cur.boqDraft.flatMap(g => walk(g, g.group || 'Items', []));
     }
     if (!list.length) return toast(from === 'lib' ? 'The material library is empty. Add materials from the project list, under “Materials”.' : 'The BOQ has no items yet.');
-    buyPick = { list, on: new Set() };
+    buyPick = { list, on: new Set(), order };
     $('buyTitle').textContent = from === 'lib' ? 'Add from the material library' : 'Add from the BOQ';
-    $('buyNote').textContent = from === 'lib' ? 'Tick the materials to buy. You enter the quantities next.' : 'Tick the items the studio has to buy. The quantity is copied. The client’s rate is not, so enter the buying price yourself.';
+    $('buyNote').textContent = from === 'lib' ? 'Tick the materials to buy. You enter the quantities next.' : order ? 'Tick the items this vendor is to do. The quantity is copied. The client’s rate is not, so enter the vendor’s rate yourself.' : 'Tick the items the studio has to buy. The quantity is copied. The client’s rate is not, so enter the buying price yourself.';
     $('buySearch').value = '';
     $('buyGroup').innerHTML = `<option value="">All</option>${[...new Set(list.map(x => x.group).filter(Boolean))].map(g => `<option>${esc(g)}</option>`).join('')}`;
     drawBuyPick(); buyBox.showModal(); $('buySearch').focus();
@@ -1212,7 +1212,7 @@
     const hits = buyPick.list.map((x, n) => ({ x, n })).filter(({ x }) => (!g || x.group === g) && words.every(w => x.text.includes(w)));
     $('buyList').innerHTML = hits.map(({ x, n }) => `
       <label class="ad-cad-row"><input type="checkbox" data-buyn="${n}"${buyPick.on.has(n) ? ' checked' : ''}${x.used ? ' disabled' : ''}>
-        <span>${esc(x.name)}<small>${esc([x.used ? 'Already in purchases' : '', x.sub].filter(Boolean).join(' · '))}</small></span><b>${esc(x.right)}</b></label>`).join('') || '<p class="ad-hint">Nothing matches.</p>';
+        <span>${esc(x.name)}<small>${esc([x.used ? 'Already in purchases' : '', x.on ? `On ${x.on}` : '', x.sub].filter(Boolean).join(' · '))}</small></span><b>${esc(x.right)}</b></label>`).join('') || '<p class="ad-hint">Nothing matches.</p>';
     buyPickCount();
   }
   $('buySearch').addEventListener('input', drawBuyPick);
@@ -1224,10 +1224,313 @@
   });
   $('buyClose').addEventListener('click', () => buyBox.close());
   $('buyAdd').addEventListener('click', () => {
+    const o = buyPick.order;
+    if (o) {
+      const items = [...buyPick.on].sort((a, b) => a - b).map(n => { const r = buyPick.list[n].row; return { id: newId(), name: r.name, spec: r.room, qty: r.qty, unit: r.unit, rate: 0, bid: r.bid, bq: r.bq }; });
+      buyBox.close(); workChange(() => o.items.push(...items));
+      toast(`${items.length} item${items.length === 1 ? '' : 's'} added. Enter the vendor’s rates.`);
+      return;
+    }
     const rows = [...buyPick.on].sort((a, b) => a - b).map(n => newBuy(buyPick.list[n].row));
     buyBox.close(); buySeg = 'all'; buyOpen = new Set(rows.slice(0, 1).map(x => x.id));
     buyChange(() => cur.purchases.push(...rows));
     toast(`${rows.length} item${rows.length === 1 ? '' : 's'} added. Check the quantity, price and date needed, then Save.`);
+  });
+
+  /* ---------- Change log and vendor work orders (studio only, except the changes marked "Client sees") ---------- */
+  // Both are in studio-library/works/<project id>.json, which only staff can read: { changes, orders }.
+  // change: { id, no, date, title, room, by, detail, cost, days, show, drop, note, boq }
+  //   cost = before GST; null: not worked out yet, 0: no extra cost. boq says how it got into the BOQ: { bid } = a line of
+  //   its own, whose amount is then the cost; { own, sentAfter } = the studio changed the BOQ by hand, and sentAfter is
+  //   the client's last approved version when that was sent. The client approves the cost with the BOQ (portalBoq.changeState).
+  // order: { id, no, rev, state, date, issued, vendor, phone, address, gstin, work, site, start, finish, gst, items, stages, terms, note, paysAdded }
+  //   state = draft, issued, done or cancelled; only a draft can be edited. items: { id, name, spec, qty, unit, rate, bid, bq }
+  const workFile = id => `works/${id}.json`;
+  const CHANGE_BY = ['Client', 'Studio', 'Site condition', 'Vendor'];
+  const money = n => (n < 0 ? '−' : '') + rupees(Math.abs(n));
+  let workOpen = new Set();
+  async function readWorks(p) {
+    const f = await DB.studioFile(workFile(p.id)), d = f.data || {};
+    p.works = { changes: d.changes || [], orders: d.orders || [] }; p.worksVer = f.ver; p.worksLoad = 'ready';
+  }
+  async function loadWorks() {
+    const p = cur;
+    if (p.worksLoad === 'loading') return;
+    p.worksLoad = 'loading';
+    try { await readWorks(p); } catch (x) { console.warn(x); p.worksLoad = 'error'; }
+    if (cur === p && (tab === 'changes' || tab === 'orders')) renderEditor();
+  }
+  const worksWait = head => { // true while there is nothing to show yet
+    if (cur.worksLoad === 'ready') return false;
+    const bad = cur.worksLoad === 'error';
+    $('edPanel').innerHTML = head + (bad
+      ? '<p class="pt-empty">This could not be loaded. Check the internet connection.</p><div class="ad-btn-row"><button class="ad-btn ghost small" id="workRetry" type="button">Try again</button></div>'
+      : '<p class="pt-empty">Loading…</p>');
+    if (!bad) loadWorks();
+    return true;
+  };
+  const workChange = fn => restructure(() => { fn(); cur.worksDirty = true; });
+  const nextNo = list => list.reduce((m, x) => Math.max(m, +x.no || 0), 0) + 1;
+  const workToggle = (kind, x, i, name) => `<button class="ad-icon" data-wktoggle="${kind}:${i}" type="button" aria-expanded="${workOpen.has(x.id)}" aria-label="${workOpen.has(x.id) ? 'Close' : 'Open'} ${esc(name)}"><i class="fa-solid fa-chevron-${workOpen.has(x.id) ? 'down' : 'right'}"></i></button>`;
+
+  /* the Changes tab */
+  const changeLine = c => c.boq && c.boq.bid && byId(cur.boqDraft, c.boq.bid);
+  const costOf = c => { const it = changeLine(c); return it ? amt(it) : c.cost; };
+  function changeNow(c) { // where a change stands, for the studio
+    if (!c.drop && c.boq && c.boq.bid && !changeLine(c)) return { k: 'todo', gone: true };
+    return window.portalBoq.changeState(cur, { ...c, cost: costOf(c) }, { off: data.approvalsOff, draft: cur.boqDraft });
+  }
+  const changeChip = c => {
+    const s = changeNow(c), [k, i, t] = {
+      drop: ['idle', 'fa-ban', 'Not going ahead'], open: ['idle', 'fa-pen', 'Cost to be worked out'], free: ['good', 'fa-circle-check', 'No extra cost'],
+      todo: ['warn', 'fa-triangle-exclamation', 'Cost not in the BOQ'], unsent: ['warn', 'fa-paper-plane', 'In the BOQ, not sent'],
+      waiting: ['warn', 'fa-clock', 'Waiting for the client'], sent: ['good', 'fa-circle-check', 'In the client’s BOQ'], approved: ['good', 'fa-circle-check', `Approved, BOQ v${s.version}`]
+    }[s.k];
+    return `<span class="chip ${k}"><i class="fa-solid ${i}"></i>${esc(t)}</span>`;
+  };
+  const changeSub = c => esc([fmtDate(c.date), c.by, c.room, c.show ? 'Client sees' : ''].filter(Boolean).join(' · '));
+  const daysText = n => (+n ? `${+n > 0 ? '+' : '−'}${Math.abs(+n)} day${Math.abs(+n) === 1 ? '' : 's'}` : '');
+  const costText = c => { const v = costOf(c); return v == null ? '–' : money(v); };
+  const changeAct = (c, i) => (changeNow(c).k === 'todo' ? `<button class="ad-btn ghost small" data-chboq="${i}" type="button">Add to the BOQ</button>` : '');
+  const changeSums = () => {
+    const on = cur.works.changes.filter(c => !c.drop), S = (...ks) => money(on.filter(c => ks.includes(changeNow(c).k)).reduce((s, c) => s + (+costOf(c) || 0), 0));
+    const days = on.reduce((s, c) => s + (+c.days || 0), 0);
+    return `<div class="ad-sum"><span>Not in the BOQ yet</span><b>${S('todo')}</b></div><div class="ad-sum"><span>In the BOQ, ${data.approvalsOff ? 'not sent' : 'not approved yet'}</span><b>${S('unsent', 'waiting')}</b></div><div class="ad-sum"><span>${data.approvalsOff ? 'In the client’s BOQ' : 'Approved by the client'}</span><b>${S('approved', 'sent')}</b></div><div class="ad-sum ad-grand"><span>All changes before GST${days ? ` · ${daysText(days)}` : ''}</span><b>${S('todo', 'unsent', 'waiting', 'approved', 'sent')}</b></div>`;
+  };
+  const wkField = (kind, i, f, label, v, attrs = '', cls = '') => `<label class="ad-buy-f${cls}"><span>${label}</span><input class="ad-in" data-${kind}="${i}:${f}" value="${esc(v ?? '')}" ${attrs}></label>`;
+  function changeRow(c, i) {
+    const s = changeNow(c), name = `change ${c.no}`, own = c.boq && c.boq.own, line = changeLine(c);
+    const note = s.gone ? 'Its line is no longer in the BOQ. Add it again, or tick “Not going ahead”.'
+      : line ? 'The cost comes from its line in the BOQ. To change it, change that line on the BOQ tab.'
+      : own ? (c.boq.sentAfter == null ? 'You changed the BOQ yourself for this. It counts as sent when you next use “Send revision to client” on the BOQ tab.' : 'The client gets this cost with the BOQ you changed yourself.') : '';
+    return `
+      <div class="ad-group ad-buy">
+        <div class="ad-buy-head">
+          ${workToggle('changes', c, i, name)}
+          <div class="ad-buy-name"><b data-chname="${i}">${c.no}. ${esc(c.title || 'Untitled change')}</b><small data-chsub="${i}">${changeSub(c)}</small></div>
+          <span class="ad-buy-qty" data-chdays="${i}">${daysText(c.days)}</span>
+          <span class="ad-buy-amt" data-chamt="${i}">${costText(c)}</span>
+          <span data-bychip data-chchip="${i}">${changeChip(c)}</span>
+          <span class="ad-buy-act" data-chact="${i}">${changeAct(c, i)}</span>
+          <button class="ad-icon del" data-chdel="${i}" type="button" aria-label="Delete ${name}"><i class="fa-solid fa-trash"></i></button>
+        </div>
+        ${!workOpen.has(c.id) ? '' : `
+        <div class="ad-buy-form">
+          ${wkField('ch', i, 'title', 'What changed', c.title, 'placeholder="e.g. Marble instead of tiles"', ' two')}
+          ${wkField('ch', i, 'room', 'Where', c.room, 'placeholder="e.g. Living room"')}
+          ${wkField('ch', i, 'date', 'Date', c.date, 'type="date"')}
+          <label class="ad-buy-f"><span>Asked by</span><select class="ad-in" data-ch="${i}:by">${CHANGE_BY.map(b => `<option${b === c.by ? ' selected' : ''}>${b}</option>`).join('')}</select></label>
+          ${wkField('ch', i, 'cost', 'Extra cost before GST (₹)', costOf(c), `type="number" step="any" placeholder="Not worked out yet"${line || (own && c.boq.sentAfter != null) ? ' readonly' : ''}`)}
+          ${wkField('ch', i, 'days', 'Extra days', c.days || '', 'type="number" step="1" placeholder="0"')}
+          <label class="ad-buy-f wide"><span>Details (the client can read this if “Client sees” is ticked)</span><textarea class="ad-in" data-ch="${i}:detail" rows="2">${esc(c.detail || '')}</textarea></label>
+          ${wkField('ch', i, 'note', 'Private note (never shown to the client)', c.note, '', ' wide')}
+        </div>
+        ${note ? `<p class="ad-hint">${note}</p>` : ''}
+        <div class="ad-btn-row ad-wk-ticks">
+          <label><input type="checkbox" data-ch="${i}:show"${c.show ? ' checked' : ''}> Client sees</label>
+          <label><input type="checkbox" data-ch="${i}:drop"${c.drop ? ' checked' : ''}> Not going ahead</label>
+          ${s.k === 'todo' && !s.gone ? `<button class="ad-link" data-chown="${i}" type="button">I have already changed the BOQ for this</button>` : ''}
+          ${own ? `<button class="ad-link" data-chundo="${i}" type="button">This cost is not in the BOQ</button>` : ''}
+        </div>`}
+      </div>`;
+  }
+  function tabChanges() {
+    const head = `
+      <h2>Changes</h2>
+      <p class="ad-hint">Everything that changes after the work is agreed: what, when, who asked, and the extra cost and days. Only the studio can see a change until you tick “Client sees”. The client approves the cost through the BOQ: add it to the BOQ here, then send the revision from the BOQ tab. For a saving, type a minus amount.</p>`;
+    if (worksWait(head)) return;
+    const L = cur.works.changes;
+    $('edPanel').innerHTML = `${head}
+      ${L.map((c, i) => changeRow(c, i)).reverse().join('') || '<p class="pt-empty">No changes yet.</p>'}
+      <div class="ad-btn-row"><button class="ad-btn small" id="addChange" type="button"><i class="fa-solid fa-plus"></i> Add a change</button></div>
+      ${L.length ? `<div id="chSums">${changeSums()}</div>` : ''}`;
+  }
+  // what the client gets to read; never the private note
+  const sharedChanges = list => list.filter(c => c.show).map(c => ({ id: c.id, no: c.no, date: c.date, title: c.title, room: c.room, by: c.by, detail: c.detail, cost: costOf(c) ?? null, days: +c.days || 0, drop: !!c.drop, boq: c.boq || null }));
+  // the same text for the same list, whatever order the database returns the fields in
+  const steady = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
+
+  /* the Work orders tab */
+  const PAY_STAGES = [['Advance', 30], ['Half of the work done', 40], ['Work finished and checked', 30]];
+  const ORDER_TERMS = ['Work is done as per the latest drawings and specifications given by the studio. Ask before starting if anything is not clear.',
+    'Quantities are estimates. Payment is for the quantity measured on site, at the rates in this order.',
+    'Extra or changed work is paid for only if the studio agrees to it in writing before it starts.',
+    'Materials must match the specification or the approved sample.',
+    'Work that does not match the drawings, or is poorly finished, is corrected at the vendor’s cost.',
+    'The vendor is responsible for the safety of their workers, and clears their waste from the site.'].map((t, i) => `${i + 1}. ${t}`).join('\n');
+  const orderNo = o => `WO-${String(o.no).padStart(2, '0')}${o.rev ? ` R${o.rev}` : ''}`;
+  const ORDER_STATE = { draft: ['idle', 'fa-pen', 'Draft'], issued: ['warn', 'fa-person-digging', 'Issued'], done: ['good', 'fa-circle-check', 'Work finished'], cancelled: ['idle', 'fa-ban', 'Cancelled'] };
+  const orderSums = o => window.UASReport.orderSums(o);
+  const orderChip = o => {
+    const late = o.state === 'issued' && isDate(o.finish) && o.finish < todayISO, [k, i, t] = late ? ['bad', 'fa-triangle-exclamation', `Late, due ${fmtDate(o.finish)}`] : ORDER_STATE[o.state];
+    return `<span class="chip ${k}"><i class="fa-solid ${i}"></i>${t}</span>`;
+  };
+  const orderSub = o => esc([o.work, o.issued && o.state !== 'draft' && `Issued ${fmtDate(o.issued)}`].filter(Boolean).join(' · '));
+  const itemNote = x => { // against the BOQ, for the studio only
+    const it = x.bid && byId(cur.boqDraft, x.bid);
+    if (!x.bid) return '';
+    if (!it) return 'No longer in the BOQ';
+    return [(+it[1] || 0) !== +x.bq ? `The BOQ quantity is now ${num(+it[1] || 0)} ${it[2] || ''}` : '', +x.rate > (+it[3] || 0) && String(x.unit).trim() === String(it[2] || '').trim() ? `Above the client’s rate of ${rupees(it[3])}` : ''].filter(Boolean).join('. ');
+  };
+  const stageSum = o => o.stages.reduce((s, p) => s + (+p.pct || 0), 0);
+  const orderFoot = o => { const t = orderSums(o); return `${t.gst ? `<div class="ad-sum"><span>Total before GST</span><b>${rupees(t.base)}</b></div><div class="ad-sum"><span>GST ${+o.gst}%</span><b>${rupees(t.gst)}</b></div>` : ''}<div class="ad-sum ad-grand"><span>Order total</span><b>${rupees(t.total)}</b></div>`; };
+  const stageNote = o => (!o.stages.length || Math.abs(stageSum(o) - 100) < 0.01 ? '' : `The stages add up to ${round2(stageSum(o))}%. They should add up to 100%.`);
+  function orderRow(o, i) {
+    const t = orderSums(o), name = orderNo(o), off = o.state !== 'draft', wa = waNum(o.phone);
+    const btn = (attr, icon, text, cls = 'ghost ') => `<button class="ad-btn ${cls}small" ${attr}="${i}" type="button"><i class="fa-solid ${icon}"></i> ${text}</button>`;
+    return `
+      <div class="ad-group ad-buy">
+        <div class="ad-buy-head">
+          ${workToggle('orders', o, i, name)}
+          <div class="ad-buy-name"><b data-woname="${i}">${name} · ${esc(o.vendor || 'No vendor yet')}</b><small data-wosub="${i}">${orderSub(o)}</small></div>
+          <span class="ad-buy-qty">${o.items.length} item${o.items.length === 1 ? '' : 's'}</span>
+          <span class="ad-buy-amt" data-woamt="${i}">${rupees(t.total)}</span>
+          <span data-bychip data-wochip="${i}">${orderChip(o)}</span>
+          <span class="ad-buy-act"><button class="ad-btn ghost small" data-wopdf="${i}" type="button"><i class="fa-regular fa-file-pdf"></i> PDF</button></span>
+          ${o.state === 'draft' && !o.rev ? `<button class="ad-icon del" data-wodel="${i}" type="button" aria-label="Delete ${name}"><i class="fa-solid fa-trash"></i></button>` : ''}
+        </div>
+        ${!workOpen.has(o.id) ? '' : `
+        <fieldset class="ad-wk"${off ? ' disabled' : ''}>
+          <div class="ad-buy-form">
+            ${wkField('wo', i, 'vendor', 'Vendor', o.vendor, 'list="woVendors" autocomplete="off"')}
+            ${wkField('wo', i, 'phone', 'Vendor phone', o.phone, 'type="tel"')}
+            ${wkField('wo', i, 'gstin', 'Vendor GSTIN', o.gstin)}
+            ${wkField('wo', i, 'date', 'Order date', o.date, 'type="date"')}
+            ${wkField('wo', i, 'address', 'Vendor address', o.address, '', ' two')}
+            ${wkField('wo', i, 'site', 'Site, as the vendor sees it', o.site, '', ' two')}
+            ${wkField('wo', i, 'work', 'Work', o.work, 'placeholder="e.g. Modular kitchen"')}
+            ${wkField('wo', i, 'start', 'Start', o.start, 'type="date"')}
+            ${wkField('wo', i, 'finish', 'Finish by', o.finish, 'type="date"')}
+            ${wkField('wo', i, 'gst', 'GST %', o.gst || '', `${numAt} max="100" placeholder="0"`)}
+          </div>
+          <h3>Items</h3>
+          ${o.items.length ? `<div class="ad-table-wrap"><table class="ad-table">
+            <thead><tr><th>Item</th><th>Where / specification</th><th class="n">Qty</th><th>Unit</th><th class="n">Vendor rate (₹)</th><th class="n">Amount</th><th></th></tr></thead>
+            <tbody>${o.items.map((x, k) => `<tr>
+              <td><input class="w-name" data-wi="${i}:${k}:name" value="${esc(x.name)}" aria-label="Item"><small class="ad-wk-note" data-winote="${i}:${k}">${esc(itemNote(x))}</small></td>
+              <td><input class="w-cat" data-wi="${i}:${k}:spec" value="${esc(x.spec || '')}" aria-label="Where or specification"></td>
+              <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:qty" value="${x.qty || ''}" aria-label="Quantity"></td>
+              <td><input class="w-unit" data-wi="${i}:${k}:unit" value="${esc(x.unit || '')}" aria-label="Unit"></td>
+              <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:rate" value="${x.rate || ''}" aria-label="Vendor rate"></td>
+              <td class="calc" data-wiamt="${i}:${k}">${rupees((+x.qty || 0) * (+x.rate || 0))}</td>
+              <td><button class="ad-icon del" data-widel="${i}:${k}" type="button" aria-label="Delete ${esc(x.name || 'item')}"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div>` : '<p class="pt-empty">No items yet.</p>'}
+          <div class="ad-btn-row">${btn('data-wofrom', 'fa-list', 'Add from the BOQ')}${btn('data-woitem', 'fa-plus', 'Add another item')}</div>
+          <div data-wofoot="${i}">${orderFoot(o)}</div>
+          <h3>Payment stages</h3>
+          ${o.stages.length ? `<div class="ad-table-wrap"><table class="ad-table">
+            <thead><tr><th>Stage</th><th class="n">Share %</th><th class="n">Amount</th><th></th></tr></thead>
+            <tbody>${o.stages.map((p, k) => `<tr>
+              <td><input class="w-name" data-ws="${i}:${k}:name" value="${esc(p.name)}" aria-label="Payment stage"></td>
+              <td class="n"><input class="w-num" type="number" min="0" max="100" step="any" data-ws="${i}:${k}:pct" value="${p.pct || ''}" aria-label="Share in percent"></td>
+              <td class="calc" data-wsamt="${i}:${k}">${rupees(t.total * (+p.pct || 0) / 100)}</td>
+              <td><button class="ad-icon del" data-wsdel="${i}:${k}" type="button" aria-label="Delete ${esc(p.name || 'stage')}"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div>` : ''}
+          <p class="ad-wk-note" data-wsnote="${i}">${stageNote(o)}</p>
+          <div class="ad-btn-row">${btn('data-wostage', 'fa-plus', 'Add a stage')}</div>
+          <label class="ad-buy-f"><span>Terms, printed on the order. A new order starts with the terms of the last one in this project.</span><textarea class="ad-in" data-wo="${i}:terms" rows="8">${esc(o.terms || '')}</textarea></label>
+          ${wkField('wo', i, 'note', 'Private note (not printed)', o.note)}
+        </fieldset>
+        <div class="ad-btn-row">
+          ${o.state === 'draft' ? btn('data-woissue', 'fa-check', 'Mark as issued', '') : ''}
+          ${o.state === 'issued' ? btn('data-wodone', 'fa-circle-check', 'Work finished', '') : ''}
+          ${off && o.state !== 'cancelled' && !o.paysAdded ? btn('data-wopays', 'fa-indian-rupee-sign', 'Add to vendor payments') : ''}
+          ${o.state === 'issued' && wa ? `<a class="ad-btn ghost small" href="https://wa.me/${wa}?text=${encodeURIComponent(`Work order ${name}${o.work ? ` for ${o.work}` : ''}${o.site ? `, ${o.site}` : ''}. The PDF is attached. Please check it and confirm.\n\nUrban Arch Studio`)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp the vendor</a>` : ''}
+          ${off ? btn('data-worev', 'fa-pen', 'Revise') : ''}
+          ${o.state === 'issued' ? btn('data-wocancel', 'fa-ban', 'Cancel order') : ''}
+        </div>
+        ${off ? `<p class="ad-hint">This order is locked so that it matches what the vendor has. To change it, press Revise: it becomes ${orderNo({ ...o, rev: (+o.rev || 0) + 1 })}.${o.paysAdded ? ' Its payments are on the Payments tab, under “Payments to vendors”.' : ''}</p>` : ''}`}
+      </div>`;
+  }
+  function tabOrders() {
+    const head = `
+      <h2>Work orders</h2>
+      <p class="ad-hint">What each vendor is to do, at the rate agreed with them, as a PDF to send. Only the studio can see these. Items can come from the BOQ, but the client’s rate is never copied.</p>`;
+    if (worksWait(head)) return;
+    const L = cur.works.orders, names = [...new Set([...data.projects.flatMap(p => p.vendorPays || []), ...cur.vendorPays, ...L].map(v => String(v.vendor || '').trim()).filter(Boolean))].sort();
+    $('edPanel').innerHTML = `${head}
+      <datalist id="woVendors">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      ${L.map((o, i) => orderRow(o, i)).reverse().join('') || '<p class="pt-empty">No work orders yet.</p>'}
+      <div class="ad-btn-row"><button class="ad-btn small" id="addOrder" type="button"><i class="fa-solid fa-plus"></i> New work order</button></div>
+      ${L.length ? `<div class="ad-sum ad-grand"><span>All issued orders, including GST</span><b>${rupees(L.filter(o => o.state === 'issued' || o.state === 'done').reduce((s, o) => s + orderSums(o).total, 0))}</b></div>` : ''}`;
+  }
+
+  // typing: refresh the worked-out figures in place, so the box being typed in keeps its focus
+  $('edPanel').addEventListener('input', e => {
+    const el = e.target, d = el.dataset, key = ['ch', 'wo', 'wi', 'ws'].find(k => d[k] !== undefined);
+    if (!key) return;
+    const [i, a, b] = d[key].split(':'), set = (k, html, at = i) => { const n = document.querySelector(`[data-${k}="${at}"]`); if (n) n.innerHTML = html; };
+    const v = el.type === 'number' ? Math.max(0, +el.value || 0) : el.type === 'date' ? el.value || null : el.value;
+    cur.worksDirty = true; setDirty(true);
+    if (key === 'ch') {
+      const c = cur.works.changes[+i];
+      if (el.type === 'checkbox') { c[a] = el.checked; renderEditor(); document.querySelector(`[data-ch="${i}:${a}"]`).focus(); return; }
+      c[a] = a === 'cost' ? (el.value === '' ? null : +el.value || 0) : a === 'days' ? Math.round(+el.value || 0) : v;
+      set('chname', `${c.no}. ${esc(c.title || 'Untitled change')}`); set('chsub', changeSub(c)); set('chdays', daysText(c.days)); set('chamt', costText(c));
+      set('chchip', changeChip(c)); set('chact', changeAct(c, i)); $('chSums').innerHTML = changeSums();
+      return;
+    }
+    const o = cur.works.orders[+i];
+    if (key === 'wo') o[a] = v; else (key === 'wi' ? o.items : o.stages)[+a][b] = v;
+    const t = orderSums(o);
+    set('woname', `${orderNo(o)} · ${esc(o.vendor || 'No vendor yet')}`); set('wosub', orderSub(o)); set('woamt', rupees(t.total)); set('wofoot', orderFoot(o)); set('wsnote', stageNote(o));
+    if (key === 'wi') { const x = o.items[+a]; set('wiamt', rupees((+x.qty || 0) * (+x.rate || 0)), `${i}:${a}`); set('winote', esc(itemNote(x)), `${i}:${a}`); }
+    o.stages.forEach((p, k) => set('wsamt', rupees(t.total * (+p.pct || 0) / 100), `${i}:${k}`));
+  });
+  function issueOrder(o) {
+    const no = !o.vendor.trim() ? 'Enter the vendor first.' : !o.items.length ? 'Add at least one item first.'
+      : o.items.some(x => !x.name.trim() || !(+x.qty) || !(+x.rate)) ? 'Every item needs a name, a quantity and the vendor’s rate.' : stageNote(o);
+    if (no) return toast(no);
+    workChange(() => { o.state = 'issued'; o.issued = todayISO; });
+    toast(`${orderNo(o)} is marked as issued. Save, then make the PDF and send it to the vendor.`);
+  }
+  $('edPanel').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || (tab !== 'changes' && tab !== 'orders')) return;
+    const d = b.dataset, W = cur.works, focus = q => document.querySelector(q)?.focus();
+    if (b.id === 'workRetry') { cur.worksLoad = ''; renderEditor(); return; }
+    if (d.wktoggle) { const [k, i] = d.wktoggle.split(':'), id = W[k][+i].id; if (!workOpen.delete(id)) workOpen.add(id); renderEditor(); focus(`[data-wktoggle="${d.wktoggle}"]`); return; }
+    if (tab === 'changes') {
+      const L = W.changes;
+      if (b.id === 'addChange') {
+        const c = { id: newId(), no: nextNo(L), date: todayISO, title: '', room: '', by: CHANGE_BY[0], detail: '', cost: null, days: 0, show: false, drop: false, note: '', boq: null };
+        workOpen = new Set([c.id]); workChange(() => L.push(c)); focus(`[data-ch="${L.length - 1}:title"]`);
+      }
+      else if (d.chboq) {
+        const c = L[+d.chboq], id = newId();
+        workChange(() => {
+          let g = cur.boqDraft.find(x => x.group === 'Changes');
+          if (!g) cur.boqDraft.push(g = { group: 'Changes', items: [] });
+          (g.items = g.items || []).push([`Change ${c.no}: ${c.title || 'Untitled'}${c.room ? `, ${c.room}` : ''}`, 1, 'lump sum', +c.cost, 0, id]);
+          c.boq = { bid: id };
+        });
+        toast('Added to the BOQ under “Changes”. When you are ready, send the revision from the BOQ tab.');
+      }
+      else if (d.chown) workChange(() => { L[+d.chown].boq = { own: true, sentAfter: null }; });
+      else if (d.chundo) workChange(() => { L[+d.chundo].boq = null; });
+      else if (d.chdel) { const c = L[+d.chdel]; if (confirm(`Delete change ${c.no}${c.title ? `, “${c.title}”` : ''}?${changeLine(c) ? ' Its line stays in the BOQ; delete that on the BOQ tab if it isn’t needed.' : ''}`)) workChange(() => L.splice(+d.chdel, 1)); }
+      return;
+    }
+    const L = W.orders, at = k => L[+d[k].split(':')[0]], sub = k => +d[k].split(':')[1];
+    if (b.id === 'addOrder') {
+      const last = L[L.length - 1], P = cur.project;
+      const o = { id: newId(), no: nextNo(L), rev: 0, state: 'draft', date: todayISO, issued: null, vendor: '', phone: '', address: '', gstin: '', work: '', site: [P.title, P.location].filter(Boolean).join(', '), start: null, finish: null, gst: 0, items: [], stages: PAY_STAGES.map(([name, pct]) => ({ name, pct })), terms: last ? last.terms : ORDER_TERMS, note: '' };
+      workOpen = new Set([o.id]); workChange(() => L.push(o)); focus(`[data-wo="${L.length - 1}:vendor"]`);
+    }
+    else if (d.wofrom) openBuyPick('boq', at('wofrom'));
+    else if (d.woitem) { const o = at('woitem'); workChange(() => o.items.push({ id: newId(), name: '', spec: '', qty: 0, unit: 'nos', rate: 0 })); focus(`[data-wi="${d.woitem}:${o.items.length - 1}:name"]`); }
+    else if (d.widel) workChange(() => at('widel').items.splice(sub('widel'), 1));
+    else if (d.wostage) { const o = at('wostage'); workChange(() => o.stages.push({ name: '', pct: Math.max(0, round2(100 - stageSum(o))) })); focus(`[data-ws="${d.wostage}:${o.stages.length - 1}:name"]`); }
+    else if (d.wsdel) workChange(() => at('wsdel').stages.splice(sub('wsdel'), 1));
+    else if (d.woissue) issueOrder(at('woissue'));
+    else if (d.wodone) workChange(() => { at('wodone').state = 'done'; });
+    else if (d.wocancel) { const o = at('wocancel'); if (confirm(`Cancel ${orderNo(o)}? Tell the vendor yourself; nothing is sent.${o.paysAdded ? ' Its vendor payments stay on the Payments tab; delete them there if they aren’t needed.' : ''}`)) workChange(() => { o.state = 'cancelled'; }); }
+    else if (d.worev) { const o = at('worev'); workChange(() => { o.rev = (+o.rev || 0) + 1; o.state = 'draft'; o.date = todayISO; }); toast(`Now ${orderNo(o)}, a draft you can change.${o.paysAdded ? ' The vendor payments added earlier do not change with it.' : ''}`); }
+    else if (d.wodel) { const o = at('wodel'); if (confirm(`Delete ${orderNo(o)}?`)) workChange(() => L.splice(L.indexOf(o), 1)); }
+    else if (d.wopays) {
+      const o = at('wopays'), base = orderSums(o).base, st = o.stages.length ? o.stages : [{ name: '', pct: 100 }];
+      workChange(() => { st.forEach(p => cur.vendorPays.push({ vendor: o.vendor, work: [orderNo(o), o.work, p.name].filter(Boolean).join(', '), amount: round2(base * (+p.pct || 0) / 100), gst: +o.gst || 0, due: null, paid: null, show: false })); o.paysAdded = true; });
+      toast(`${st.length} payment${st.length === 1 ? '' : 's'} added on the Payments tab, hidden from the client. Enter the due dates there.`);
+    }
+    else if (d.wopdf) { if (!window.UASReport.workOrder(at('wopdf'), orderNo(at('wopdf')))) toast('The PDF tab was blocked. Allow pop-ups for this site and try again.'); }
   });
 
   /* the Materials screen */
@@ -1525,7 +1828,7 @@
           await DB.removeSite(cur.id);
           await saveTold(d => { delete d[cur.id]; }).catch(x => console.warn(x));
           await DB.removeFiles({
-            drawings: [...cur.drawings.map(x => x.file).filter(Boolean), ...cur.removed.drawings, ...invFiles(cur), ...(cur.savedInv || []), `studio-library/${buyFile(cur.id)}`, `studio-library/private/${cur.id}.json`, `studio-library/private-backup/${cur.id}.json`],
+            drawings: [...cur.drawings.map(x => x.file).filter(Boolean), ...cur.removed.drawings, ...invFiles(cur), ...(cur.savedInv || []), `studio-library/${buyFile(cur.id)}`, `studio-library/${workFile(cur.id)}`, `studio-library/private/${cur.id}.json`, `studio-library/private-backup/${cur.id}.json`],
             photos: [...cur.updates.flatMap(u => u.photos || []), ...cur.removed.photos]
           });
           if (!left) await DB.manage('delete', { username: login });
@@ -1756,9 +2059,23 @@
       cur.project.updated = todayISO;
       fixLast('payments');
       if (!data.approvalsOff) cur.approvals = await DB.approvals(cur.id); // the client may have approved since this page was opened
+      // the change log and work orders, before the project's row: what the client sees of them is only as saved here
+      let worksBad = null;
+      if (sending) {
+        if (cur.worksLoad !== 'ready') await readWorks(cur);
+        const after = cur.approvals.length ? cur.approvals.at(-1).version : 0;
+        cur.works.changes.filter(c => c.boq && c.boq.own && c.boq.sentAfter == null).forEach(c => { c.boq.sentAfter = after; stamped.push(c); cur.worksDirty = true; });
+      }
+      if (cur.worksLoad === 'ready' && steady(sharedChanges(cur.works.changes)) !== steady(cur.changes || [])) cur.worksDirty = true; // a cost follows its line in the BOQ
+      if (cur.worksDirty) {
+        try { cur.worksVer = await DB.saveStudioFile(workFile(cur.id), cur.works, cur.worksVer); cur.changes = sharedChanges(cur.works.changes); }
+        catch (x) { if (sending) throw x; worksBad = x; }
+      }
       cur.removed.drawings.push(...await DB.placeInvoices(cur));
       const rec = { ...cur, boqDraft: boqSame(cur.boqDraft, cur.boq) ? null : cur.boqDraft }; // keep unsent BOQ changes for next time
-      try { await DB.saveProject(rec, draftShown(rec)); } finally { cur.privVer = rec.privVer; }
+      try { await DB.saveProject(rec, draftShown(rec), cur.worksDirty && !worksBad); } finally { cur.privVer = rec.privVer; }
+      if (worksBad) throw new Error(`The project is saved, but its changes and work orders are not. ${worksBad.message}`);
+      cur.worksDirty = false;
       if (cur.buyDirty) {
         try { cur.buyVer = await DB.saveStudioFile(buyFile(cur.id), { items: cur.purchases }, cur.buyVer); cur.buyDirty = false; }
         catch (x) { throw new Error(`The project is saved, but its purchases are not. ${x.message}`); }
@@ -1785,7 +2102,7 @@
   }
   $('saveBtn').addEventListener('click', () => save());
   // the BOQ tab's changes become the BOQ the client sees (and approves); the whole project is saved with them
-  let sending = false;
+  let sending = false, stamped = []; // stamped: the changes made in the BOQ by hand that this revision sends
   async function sendRevision() {
     const S = data.approvalsOff ? null : window.portalBoq.status({ ...cur, boq: cur.boqDraft });
     const ask = S && S.last ? `The client will see the revised BOQ, with ${S.count} change${S.count === 1 ? '' : 's'} since their approved version ${S.last.version}, and be asked to approve them.` : 'The client will see this BOQ and be asked to approve it.';
@@ -1793,10 +2110,10 @@
     const was = { boq: cur.boq, sent: cur.project.boqSent };
     cur.boq = JSON.parse(JSON.stringify(cur.boqDraft));
     cur.project.boqSent = new Date().toISOString();
-    sending = true;
+    sending = true; stamped = [];
     const ok = await save();
     sending = false;
-    if (!ok) { cur.boq = was.boq; cur.project.boqSent = was.sent; }
+    if (!ok) { cur.boq = was.boq; cur.project.boqSent = was.sent; stamped.forEach(c => { c.boq.sentAfter = null; cur.worksDirty = true; }); }
     renderEditor();
   }
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && !$('editView').hidden) { e.preventDefault(); save(); } });
@@ -1835,7 +2152,7 @@
   const stageKey = pr => JSON.stringify((pr.stages || []).map(s => [s.name, s.planned, s.actual, +s.progress || 0]));
   const seenOf = pr => ({
     updates: (pr.updates || []).map(updKey), drawings: (pr.drawings || []).map(d => d.file).filter(Boolean), inv: shownInv(pr), stages: stageKey(pr),
-    snags: (pr.snags || []).map(s => s.id), fixed: (pr.snags || []).filter(s => s.fixed).map(s => s.id)
+    changes: (pr.changes || []).map(c => c.id), snags: (pr.snags || []).map(s => s.id), fixed: (pr.snags || []).filter(s => s.fixed).map(s => s.id)
   });
   // the lines of the message. Nothing said yet: what is dated in the last 7 days. Never amounts: the client logs in for those
   function whatsNew(pr, seen) {
@@ -1848,6 +2165,8 @@
     const S = data.approvalsOff ? {} : window.portalBoq.status(pr);
     if (S.state === 'unapproved') out.push('The BOQ is ready for your approval');
     if (S.state === 'pending') out.push(`A revised BOQ is waiting for your approval (${n(S.count, 'change')})`);
+    const ch = fresh(pr.changes || [], c => c.id, (seen && seen.changes) || [], c => c.date).length;
+    if (ch) out.push(`${n(ch, 'change')} added to the change log`);
     if (seen && seen.stages !== stageKey(pr)) out.push('The timeline has been updated');
     const inv = seen ? shownInv(pr).filter(f => !seen.inv.includes(f)).length : 0;
     if (inv) out.push(n(inv, 'new invoice'));

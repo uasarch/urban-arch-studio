@@ -5,6 +5,7 @@ Static rebuild of urbanarchstudio.co.in (HTML + CSS + JS, no WordPress), hosted 
 ## Pages
 The main site is **Option C**, at the top of this folder:
 - `index.html` (home), `projects.html` (Grid / List / Gallery), `contact.html`, `portal.html` (client login), `admin.html` (studio staff), `site.html` (studio staff on site: snags and checklists)
+- Staff page, per project: **Changes** (change log; the client sees only the ticked ones, and approves costs through the BOQ) and **Work orders** (vendor PDFs). Both are private files in Supabase storage, `studio-library/works/<project id>.json`; nothing to run in SQL
 - `styles.css`, `script.js`, `work.css`, `work.js`, `portal.*`, `admin.*`, `data/portal-demo.js`
 - The project list is shared with Option B: `options/option-b/data/projects.js`, built by `tools/update_project_photos.py` from `project-photos/`
 - The home slideshow comes from `slideshow-photos/` (`tools/update_slideshow.py`)
