@@ -13,7 +13,7 @@
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=39">
   <link rel="stylesheet" href="portal.css?v=17">
-  <link rel="stylesheet" href="admin.css?v=22">
+  <link rel="stylesheet" href="admin.css?v=23">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body class="portal-page admin-page">
@@ -146,6 +146,7 @@
           <span class="ad-state" id="saveState" aria-live="polite"></span>
           <div class="ad-actions">
             <a class="ad-btn ghost" id="openSite" href="site.html" target="_blank"><i class="fa-solid fa-list-check"></i> Site page</a>
+            <button class="ad-btn ghost" id="notifyClient" type="button"><i class="fa-regular fa-paper-plane"></i> Notify client</button>
             <button class="ad-btn ghost" id="viewClient" type="button"><i class="fa-solid fa-eye"></i> View as client</button>
             <button class="ad-btn" id="saveBtn" type="button"><i class="fa-solid fa-check"></i> Save</button>
           </div>
@@ -236,6 +237,19 @@
     <div class="ad-cad-foot"><button class="ad-btn small" id="buyAdd" type="button"></button></div>
   </dialog>
 
+  <!-- Tell the client that their project has an update -->
+  <dialog class="ad-items" id="tellDialog" aria-labelledby="tellTitle">
+    <div class="ad-items-head"><h3 id="tellTitle">Notify the client</h3><button class="ad-icon" id="tellClose" type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <p class="ad-hint" id="tellLast"></p>
+    <label class="ad-buy-f"><span>Message (you can change it)</span><textarea class="ad-in ad-tell-text" id="tellText" rows="13" maxlength="4000"></textarea></label>
+    <p class="ad-hint" id="tellTo"></p>
+    <p id="tellStatus" role="status" hidden></p>
+    <div class="ad-btn-row">
+      <button class="ad-btn" id="tellMail" type="button"><i class="fa-regular fa-envelope"></i> <span>Send email</span></button>
+      <a class="ad-btn ghost" id="tellWa" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Open in WhatsApp</a>
+    </div>
+  </dialog>
+
   <div class="ad-toast" id="toast" role="status" hidden></div>
 
   <footer class="footer">
@@ -243,11 +257,11 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=12"></script>
+  <script src="portal-db.js?v=13"></script>
   <script src="portal-report.js?v=24"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="cad-rooms.js?v=1"></script>
   <script src="script.js?v=38"></script>
-  <script src="admin.js?v=41"></script>
+  <script src="admin.js?v=42"></script>
 </body>
 </html>

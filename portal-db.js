@@ -246,6 +246,14 @@
       }
       return data;
     },
+    // email the client that their project has an update (runs on the server, see supabase/notify-client.ts)
+    async notifyClient(project, message) {
+      const { error } = await client('staff').functions.invoke('notify-client', { body: { project, message } });
+      if (!error) return;
+      let msg = '';
+      try { const j = await error.context.json(); msg = (j && j.error) || ''; } catch (e) { /* no answer from the function */ }
+      throw new Error(msg || 'The email service isn\'t reachable. Check the internet connection, or that the notify-client function is deployed in Supabase.');
+    },
     // upload one photo (a data: URL from the admin page); returns what to store in the update
     async uploadPhoto(projectId, dataUrl) {
       const path = `${projectId}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.jpg`;

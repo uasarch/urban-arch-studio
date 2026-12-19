@@ -297,3 +297,9 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
   .ad-mat > div:first-child { grid-column: auto; }
   .ad-mat .ad-actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
+
+/* Notify client */
+.ad-tell-text { resize: vertical; min-height: 120px; line-height: 1.5; }
+#tellDialog .ad-hint { margin: 0; }
+#tellStatus.bad { color: var(--bad-text); }
+#tellDialog .ad-btn-row { align-items: stretch; }

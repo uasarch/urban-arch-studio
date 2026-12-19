@@ -101,6 +101,7 @@
           <p>${esc([TYPES[pr.project.type] && TYPES[pr.project.type].label, pr.project.client, pr.project.location].filter(Boolean).join(' · ') || 'No client details yet')}</p>
           ${boqChips(pr)}
           <p>Client login: <code>${esc(pr.login.username)}</code>${projectsOn(pr.login.username).length > 1 ? ` · ${projectsOn(pr.login.username).length} projects on this login` : ''}${pr.project.updated ? ` · Updated ${fmtDate(pr.project.updated)}` : ''}</p>
+          ${toldAt(pr.id) ? `<p>Client last notified: ${esc(toldAt(pr.id))}</p>` : ''}
           ${lastLogin(pr) ? `<p>Client last logged in: ${esc(window.portalBoq.when(lastLogin(pr)))}</p>` : ''}
         </div>
         <div class="ad-num">Progress<b>${Math.round(t.progress)}%</b><div class="meter thin"><span style="width:${t.progress}%"></span></div></div>
@@ -269,6 +270,9 @@
         <label class="pt-field"><span>Location</span><input data-d="location" value="${esc(P.location)}" placeholder="Area, City"></label>
         <label class="pt-field"><span>Handover date</span><input type="date" data-d="handover" value="${esc(P.handover)}"></label>
         <label class="pt-field"><span>Project lead</span><input data-d="architect" value="${esc(P.architect)}"></label>
+        <label class="pt-field"><span>Client email</span><input data-d="email" value="${esc(P.email)}" inputmode="email" autocomplete="off" placeholder="name@example.com"></label>
+        <label class="pt-field"><span>Client WhatsApp number</span><input data-d="phone" value="${esc(P.phone)}" type="tel" autocomplete="off" placeholder="10-digit mobile number"></label>
+        <p class="ad-hint full">Used by “Notify client”. For two email addresses, put a comma between them.</p>
         <h3>Client login</h3>
         ${loginSection()}
         <h3>What the client can download</h3>
@@ -1419,6 +1423,7 @@
       const c = clientOf(v);
       cur.login = { username: c.username, password: '' };
       if (!cur.project.client) cur.project.client = c.name || '';
+      ['email', 'phone'].forEach(k => { cur.project[k] = cur.project[k] || (projectsOn(c.username, cur.id).find(p => p.project[k]) || { project: {} }).project[k] || ''; });
       setDirty(true); renderEditor(); return;
     }
     else if (el.dataset.l !== undefined) cur.login[el.dataset.l] = v.trim();
@@ -1518,6 +1523,7 @@
         if (login) {
           await DB.deleteProject(cur.id);
           await DB.removeSite(cur.id);
+          await saveTold(d => { delete d[cur.id]; }).catch(x => console.warn(x));
           await DB.removeFiles({
             drawings: [...cur.drawings.map(x => x.file).filter(Boolean), ...cur.removed.drawings, ...invFiles(cur), ...(cur.savedInv || []), `studio-library/${buyFile(cur.id)}`, `studio-library/private/${cur.id}.json`, `studio-library/private-backup/${cur.id}.json`],
             photos: [...cur.updates.flatMap(u => u.photos || []), ...cur.removed.photos]
@@ -1807,6 +1813,87 @@
     if (!cur.savedLogin) { toast('Save the project first.'); return; }
     viewAsClient(cur.id);
   });
+  /* ---------- Notify client: an email or WhatsApp message saying what is new ---------- */
+  // studio-library/notify.json (staff only): { project id: { seen, log: [{ at, how }] } }
+  //   seen = what the client could see when they were last notified; the next message lists what came after it
+  const TOLD = 'notify.json', PORTAL_URL = 'https://urbanarchstudio.in/portal.html';
+  let told = {};
+  const toldAt = id => { const l = told[id] && told[id].log.at(-1); return l ? `${window.portalBoq.when(l.at)} (${l.how === 'mail' ? 'email' : 'opened in WhatsApp'})` : ''; };
+  async function loadTold() {
+    told = (await DB.studioFile(TOLD)).data || {};
+    if (!$('listView').hidden) renderList();
+  }
+  async function saveTold(fn) {
+    for (let tries = 0; ; tries++) {
+      const f = await DB.studioFile(TOLD), d = f.data || {}; // always on top of what is there now: it holds every project
+      fn(d);
+      try { await DB.saveStudioFile(TOLD, d, f.ver); told = d; return; } catch (x) { if (!x.conflict || tries > 3) throw x; }
+    }
+  }
+  const shownInv = pr => [...(pr.payments || []), ...(pr.designPays || []), ...(pr.vendorPays || []).filter(v => v.show)].map(p => p.inv && p.inv.file).filter(Boolean);
+  const updKey = u => `${u.date}|${u.stage || ''}|${String(u.note || '').slice(0, 60)}`;
+  const stageKey = pr => JSON.stringify((pr.stages || []).map(s => [s.name, s.planned, s.actual, +s.progress || 0]));
+  const seenOf = pr => ({
+    updates: (pr.updates || []).map(updKey), drawings: (pr.drawings || []).map(d => d.file).filter(Boolean), inv: shownInv(pr), stages: stageKey(pr),
+    snags: (pr.snags || []).map(s => s.id), fixed: (pr.snags || []).filter(s => s.fixed).map(s => s.id)
+  });
+  // the lines of the message. Nothing said yet: what is dated in the last 7 days. Never amounts: the client logs in for those
+  function whatsNew(pr, seen) {
+    const week = addDays(todayISO, -7), n = (k, one, many) => `${k} ${k === 1 ? one : many || `${one}s`}`, out = [];
+    const fresh = (list, key, was, date) => list.filter(x => (seen ? !was.includes(key(x)) : (date(x) || '') >= week));
+    const ups = fresh(pr.updates || [], updKey, seen && seen.updates, u => u.date), pics = ups.reduce((s, u) => s + (u.photos || []).length, 0);
+    if (ups.length) out.push(`${n(ups.length, 'new site update')}${pics ? ` with ${n(pics, 'photo')}` : ''}`);
+    const dws = fresh((pr.drawings || []).filter(d => d.file), d => d.file, seen && seen.drawings, d => d.date);
+    if (dws.length) out.push(`${n(dws.length, 'new drawing')}${dws.length <= 3 ? `: ${dws.map(d => [d.name || d.fname, d.rev].filter(Boolean).join(' ')).join(', ')}` : ''}`);
+    const S = data.approvalsOff ? {} : window.portalBoq.status(pr);
+    if (S.state === 'unapproved') out.push('The BOQ is ready for your approval');
+    if (S.state === 'pending') out.push(`A revised BOQ is waiting for your approval (${n(S.count, 'change')})`);
+    if (seen && seen.stages !== stageKey(pr)) out.push('The timeline has been updated');
+    const inv = seen ? shownInv(pr).filter(f => !seen.inv.includes(f)).length : 0;
+    if (inv) out.push(n(inv, 'new invoice'));
+    const sn = fresh(pr.snags || [], s => s.id, seen && seen.snags, s => s.raised).filter(s => !s.fixed).length, fx = fresh((pr.snags || []).filter(s => s.fixed), s => s.id, seen && seen.fixed, s => s.fixed).length;
+    if (sn) out.push(`${n(sn, 'item')} added to the snag list`);
+    if (fx) out.push(`${n(fx, 'snag')} fixed`);
+    return out;
+  }
+  const tellBox = $('tellDialog');
+  let tellPr = null; // the project as the client sees it now
+  const tellSay = (msg, bad) => { const s = $('tellStatus'); s.textContent = msg; s.hidden = !msg; s.classList.toggle('bad', !!bad); };
+  const tellLink = () => { const num = waNum(tellPr.project.phone), a = $('tellWa'); if (num) a.href = `https://wa.me/${num}?text=${encodeURIComponent($('tellText').value.trim())}`; a.hidden = !num; };
+  function openTell(pr) {
+    tellPr = pr;
+    const P = pr.project, news = whatsNew(pr, told[pr.id] && told[pr.id].seen), to = [P.email && `Email: ${P.email}`, waNum(P.phone) && `WhatsApp: ${P.phone}`].filter(Boolean);
+    const missing = [!P.email && 'email', !waNum(P.phone) && 'WhatsApp number'].filter(Boolean);
+    $('tellLast').textContent = toldAt(pr.id) ? `Last notified: ${toldAt(pr.id)}. The message lists what is new since then.` : 'Not notified yet. The message lists what is new in the last 7 days.';
+    $('tellText').value = [`Hello${P.client ? ` ${P.client}` : ''},`, '', `There is an update on your project${P.title ? ` “${P.title}”` : ''}${news.length ? ':' : '.'}`, ...(news.length ? ['', ...news.map(x => `• ${x}`)] : []), '', 'Log in to see it:', PORTAL_URL, '', 'Urban Arch Studio'].join('\n');
+    $('tellTo').textContent = [to.join(' · '), missing.length ? `To use ${missing.length > 1 ? 'this' : missing[0] === 'email' ? 'email' : 'WhatsApp'}, add the client’s ${missing.join(' and ')} on the Details tab and save.` : ''].filter(Boolean).join('. ');
+    $('tellMail').hidden = !P.email; $('tellMail').disabled = false; $('tellMail').querySelector('span').textContent = 'Send email';
+    tellSay(news.length ? '' : 'Nothing new was found, so write what the client should look at.');
+    tellLink(); tellBox.showModal();
+  }
+  const noteTold = how => { const seen = seenOf(tellPr), id = tellPr.id, at = new Date().toISOString(); return saveTold(d => { d[id] = { seen, log: [...((d[id] && d[id].log) || []), { at, how }].slice(-20) }; }); };
+  $('notifyClient').addEventListener('click', async () => {
+    if (!cur.savedLogin && !dirty) return;
+    if (dirty && (!confirm('Save your changes first, so the client can see them?') || !(await save()))) return;
+    const id = cur.id;
+    if (await busy(async () => { await Promise.all([reload(), loadTold()]); })) { const pr = data.projects.find(p => p.id === id); if (pr) openTell(pr); }
+  });
+  $('tellText').addEventListener('input', tellLink);
+  $('tellClose').addEventListener('click', () => tellBox.close());
+  $('tellMail').addEventListener('click', () => busy(async () => {
+    const b = $('tellMail'), msg = $('tellText').value.trim();
+    if (!msg) return tellSay('Write a message first.', true);
+    b.disabled = true; tellSay('Sending…');
+    try { await DB.notifyClient(tellPr.id, msg); } catch (x) { b.disabled = false; return tellSay(x.message, true); }
+    b.querySelector('span').textContent = 'Email sent'; // stays off, so it can't go out twice
+    try { await noteTold('mail'); tellSay(`Email sent to ${tellPr.project.email}.`); }
+    catch (x) { tellSay(`The email was sent to ${tellPr.project.email}, but this could not be noted. The next message may list the same things again.`, true); }
+  }));
+  $('tellWa').addEventListener('click', () => { // the link itself opens WhatsApp; whether it is then sent can't be known
+    tellSay('WhatsApp opens with the message. Press send there.');
+    noteTold('wa').catch(x => { console.warn(x); tellSay('WhatsApp opens with the message. Press send there. This could not be noted, so the next message may list the same things again.', true); });
+  });
+
   $('edTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; renderEditor(); } });
   $('backToList').addEventListener('click', () => {
     if (dirty && !confirm('Leave without saving? Your changes to this project will be lost.')) return;
@@ -1978,7 +2065,7 @@
       await DB.login('staff', u, p);
       if (!(await DB.isStaff('staff'))) { await DB.logout('staff'); return oops('This login isn\'t a studio staff login.'); }
       await reload(); await splitRows();
-      err.hidden = true; renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins();
+      err.hidden = true; renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadTold().catch(() => {});
     } catch (x) {
       await DB.logout('staff');
       oops(x.code === 'email_not_confirmed' || /not confirmed/i.test(x.message)
@@ -2003,7 +2090,7 @@
   showView(null);
   (async () => {
     try {
-      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); await splitRows(); renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); return; }
+      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); await splitRows(); renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadTold().catch(() => {}); return; }
     } catch (e) { /* not logged in, or offline: show the login */ }
     showView('loginView');
   })();
