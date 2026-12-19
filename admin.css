@@ -5,7 +5,7 @@
 .ad-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 28px; }
 .ad-top h1, .ad-head h1 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); }
 .ad-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.ad-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--ink); color: var(--on-ink); border: 1px solid var(--ink); border-radius: 999px; padding: .6rem 1.15rem; font-family: var(--head); font-size: .88rem; cursor: pointer; transition: background .2s, color .2s, border-color .2s; white-space: nowrap; }
+.ad-btn { display: inline-flex; text-decoration: none; align-items: center; gap: 8px; background: var(--ink); color: var(--on-ink); border: 1px solid var(--ink); border-radius: 999px; padding: .6rem 1.15rem; font-family: var(--head); font-size: .88rem; cursor: pointer; transition: background .2s, color .2s, border-color .2s; white-space: nowrap; }
 .ad-btn:hover { background: transparent; color: var(--ink); }
 .ad-btn.ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .ad-btn.ghost:hover { border-color: var(--ink); }

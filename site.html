@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Site page — Urban Arch Studio</title>
+  <meta name="description" content="For studio staff on site: the snag list and checklists of each project.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@300;400;500;600&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="styles.css?v=39">
+  <link rel="stylesheet" href="portal.css?v=17">
+  <link rel="stylesheet" href="admin.css?v=22">
+  <link rel="stylesheet" href="site.css?v=1">
+  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
+</head>
+<body class="portal-page site-page">
+
+  <header class="nav">
+    <a href="index.html" class="logo" aria-label="Urban Arch Studio home">
+      <img src="assets/uploads/2023/05/Untitled-design-2026-03-09T163347.533.png" alt="Urban Arch Studio">
+    </a>
+    <button class="theme-toggle" type="button" aria-label="Switch to dark mode"><i class="fa-solid fa-moon"></i></button>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    <nav class="nav-links">
+      <a href="admin.html">Studio admin</a>
+      <a href="index.html">Website</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Staff log in (the same login as the staff page) -->
+    <section class="st-login" id="loginView" hidden>
+      <div class="pt-login-box">
+        <p class="eyebrow">Site page</p>
+        <h1>Snags and checklists</h1>
+        <p class="pt-login-lead">For studio staff on site. Use your staff login.</p>
+        <form id="loginForm" novalidate>
+          <label class="pt-field"><span>Username</span><input name="username" autocomplete="username" autocapitalize="none" required></label>
+          <label class="pt-field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+          <p class="pt-error" id="loginError" role="alert" hidden></p>
+          <button class="btn pt-submit" type="submit">Log in</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Choose a project -->
+    <section class="st-wrap" id="listView" hidden>
+      <div class="st-title"><h1>Choose a project</h1><button class="ad-btn ghost small" id="logout" type="button">Log out</button></div>
+      <div class="st-list" id="projectList"></div>
+    </section>
+
+    <!-- One project -->
+    <section class="st-wrap" id="projView" hidden>
+      <div class="st-top">
+        <button class="ad-back" id="back" type="button"><i class="fa-solid fa-arrow-left"></i> Projects</button>
+        <span class="st-state" id="saveState" aria-live="polite"></span>
+      </div>
+      <h1 id="pjTitle"></h1>
+      <div class="ad-tabs" role="tablist" id="tabs">
+        <button type="button" role="tab" data-tab="snags"></button>
+        <button type="button" role="tab" data-tab="checks"></button>
+      </div>
+      <div id="panel" role="tabpanel"></div>
+      <div class="st-foot"><button class="ad-btn" id="addBtn" type="button"></button></div>
+    </section>
+  </main>
+
+  <!-- Add or edit a snag -->
+  <dialog class="ad-items" id="snagDialog" aria-labelledby="snagTitle">
+    <div class="ad-items-head"><h2 id="snagTitle"></h2><button class="ad-icon" data-close type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <form class="st-form" id="snagForm" novalidate>
+      <div>
+        <div class="ad-thumbs" id="snagPics"></div>
+        <label class="ad-btn ghost small ad-file"><i class="fa-solid fa-camera"></i> Add photos<input type="file" id="snagFile" accept="image/*" multiple></label>
+      </div>
+      <label class="ad-buy-f"><span>What is wrong</span><textarea class="ad-in" name="title" rows="2" placeholder="e.g. Tile chipped near the window"></textarea></label>
+      <label class="ad-buy-f"><span>Room</span><input class="ad-in" name="room" list="rooms" autocomplete="off"></label>
+      <label class="ad-buy-f"><span>Who will fix it</span><input class="ad-in" name="who" list="people" placeholder="e.g. Tile contractor" autocomplete="off"></label>
+      <label class="ad-buy-f"><span>Fix by</span><input class="ad-in" name="due" type="date"></label>
+      <label class="st-tick"><input type="checkbox" name="fixed"><span>Fixed</span></label>
+      <label class="st-tick"><input type="checkbox" name="show"><span>Client sees this<small>They see what is wrong, the room, the photos and whether it is fixed. They don’t see who will fix it or the date.</small></span></label>
+      <p class="pt-error" id="snagError" role="alert" hidden></p>
+      <div class="ad-cad-foot"><button class="ad-btn" id="snagSave" type="submit">Save snag</button><button class="ad-btn danger small" id="snagDel" type="button">Delete</button></div>
+    </form>
+  </dialog>
+
+  <!-- Add a checklist -->
+  <dialog class="ad-items" id="checkDialog" aria-labelledby="checkTitle">
+    <div class="ad-items-head"><h2 id="checkTitle">Add a checklist</h2><button class="ad-icon" data-close type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <form class="st-form" id="checkForm" novalidate>
+      <label class="ad-buy-f"><span>Checklist</span><select class="ad-in" name="kind"></select></label>
+      <label class="ad-buy-f" id="ownName" hidden><span>Name</span><input class="ad-in" name="name" autocomplete="off"></label>
+      <label class="ad-buy-f"><span>Room or area</span><input class="ad-in" name="room" list="rooms" placeholder="e.g. Master bathroom" autocomplete="off"></label>
+      <div class="ad-cad-foot"><button class="ad-btn" type="submit">Add checklist</button></div>
+    </form>
+  </dialog>
+  <datalist id="rooms"></datalist>
+  <datalist id="people"></datalist>
+
+  <div class="ad-toast" id="toast" role="status" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="portal-db.js?v=12"></script>
+  <script src="script.js?v=38"></script>
+  <script src="site.js?v=1"></script>
+</body>
+</html>

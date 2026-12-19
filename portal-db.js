@@ -25,12 +25,12 @@
   };
 
   // a row from the database <-> a project as the portal and admin pages use it
-  const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], designPays: [], vendorPays: [], updates: [], drawings: [], rooms: [] }, r.data, { id: r.id, rowAt: r.updated_at, login: { username: r.client_username } });
+  const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], designPays: [], vendorPays: [], updates: [], drawings: [], rooms: [], snags: [] }, r.data, { id: r.id, rowAt: r.updated_at, login: { username: r.client_username } });
   // What goes in the project's row. A client's login can read its whole row, so nothing private may be in it: rooms,
   // vendor payments the client isn't shown, and BOQ changes made after the client approved are left out (see loadPrivate).
   // boqDraft goes in only while the client is shown it, as a tentative schedule (draftShown; portalBoq.payState).
   // split marks a row written this way; a row without it still has everything in it.
-  const toData = (p, draftShown) => ({ split: 1, project: p.project || {}, stages: p.stages || [], boq: p.boq || [], boqDraft: (draftShown && p.boqDraft) || null, payments: p.payments || [], designPays: p.designPays || [], vendorPays: (p.vendorPays || []).filter(v => v.show), updates: p.updates || [], drawings: p.drawings || [] });
+  const toData = (p, draftShown) => ({ split: 1, snags: p.snags || [], project: p.project || {}, stages: p.stages || [], boq: p.boq || [], boqDraft: (draftShown && p.boqDraft) || null, payments: p.payments || [], designPays: p.designPays || [], vendorPays: (p.vendorPays || []).filter(v => v.show), updates: p.updates || [], drawings: p.drawings || [] });
   const privFile = id => `private/${id}.json`, privText = new Map(); // project id -> { ver, text } as last read or written here
   // writes the project's private file if it changed, and notes its new version on the project
   async function savePrivate(p) {
@@ -45,7 +45,7 @@
   // private photos need short-lived signed links; keep them in a map from "sp:..." to the link
   const photoUrls = new Map();
   async function signPhotos(kind, projects) {
-    const paths = [...new Set(projects.flatMap(p => (p.updates || []).flatMap(u => u.photos || [])))]
+    const paths = [...new Set(projects.flatMap(p => [...(p.updates || []), ...(p.snags || [])].flatMap(u => u.photos || [])))]
       .filter(s => typeof s === 'string' && s.startsWith(PHOTO) && !photoUrls.has(s)).map(s => s.slice(PHOTO.length));
     for (let i = 0; i < paths.length; i += 100) {
       const { data, error } = await client(kind).storage.from(BUCKET).createSignedUrls(paths.slice(i, i + 100), 6 * 3600);
@@ -157,6 +157,10 @@
     // staff only (the database refuses anyone else). The private file goes first: it holds everything that is left out of the row
     async saveProject(p, draftShown) {
       await savePrivate(p);
+      // the snags shown to the client are written by the site page (shareSnags): keep them as they are now
+      const { data: row, error: e0 } = await client('staff').from('projects').select('snags:data->snags').eq('id', p.id).maybeSingle();
+      if (e0) throw fail(e0, 'Could not save the project');
+      p.snags = (row && row.snags) || [];
       const { error } = await client('staff').from('projects')
         .upsert({ id: p.id, client_username: p.login.username, data: toData(p, draftShown), updated_at: new Date().toISOString() });
       if (error) throw fail(error, 'Could not save the project');
@@ -284,11 +288,59 @@
     },
     // saves only over the version that was read, so two open windows can't undo each other's work; returns the new version
     async saveStudioFile(name, value, ver) {
-      if (await studioVer(name) !== ver) throw new Error('This was changed in another window. Note your changes, refresh the page, and enter them again.');
+      if (await studioVer(name) !== ver) throw Object.assign(new Error('This was changed in another window. Note your changes, refresh the page, and enter them again.'), { conflict: true });
       const { error } = await client('staff').storage.from(DRAWINGS)
         .upload(`studio-library/${name}`, new Blob([JSON.stringify(value)], { type: 'application/json' }), { contentType: 'application/json', cacheControl: '0', upsert: true });
       if (error) throw fail(error, 'Could not save the list');
       return studioVer(name);
+    },
+    /* The site page (site.html). Checklists and snags are the studio's own: studio-library/site/<project id>.json, with
+       the photos in site-photos/studio-library/site/<project id>/. Only the snags marked "Client sees" are copied to
+       where that client can read them: the project's row, and site-photos/<project id>/snags/. */
+    async siteProjects() {
+      const { data, error } = await client('staff').from('projects').select('id, project:data->project, snags:data->snags').order('updated_at', { ascending: false });
+      if (error) throw fail(error, 'Could not load projects');
+      return data.map(r => ({ id: r.id, project: r.project || {}, snags: r.snags || [] }));
+    },
+    async roomNames(id) { // from the project's Rooms tab, to suggest while typing
+      const { data } = await window.UASDB.studioFile(privFile(id));
+      return ((data && data.rooms) || []).map(r => r.name).filter(Boolean);
+    },
+    uploadSnagPhoto: (id, dataUrl) => window.UASDB.uploadPhoto(`studio-library/site/${id}`, dataUrl),
+    snagPhotoFor: (id, photo) => `${PHOTO}${id}/snags/${photo.split('/').pop()}`, // where the client's copy of a photo is kept
+    // makes what the client sees match list, whose photos are the studio's own ("sp:studio-library/site/…"); returns the list as saved
+    async shareSnags(id, list) {
+      const box = client('staff').storage.from(BUCKET), rows = () => client('staff').from('projects');
+      const { data: there, error } = await box.list(`${id}/snags`, { limit: 1000 });
+      if (error) throw fail(error, 'Could not update what the client sees');
+      const have = new Set(there.map(f => f.name)), need = new Set();
+      for (const photo of list.flatMap(s => s.photos)) {
+        const file = photo.split('/').pop();
+        need.add(file);
+        if (have.has(file)) continue;
+        const { error: e1 } = await box.copy(photo.slice(PHOTO.length), `${id}/snags/${file}`);
+        if (e1 && !/exist|duplicate/i.test(e1.message || '')) throw fail(e1, 'Could not share a photo with the client');
+      }
+      const shared = list.map(s => ({ ...s, photos: s.photos.map(p => window.UASDB.snagPhotoFor(id, p)) }));
+      for (let tries = 0; ; tries++) { // only over the row that was read, so a Save on the staff page is never undone
+        const { data: row, error: e2 } = await rows().select('data, updated_at').eq('id', id).maybeSingle();
+        if (e2 || !row) throw fail(e2, 'This project is no longer there');
+        const { data: done, error: e3 } = await rows().update({ data: { ...row.data, snags: shared }, updated_at: new Date().toISOString() }).eq('id', id).eq('updated_at', row.updated_at).select('id');
+        if (e3) throw fail(e3, 'Could not update what the client sees');
+        if (done.length) break;
+        if (tries > 3) throw new Error('Could not update what the client sees');
+      }
+      const extra = [...have].filter(f => !need.has(f));
+      if (extra.length) { const { error: e4 } = await box.remove(extra.map(f => `${id}/snags/${f}`)); if (e4) throw fail(e4, 'Could not remove a photo the client should no longer see'); }
+      return shared;
+    },
+    async removeSite(id) { // the project is being deleted
+      const box = client('staff').storage.from(BUCKET);
+      for (const dir of [`studio-library/site/${id}`, `${id}/snags`]) {
+        const { data } = await box.list(dir, { limit: 1000 });
+        if (data && data.length) await box.remove(data.map(f => `${dir}/${f.name}`));
+      }
+      await client('staff').storage.from(DRAWINGS).remove([`studio-library/site/${id}.json`]);
     },
     signLibrary: photos => signPhotos('staff', [{ updates: [{ photos }] }]), // links for the material photos
     // a short-lived link to a drawing; download = true makes the browser save it under its original name

@@ -1,0 +1,50 @@
+/* Site page (site.html): for a phone held in one hand. Builds on styles.css, portal.css and admin.css */
+.st-login { display: grid; min-height: calc(100vh - var(--nav-h)); }
+.st-wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 120px; }
+.st-wrap h1 { font-size: 1.6rem; }
+.st-title, .st-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.st-title { margin-bottom: 20px; }
+.st-top { min-height: 44px; margin-bottom: 8px; }
+.st-top .ad-back { min-height: 44px; }
+.st-state { font-size: .85rem; color: var(--muted); text-align: right; }
+.st-state.bad { color: var(--bad-text); }
+.st-state button { font: inherit; color: var(--ink); background: none; border: 0; padding: 10px 0 10px 8px; text-decoration: underline; cursor: pointer; }
+.site-page .ad-tabs { margin: 12px 0 16px; }
+.site-page .ad-seg button { min-height: 44px; }
+
+.st-list { border-top: 1px solid var(--line); }
+.st-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.st-row:focus-visible, .st-check-head:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.st-row-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.st-row b, .st-check-head b { font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+.st-row small, .st-check-head small { color: var(--muted); font-size: .88rem; }
+.st-row > i { color: var(--muted); }
+.st-pic { flex: none; width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: var(--tint); display: grid; place-items: center; color: var(--muted); }
+.st-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.st-check { border-bottom: 1px solid var(--line); }
+.st-check-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.st-check-head > i { width: 14px; color: var(--muted); }
+.st-check-body { padding: 0 0 16px; }
+.st-item { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--line); }
+.st-item label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; line-height: 1.45; color: var(--ink); cursor: pointer; }
+.st-item label small { display: block; color: var(--muted); font-size: .82rem; }
+.st-item input[type="checkbox"], .st-tick input { flex: none; width: 24px; height: 24px; accent-color: var(--ink); }
+.st-item .ad-in { flex: 1; min-width: 0; margin: 6px 0; }
+.st-item .ad-icon, .site-page dialog .ad-icon { flex: none; width: 44px; height: 44px; }
+.st-check-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.site-page .ad-btn { min-height: 44px; }
+
+.st-foot { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+.st-foot .ad-btn { display: flex; justify-content: center; width: 100%; max-width: 688px; min-height: 48px; margin: 0 auto; font-size: 1rem; }
+.site-page .ad-toast { bottom: calc(88px + env(safe-area-inset-bottom)); width: max-content; border-radius: 12px; }
+
+.site-page dialog h2 { font-size: 1.25rem; }
+.st-form { display: grid; gap: 16px; overflow-y: auto; margin-right: -12px; padding-right: 12px; }
+.st-form .ad-cad-foot { position: sticky; bottom: 0; padding-top: 12px; background: var(--bg); } /* Save stays in reach */
+.st-form .ad-thumbs:not(:empty) { margin-bottom: 10px; }
+.st-form .ad-thumbs button { width: 32px; height: 32px; }
+.st-tick { display: flex; align-items: flex-start; gap: 12px; padding: 6px 0; color: var(--ink); cursor: pointer; }
+.st-tick small { display: block; color: var(--muted); font-size: .85rem; line-height: 1.5; }
+.site-page .ad-in, .site-page .pt-field input { font-size: 16px; } /* smaller text makes an iPhone zoom in on the box */
+.site-page .ad-in { width: 100%; min-height: 46px; }

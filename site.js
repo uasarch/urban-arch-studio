@@ -1,0 +1,346 @@
+/* Site page: the snag list and checklists of each project, for studio staff on a phone. Same login as the staff page.
+   Every change saves by itself. With no signal, changes wait on the page and are sent when the connection returns.
+   Storage: see "The site page" in portal-db.js. A project's file: { snags: [...], checks: [...] }
+   snag:  { id, no, title, room, who, due, raised, fixed, show, photos: ["sp:..."] }   fixed = the date, or null
+   check: { id, name, room, items: [{ id, t, done }] }                                 done  = the date, or null */
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const today = () => { const n = new Date(); return new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const fmtDate = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const clone = x => JSON.parse(JSON.stringify(x));
+  const DB = window.UASDB;
+
+  // starting points; every item can be changed or deleted on the project
+  const LISTS = {
+    'Waterproofing': ['Surface clean, with no loose plaster or dust', 'Pipe joints and floor traps sealed', 'Corners rounded where the wall meets the floor', 'All coats applied, each one dry before the next', 'Coating taken up the walls to the height on the drawing', 'Pond test done with water standing for 48 hours', 'No damp on the ceiling below after the pond test', 'Coating protected with screed before tiling'],
+    'Electrical': ['Switch and socket positions match the drawing', 'Conduits fixed firmly before plastering', 'Wire sizes match the load of each circuit', 'Separate circuits for AC, geyser and kitchen appliances', 'Earthing connected and tested', 'Every circuit labelled in the distribution board', 'RCCB trips when its test button is pressed', 'All switches, sockets and lights tested', 'Switch plates level and clean'],
+    'Plumbing': ['Inlet and outlet positions match the drawing', 'Pressure test done before closing the walls', 'No leaks at any joint', 'Drain pipes have enough slope', 'Hot water on the left, cold on the right', 'Water drains quickly from every floor trap', 'Taps, showers and flushes tested', 'Shut-off valves easy to reach', 'Photos of hidden pipes taken before closing'],
+    'Tiles and stone': ['Tiles match the approved sample and batch', 'Layout and starting point match the drawing', 'No hollow sound when tapped', 'Floor level, with no raised edges', 'Bathroom and balcony floors slope to the drain', 'Joints straight and of equal width', 'Grout filled and the colour approved', 'No chips, cracks or stains', 'Floor covered for protection after laying'],
+    'False ceiling': ['Ceiling height matches the drawing', 'Frame fixed firmly at the right spacing', 'Extra support added for fans and heavy lights', 'Wiring, AC pipes and ducts checked before closing', 'Light and AC cutouts match the drawing', 'Access panels left where needed', 'Joints taped and filled, with no cracks', 'Surface level when checked with a light'],
+    'Carpentry': ['Plywood grade and brand match the approval', 'Sizes match the drawing and the site', 'Anti-termite treatment done', 'Units level, upright and fixed firmly', 'Laminate or veneer matches the approved sample', 'Edges banded, with no gaps or glue marks', 'Shutters aligned with equal gaps', 'Hinges and channels run smoothly', 'Handles and locks fixed and working', 'Inside of every unit clean and finished'],
+    'Painting': ['Walls dry, with no damp patches', 'Putty sanded smooth', 'Primer applied before painting', 'Colour sample approved on the wall', 'Floors, fittings and furniture covered', 'All coats applied', 'Even finish, with no patches or brush marks', 'Corners and edges straight', 'No paint on switches, glass or hardware'],
+    'Doors, windows and glass': ['Sizes and opening direction match the drawing', 'Frames upright and fixed firmly', 'Doors open and close without rubbing', 'Locks, stoppers and closers working', 'Gaps around frames sealed', 'No water comes in during a hose test', 'Glass free of scratches and chips', 'Toughened glass mark visible where needed', 'Mosquito mesh fitted and sliding well'],
+    'Handover': ['All snags fixed and checked', 'All lights, fans, switches and appliances working', 'All taps, drains and flushes working', 'Deep cleaning done', 'Protection sheets and debris removed', 'All keys labelled and ready', 'Warranty cards and manuals collected', 'As-built drawings ready', 'Care instructions explained to the client', 'Final walk-through done with the client']
+  };
+
+  const toast = msg => { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, Math.max(2600, msg.length * 55)); };
+  const showView = v => { ['loginView', 'listView', 'projView'].forEach(id => { $(id).hidden = id !== v; }); window.scrollTo(0, 0); };
+
+  let projects = [];
+  let P = null; // the open project: see openProject
+  let tab = 'snags', seg = 'open', openChecks = new Set(), editing = null; // editing = the checklist whose items are being changed
+
+  /* ---------- Saving ----------
+     A change is a function that edits the project's file. It shows at once (P.now) and waits in P.todo until it is saved.
+     If someone else saved meanwhile, their version is read and the waiting changes are made again on top of it, so a
+     change must find things by id and do no harm when it runs twice. */
+  const blank = () => ({ snags: [], checks: [] });
+  const redo = (base, todo) => { const d = clone(base); todo.forEach(fn => fn(d)); return d; };
+  // what the client sees; keys in a fixed order, to compare with what was shared before
+  const tidy = (s, photos) => ({ id: s.id, no: s.no, title: s.title, room: s.room || '', raised: s.raised, fixed: s.fixed || null, photos });
+  const sharedOf = d => d.snags.filter(s => s.show).map(s => tidy(s, s.photos));
+  const sharedKey = p => JSON.stringify(sharedOf(p.base).map(s => ({ ...s, photos: s.photos.map(x => DB.snagPhotoFor(p.id, x)) })));
+  const photosIn = d => d.snags.flatMap(s => s.photos);
+  const waiting = p => !!p && (p.todo.length > 0 || p.shown !== sharedKey(p));
+
+  function change(fn) {
+    P.todo.push(fn); P.now = redo(P.base, P.todo);
+    draw(); send(P);
+  }
+  async function send(p) {
+    if (p.sending) return;
+    p.sending = true; p.error = ''; drawState();
+    try {
+      let clashes = 0;
+      while (waiting(p)) {
+        if (p.todo.length) {
+          const n = p.todo.length, next = redo(p.base, p.todo);
+          try { p.ver = await DB.saveStudioFile(p.file, next, p.ver); }
+          catch (x) {
+            if (!x.conflict || ++clashes > 5) throw x;
+            const f = await DB.studioFile(p.file);
+            p.base = f.data || blank(); p.ver = f.ver;
+            await DB.signLibrary(photosIn(p.base)); // the other phone's photos
+            p.now = redo(p.base, p.todo);
+            if (P === p) draw();
+            continue;
+          }
+          const gone = photosIn(p.base).filter(x => !photosIn(next).includes(x));
+          p.base = next; p.todo.splice(0, n); clashes = 0;
+          if (gone.length) await DB.removeFiles({ photos: gone });
+        }
+        if (p.shown !== sharedKey(p)) { const key = sharedKey(p); await DB.shareSnags(p.id, sharedOf(p.base)); p.shown = key; }
+      }
+    } catch (x) { console.warn(x); p.error = navigator.onLine === false || /fetch|network/i.test(x.message) ? 'No connection.' : x.message || 'Something went wrong.'; }
+    p.sending = false;
+    if (P === p) drawState();
+  }
+  const retry = () => { if (P && P.error && !P.sending) send(P); };
+  window.addEventListener('online', retry);
+  setInterval(retry, 20000);
+  window.addEventListener('beforeunload', e => { if (waiting(P)) { e.preventDefault(); e.returnValue = ''; } });
+  function drawState() {
+    const s = $('saveState');
+    s.classList.toggle('bad', !!P.error);
+    s.innerHTML = P.error ? `Not saved yet. ${esc(P.error)}<button type="button" id="retry">Try again</button>` : P.sending ? 'Saving…' : P.ver ? 'Saved' : '';
+  }
+
+  /* ---------- Projects ---------- */
+  async function loadProjects() {
+    projects = await DB.siteProjects();
+    $('projectList').innerHTML = projects.map(p => `
+      <button class="st-row" type="button" data-open="${esc(p.id)}"><span class="st-row-main"><b>${esc(p.project.title || 'Untitled project')}</b><small>${esc([p.project.client, p.project.location].filter(Boolean).join(' · '))}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>`).join('')
+      || '<p class="pt-empty">No projects yet. Add one on the staff page first.</p>';
+  }
+  let opening = false;
+  async function openProject(id) {
+    const pr = projects.find(p => p.id === id);
+    if (!pr || opening) return false;
+    opening = true;
+    try {
+      const file = `site/${id}.json`, f = await DB.studioFile(file), base = f.data || blank();
+      await DB.signLibrary(photosIn(base));
+      P = { id, file, title: pr.project.title || 'Untitled project', base, now: clone(base), ver: f.ver, todo: [], sending: false, error: '', rooms: [],
+        shown: JSON.stringify(pr.snags.map(s => tidy(s, s.photos || []))) };
+    } catch (x) { toast(`The project could not be opened. ${x.message}`); return false; }
+    finally { opening = false; }
+    tab = 'snags'; seg = 'open'; openChecks = new Set(); editing = null;
+    $('pjTitle').textContent = P.title;
+    history.replaceState(null, '', `?project=${encodeURIComponent(id)}`);
+    draw(); drawState(); showView('projView');
+    const p = P;
+    DB.roomNames(id).then(r => { p.rooms = r; if (P === p) drawLists(); }).catch(() => {}); // only suggestions
+    if (waiting(P)) send(P); // what the client sees fell behind last time
+    return true;
+  }
+
+  /* ---------- Drawing ---------- */
+  const chip = (kind, icon, text) => `<span class="chip ${kind}"><i class="fa-solid ${icon}" aria-hidden="true"></i>${esc(text)}</span>`;
+  const options = list => [...new Set(list.filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('');
+  const drawLists = () => {
+    $('rooms').innerHTML = options([...P.rooms, ...P.now.snags.map(s => s.room), ...P.now.checks.map(c => c.room)]);
+    $('people').innerHTML = options(P.now.snags.map(s => s.who));
+  };
+  const doneIn = c => c.items.filter(i => i.done).length;
+  function draw() {
+    const openN = P.now.snags.filter(s => !s.fixed).length;
+    document.querySelectorAll('#tabs button').forEach(b => {
+      b.setAttribute('aria-selected', b.dataset.tab === tab);
+      b.textContent = b.dataset.tab === 'snags' ? `Snags (${openN} open)` : `Checklists (${P.now.checks.length})`;
+    });
+    $('addBtn').innerHTML = `<i class="fa-solid fa-plus" aria-hidden="true"></i> ${tab === 'snags' ? 'Add snag' : 'Add checklist'}`;
+    $('panel').innerHTML = tab === 'snags' ? snagsHtml(openN) : checksHtml();
+    drawLists();
+  }
+  const dueChip = s => s.fixed ? chip('good', 'fa-circle-check', `Fixed ${fmtDate(s.fixed)}`)
+    : !s.due ? chip('idle', 'fa-circle', 'Open')
+    : s.due < today() ? chip('bad', 'fa-circle-exclamation', `Late, was due ${fmtDate(s.due)}`)
+    : chip('idle', 'fa-calendar', `Fix by ${fmtDate(s.due)}`);
+  // open ones first, the most urgent on top; then the fixed ones, the latest on top
+  const bySnag = (a, b) => !!a.fixed - !!b.fixed || (a.fixed ? b.fixed.localeCompare(a.fixed) : (a.due || '9999').localeCompare(b.due || '9999')) || b.no - a.no;
+  function snagsHtml(openN) {
+    const all = P.now.snags;
+    if (!all.length) return '<p class="pt-empty">No snags yet. Add one when you see something that has to be fixed.</p>';
+    const segs = [['open', `Open (${openN})`], ['fixed', `Fixed (${all.length - openN})`], ['all', `All (${all.length})`]];
+    const list = all.filter(s => seg === 'all' || (seg === 'fixed') === !!s.fixed).sort(bySnag);
+    return `<div class="ad-seg" role="tablist" aria-label="Show snags">${segs.map(([k, t]) => `<button type="button" role="tab" data-seg="${k}" aria-selected="${k === seg}">${t}</button>`).join('')}</div>
+      <div class="st-list">${list.map(s => `
+        <button class="st-row" type="button" data-snag="${esc(s.id)}">
+          ${s.photos[0] && DB.photoUrl(s.photos[0]) ? `<img class="st-pic" src="${esc(DB.photoUrl(s.photos[0]))}" alt="" loading="lazy">` : '<span class="st-pic"><i class="fa-regular fa-image" aria-hidden="true"></i></span>'}
+          <span class="st-row-main"><b>${s.no}. ${esc(s.title)}</b><small>${esc([s.room, s.who].filter(Boolean).join(' · '))}</small>
+            <span class="st-chips">${dueChip(s)}${s.show ? chip('idle', 'fa-eye', 'Client sees') : ''}</span></span>
+        </button>`).join('') || '<p class="pt-empty">Nothing here.</p>'}</div>`;
+  }
+  function checkItem(c, i, edit) {
+    const key = `${esc(c.id)}:${esc(i.id)}`, t = esc(i.t);
+    return `<div class="st-item">${edit
+      ? `<input class="ad-in" data-text="${key}" value="${t}" aria-label="Item"><button class="ad-icon del" type="button" data-delitem="${key}" aria-label="Delete ${t}"><i class="fa-solid fa-trash"></i></button>`
+      : `<label><input type="checkbox" data-tick="${key}"${i.done ? ' checked' : ''}><span>${t}${i.done ? `<small>Checked ${fmtDate(i.done)}</small>` : ''}</span></label><button class="ad-icon" type="button" data-tosnag="${key}" aria-label="Add a snag for: ${t}" title="Add a snag"><i class="fa-solid fa-triangle-exclamation"></i></button>`}</div>`;
+  }
+  function checksHtml() {
+    if (!P.now.checks.length) return '<p class="pt-empty">No checklists yet. Add one for a trade, such as waterproofing or painting, and tick the items as you check them.</p>';
+    return P.now.checks.map(c => {
+      const id = esc(c.id), open = openChecks.has(c.id), n = doneIn(c), full = n > 0 && n === c.items.length, edit = editing === c.id;
+      return `<div class="st-check">
+        <button class="st-check-head" type="button" data-toggle="${id}" aria-expanded="${open}"><i class="fa-solid fa-chevron-${open ? 'down' : 'right'}" aria-hidden="true"></i>
+          <span class="st-row-main"><b>${esc(c.name)}</b>${c.room ? `<small>${esc(c.room)}</small>` : ''}</span>${chip(full ? 'good' : 'idle', full ? 'fa-circle-check' : 'fa-list-check', `${n} of ${c.items.length}`)}</button>
+        ${!open ? '' : `<div class="st-check-body">
+          ${c.items.map(i => checkItem(c, i, edit)).join('')}
+          ${edit ? `<form class="st-item" data-additem="${id}"><input class="ad-in" name="t" placeholder="Add an item" aria-label="Add an item" autocomplete="off"><button class="ad-icon" type="submit" aria-label="Add"><i class="fa-solid fa-plus"></i></button></form>` : ''}
+          <div class="st-check-acts"><button class="ad-btn ghost small" type="button" data-edit="${id}">${edit ? 'Done' : 'Change the items'}</button>${edit ? `<button class="ad-btn danger small" type="button" data-delcheck="${id}">Delete checklist</button>` : ''}</div>
+        </div>`}
+      </div>`;
+    }).join('');
+  }
+
+  /* ---------- Checklists ---------- */
+  const itemOf = (d, key) => { const [c, i] = key.split(':'), list = d.checks.find(x => x.id === c); return list && list.items.find(x => x.id === i); };
+  const refocus = sel => { const el = document.querySelector(sel); if (el) el.focus({ preventScroll: true }); };
+  $('panel').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const d = b.dataset;
+    if (d.seg) { seg = d.seg; draw(); refocus(`[data-seg="${seg}"]`); }
+    else if (d.snag) editSnag(P.now.snags.find(s => s.id === d.snag));
+    else if (d.toggle) { if (!openChecks.delete(d.toggle)) openChecks.add(d.toggle); editing = null; draw(); refocus(`[data-toggle="${d.toggle}"]`); }
+    else if (d.edit) { editing = editing === d.edit ? null : d.edit; draw(); refocus(`[data-edit="${d.edit}"]`); }
+    else if (d.delitem) { const [c, i] = d.delitem.split(':'); change(x => { const l = x.checks.find(y => y.id === c); if (l) l.items = l.items.filter(y => y.id !== i); }); }
+    else if (d.delcheck) {
+      const c = P.now.checks.find(x => x.id === d.delcheck);
+      if (confirm(`Delete the checklist “${c.name}${c.room ? `, ${c.room}` : ''}”?`)) { editing = null; change(x => { x.checks = x.checks.filter(y => y.id !== c.id); }); }
+    }
+    else if (d.tosnag) { const c = P.now.checks.find(x => x.id === d.tosnag.split(':')[0]); editSnag(null, { title: `${itemOf(P.now, d.tosnag).t}: `, room: c.room }); }
+  });
+  $('panel').addEventListener('change', e => {
+    const { tick, text } = e.target.dataset;
+    if (tick) {
+      const done = e.target.checked ? today() : null;
+      change(d => { const i = itemOf(d, tick); if (i) i.done = done; });
+      refocus(`[data-tick="${tick}"]`);
+    } else if (text) {
+      const t = e.target.value.trim();
+      if (!t) { e.target.value = itemOf(P.now, text).t; return; }
+      // not redrawn: the next box may already have the cursor
+      P.todo.push(d => { const i = itemOf(d, text); if (i) i.t = t; }); P.now = redo(P.base, P.todo); send(P);
+    }
+  });
+  $('panel').addEventListener('submit', e => {
+    e.preventDefault();
+    const c = e.target.dataset.additem, t = e.target.elements.t.value.trim(), id = newId();
+    if (!t) return;
+    change(d => { const l = d.checks.find(y => y.id === c); if (l && !l.items.some(i => i.id === id)) l.items.push({ id, t, done: null }); });
+    refocus(`[data-additem="${c}"] input`);
+  });
+  const checkBox = $('checkDialog'), checkForm = $('checkForm');
+  checkForm.elements.kind.innerHTML = [...Object.keys(LISTS).map(k => `<option>${esc(k)}</option>`), '<option value="">A list of my own</option>'].join('');
+  checkForm.elements.kind.addEventListener('change', e => { $('ownName').hidden = !!e.target.value; });
+  checkForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const f = checkForm.elements, kind = f.kind.value, name = kind || f.name.value.trim(), id = newId();
+    if (!name) { f.name.focus(); return; }
+    const c = { id, name, room: f.room.value.trim(), items: (LISTS[kind] || []).map((t, n) => ({ id: `${id}-${n}`, t, done: null })) };
+    checkBox.close(); openChecks = new Set([id]); editing = kind ? null : id;
+    change(d => { if (!d.checks.some(x => x.id === id)) d.checks.push(clone(c)); });
+    document.querySelector(`[data-toggle="${id}"]`).scrollIntoView({ block: 'center' });
+  });
+
+  /* ---------- Snags ---------- */
+  const snagBox = $('snagDialog'), snagForm = $('snagForm');
+  let snag = null, pics = [], before = '', saving = false; // the snag being edited (null: a new one), and its photos: stored ones, or new ones as data
+  const formText = () => JSON.stringify([...['title', 'room', 'who', 'due'].map(k => snagForm.elements[k].value), snagForm.elements.fixed.checked, snagForm.elements.show.checked, pics]);
+  const snagSay = msg => { $('snagError').textContent = msg; $('snagError').hidden = !msg; };
+  const drawPics = () => { $('snagPics').innerHTML = pics.map((s, k) => `<figure><img src="${esc(DB.photoUrl(s))}" alt="Photo ${k + 1}"><button type="button" data-unpic="${k}" aria-label="Remove photo ${k + 1}">✕</button></figure>`).join(''); };
+  function editSnag(s, start = {}) {
+    snag = s; pics = s ? [...s.photos] : [];
+    const f = snagForm.elements, v = s || start;
+    ['title', 'room', 'who', 'due'].forEach(k => { f[k].value = v[k] || ''; });
+    f.fixed.checked = !!(s && s.fixed); f.show.checked = !!(s && s.show);
+    $('snagTitle').textContent = s ? `Snag ${s.no}` : 'Add a snag'; $('snagDel').hidden = !s;
+    snagSay(''); drawPics(); before = formText(); snagBox.showModal(); snagForm.scrollTop = 0;
+  }
+  const closeSnag = () => { if (!saving && (formText() === before || confirm('Close without saving this snag?'))) snagBox.close(); };
+  snagBox.addEventListener('cancel', e => { if (e.target === snagBox) { e.preventDefault(); closeSnag(); } }); // the Escape key, or Back on a phone
+  snagBox.querySelector('[data-close]').addEventListener('click', closeSnag);
+  checkBox.querySelector('[data-close]').addEventListener('click', () => checkBox.close());
+  $('snagPics').addEventListener('click', e => {
+    const b = e.target.closest('[data-unpic]'), img = e.target.closest('img');
+    if (b && !saving) { pics.splice(+b.dataset.unpic, 1); drawPics(); }
+    else if (img && /^https?:/.test(img.src)) window.open(img.src, '_blank', 'noopener'); // full size
+  });
+  // smaller photos upload quicker on site, and the free storage lasts longer
+  const shrink = file => new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.72));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('not an image')); };
+    img.src = url;
+  });
+  let reading = Promise.resolve();
+  $('snagFile').addEventListener('change', e => {
+    const files = [...e.target.files], mine = pics;
+    e.target.value = '';
+    reading = reading.then(async () => {
+      for (const f of files) { try { mine.push(await shrink(f)); } catch (x) { snagSay(`${f.name} isn't a photo the browser can read.`); } }
+      if (mine === pics) drawPics();
+    });
+  });
+  snagForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (saving) return;
+    const f = snagForm.elements, p = P, old = snag;
+    if (!f.title.value.trim()) { snagSay('Write what is wrong.'); f.title.focus(); return; }
+    saving = true; $('snagSave').disabled = $('snagDel').disabled = true; snagSay('');
+    try {
+      await reading;
+      for (let k = 0; k < pics.length; k++) {
+        if (!pics[k].startsWith('data:')) continue;
+        $('snagSave').textContent = 'Uploading photos…';
+        pics[k] = await DB.uploadSnagPhoto(p.id, pics[k]);
+      }
+    } catch (x) {
+      snagSay(`The photos could not be uploaded, so the snag is not saved yet. ${/fetch|network/i.test(x.message) ? 'Check the connection' : x.message} and try again.`);
+      return;
+    } finally { saving = false; $('snagSave').disabled = $('snagDel').disabled = false; $('snagSave').textContent = 'Save snag'; }
+    const v = { title: f.title.value.trim(), room: f.room.value.trim(), who: f.who.value.trim(), due: f.due.value || null, show: f.show.checked, photos: [...pics] };
+    v.fixed = f.fixed.checked ? (old && old.fixed) || today() : null;
+    const id = old ? old.id : newId(), raised = today();
+    snagBox.close();
+    change(d => {
+      let s = d.snags.find(x => x.id === id);
+      if (!s) {
+        if (old) return; // deleted on another phone
+        d.snags.push(s = { id, no: Math.max(0, ...d.snags.map(x => x.no)) + 1, raised });
+      }
+      Object.assign(s, clone(v));
+    });
+  });
+  $('snagDel').addEventListener('click', () => {
+    const { id, no } = snag;
+    if (!confirm(`Delete snag ${no} and its photos?`)) return;
+    snagBox.close(); change(d => { d.snags = d.snags.filter(x => x.id !== id); });
+  });
+
+  /* ---------- Page buttons and log in ---------- */
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; editing = null; draw(); } });
+  $('addBtn').addEventListener('click', () => {
+    if (tab === 'snags') return editSnag(null);
+    checkForm.reset(); $('ownName').hidden = true; checkBox.showModal();
+  });
+  $('saveState').addEventListener('click', e => { if (e.target.id === 'retry') retry(); });
+  const toList = async () => {
+    try { await loadProjects(); } catch (x) { toast(x.message); return; }
+    P = null; history.replaceState(null, '', location.pathname); showView('listView');
+  };
+  $('back').addEventListener('click', () => { if (!waiting(P) || confirm('Some changes are not saved yet and will be lost. Leave this project?')) toList(); });
+  $('projectList').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openProject(b.dataset.open); });
+  $('logout').addEventListener('click', async () => { await DB.logout('staff'); projects = []; $('loginForm').reset(); showView('loginView'); });
+  async function start() {
+    await loadProjects();
+    const id = new URLSearchParams(location.search).get('project');
+    if (!(id && await openProject(id))) showView('listView');
+  }
+  $('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, btn = f.querySelector('.pt-submit'), say = msg => { $('loginError').textContent = msg; $('loginError').hidden = !msg; };
+    if (!f.username.value.trim() || !f.password.value) return say('Please enter your username and password.');
+    if (!DB) return say('The login service didn\'t load. Check your internet connection and refresh the page.');
+    btn.disabled = true; say('');
+    try {
+      await DB.login('staff', f.username.value, f.password.value);
+      if (!(await DB.isStaff('staff'))) { await DB.logout('staff'); return say('This login isn\'t a studio staff login.'); }
+      await start();
+    } catch (x) {
+      say(x.status === 400 || /invalid/i.test(x.message) ? 'That username and password don\'t match.' : /fetch|network/i.test(x.message) ? 'Couldn\'t reach the server. Check your internet connection and try again.' : x.message);
+    } finally { btn.disabled = false; }
+  });
+  (async () => {
+    try { if (DB && await DB.user('staff') && await DB.isStaff('staff')) return await start(); } catch (x) { console.warn(x); }
+    showView('loginView');
+  })();
+})();

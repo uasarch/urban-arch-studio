@@ -2,6 +2,7 @@ User-agent: *
 Disallow: /options/
 Disallow: /portal.html
 Disallow: /admin.html
+Disallow: /site.html
 Disallow: /tools/
 Disallow: /supabase/
 

@@ -108,6 +108,7 @@
         <div class="container">
           <a href="#timeline">Timeline</a>
           <a href="#progress">Site progress</a>
+          <a href="#snags" id="snagTab" hidden>Snag list</a>
           <a href="#drawings">Drawings</a>
           <a href="#boq">BOQ</a>
           <a href="#payments">Payments</a>
@@ -132,6 +133,13 @@
         <div class="container">
           <div class="pt-sec-head"><h2>Site progress</h2><p class="pt-sec-note">Updates from the site team, newest first.</p></div>
           <div class="pt-feed" id="feed"></div>
+        </div>
+      </section>
+
+      <section class="pt-sec" id="snags" hidden>
+        <div class="container">
+          <div class="pt-sec-head"><h2>Snag list</h2><p class="pt-sec-note" id="snagNote"></p></div>
+          <div class="pt-feed" id="snagList"></div>
         </div>
       </section>
 
@@ -267,10 +275,10 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=11"></script>
+  <script src="portal-db.js?v=12"></script>
   <script src="portal-report.js?v=24"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="script.js?v=38"></script>
-  <script src="portal.js?v=30"></script>
+  <script src="portal.js?v=31"></script>
 </body>
 </html>

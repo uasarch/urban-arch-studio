@@ -136,6 +136,7 @@
     buyOpen = new Set(); buySeg = 'all'; // the purchases load when their tab is opened
     tab = 'details';
     setDirty(false);
+    $('openSite').hidden = false; $('openSite').href = `site.html?project=${encodeURIComponent(id)}`;
     showView('editView');
     renderEditor();
   }
@@ -1516,6 +1517,7 @@
       busy(async () => {
         if (login) {
           await DB.deleteProject(cur.id);
+          await DB.removeSite(cur.id);
           await DB.removeFiles({
             drawings: [...cur.drawings.map(x => x.file).filter(Boolean), ...cur.removed.drawings, ...invFiles(cur), ...(cur.savedInv || []), `studio-library/${buyFile(cur.id)}`, `studio-library/private/${cur.id}.json`, `studio-library/private-backup/${cur.id}.json`],
             photos: [...cur.updates.flatMap(u => u.photos || []), ...cur.removed.photos]
@@ -1839,6 +1841,7 @@
     };
     tab = 'details';
     setDirty(true);
+    $('openSite').hidden = true; // until it is saved and opened again
     showView('editView');
     renderEditor();
     document.querySelector('[data-d="title"]').focus();

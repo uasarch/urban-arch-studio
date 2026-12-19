@@ -156,6 +156,21 @@
         </div>
       </article>`).join('') : empty('No site updates yet.');
 
+    // defects the studio chose to show (marked "Client sees" on the site page), open ones first
+    const snags = [...(M.pr.snags || [])].sort((a, b) => !!a.fixed - !!b.fixed || b.no - a.no), openSnags = snags.filter(s => !s.fixed).length;
+    $('snags').hidden = $('snagTab').hidden = !snags.length;
+    $('snagNote').textContent = `${openSnags} to fix · ${snags.length - openSnags} fixed`;
+    $('snagList').innerHTML = snags.map(s => `
+      <article class="up">
+        <div class="up-date">${shortDate(s.raised)}<small>${fmtDate(s.raised, { year: 'numeric' })}</small></div>
+        <div>
+          ${s.room ? `<p class="up-stage">${esc(s.room)}</p>` : ''}
+          <p class="up-note">${esc(s.title)}</p>
+          ${s.fixed ? chip('good', 'fa-circle-check', `Fixed ${shortDate(s.fixed)}`) : chip('warn', 'fa-circle-half-stroke', 'To be fixed')}
+          ${(s.photos || []).length ? `<div class="up-photos">${s.photos.map(src => `<a href="${esc(PH(src))}" target="_blank" rel="noopener"><img src="${esc(PH(src))}" alt="Photo of the snag" loading="lazy"></a>`).join('')}</div>` : ''}
+        </div>
+      </article>`).join('');
+
     $('boqNote').textContent = groups.length ? `${groups.reduce((s, g) => s + g.items.length, 0)} items · ${Math.round(overall)}% done by value` : srcBoq ? `${srcBoq.reduce((s, g) => s + g.items.length, 0)} items · tentative` : '';
     // approval: a banner above the BOQ, and with changes since the last approval, a tag on each changed or new item
     const S = boqState(), chgOf = (g, i) => { const t = S.state === 'pending' && S.diff.items.get(`${g.gi}|${i.key}`); return t && t.status !== 'same' ? t : null; };

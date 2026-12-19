@@ -13,7 +13,7 @@
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=39">
   <link rel="stylesheet" href="portal.css?v=17">
-  <link rel="stylesheet" href="admin.css?v=21">
+  <link rel="stylesheet" href="admin.css?v=22">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body class="portal-page admin-page">
@@ -69,6 +69,7 @@
             <button class="ad-btn ghost" id="openNotes" type="button"><i class="fa-regular fa-bell"></i> Notifications <span class="ad-count" id="noteCount" hidden></span></button>
             <button class="ad-btn ghost" id="openEnq" type="button"><i class="fa-regular fa-envelope"></i> Enquiries <span class="ad-count" id="enqCount" hidden></span></button>
             <button class="ad-btn ghost" id="openMats" type="button"><i class="fa-solid fa-swatchbook"></i> Materials</button>
+            <a class="ad-btn ghost" href="site.html" target="_blank"><i class="fa-solid fa-list-check"></i> Site page</a>
             <button class="ad-btn ghost" id="dlPdf" type="button" title="All projects as one PDF report"><i class="fa-regular fa-file-pdf"></i> PDF</button>
             <button class="ad-btn ghost" id="dlExcel" type="button" title="All projects in one Excel file"><i class="fa-regular fa-file-excel"></i> Excel</button>
             <button class="ad-btn" id="newProject" type="button"><i class="fa-solid fa-plus"></i> New project</button>
@@ -144,6 +145,7 @@
           <button class="ad-back" id="backToList" type="button"><i class="fa-solid fa-arrow-left"></i> All projects</button>
           <span class="ad-state" id="saveState" aria-live="polite"></span>
           <div class="ad-actions">
+            <a class="ad-btn ghost" id="openSite" href="site.html" target="_blank"><i class="fa-solid fa-list-check"></i> Site page</a>
             <button class="ad-btn ghost" id="viewClient" type="button"><i class="fa-solid fa-eye"></i> View as client</button>
             <button class="ad-btn" id="saveBtn" type="button"><i class="fa-solid fa-check"></i> Save</button>
           </div>
@@ -241,11 +243,11 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=11"></script>
+  <script src="portal-db.js?v=12"></script>
   <script src="portal-report.js?v=24"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="cad-rooms.js?v=1"></script>
   <script src="script.js?v=38"></script>
-  <script src="admin.js?v=40"></script>
+  <script src="admin.js?v=41"></script>
 </body>
 </html>
