@@ -16,7 +16,28 @@
 
   let data = { clients: [], projects: [] };
   let logins = { off: false, list: [] }; // client logins, newest first (Notifications)
-  const reload = async () => { data = await DB.load('staff'); window.portalBoq.off = !!data.approvalsOff; };
+  const reload = async () => {
+    const next = await DB.load('staff');
+    await DB.loadPrivate(next.projects);
+    data = next; window.portalBoq.off = !!data.approvalsOff;
+  };
+  // a client is shown the studio's unsent BOQ only as a tentative schedule, so only then may it be in the project's row
+  const draftShown = p => window.portalBoq.payState(p).state === 'tentative';
+  // at log in: move private details out of any row that still has them (rows saved before the split, and a tentative
+  // BOQ the client has approved since)
+  async function splitRows() {
+    let left = 0;
+    for (const p of data.projects) {
+      const stray = (p.vendorPays || []).some(v => !v.show && v.inv && v.inv.file && !v.inv.file.startsWith('studio-library/'));
+      if (p.split && !stray && !(p.rowDraft && !draftShown(p))) continue;
+      try {
+        const old = await DB.placeInvoices(p);
+        if (!(await DB.splitProject(p, draftShown(p)))) left++;
+        else if (old.length) await DB.removeFiles({ drawings: old });
+      } catch (x) { console.warn(p.id, x); left++; }
+    }
+    if (left) toast(`The private details of ${left} project${left === 1 ? '' : 's'} could not be moved yet. Refresh the page to try again.`);
+  }
   // Client logins live in data.clients; a project names its login in project.login.username.
   // One client can have several projects on the same login.
   const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
@@ -1496,7 +1517,7 @@
         if (login) {
           await DB.deleteProject(cur.id);
           await DB.removeFiles({
-            drawings: [...cur.drawings.map(x => x.file).filter(Boolean), ...cur.removed.drawings, ...invFiles(cur), ...(cur.savedInv || []), `studio-library/${buyFile(cur.id)}`],
+            drawings: [...cur.drawings.map(x => x.file).filter(Boolean), ...cur.removed.drawings, ...invFiles(cur), ...(cur.savedInv || []), `studio-library/${buyFile(cur.id)}`, `studio-library/private/${cur.id}.json`, `studio-library/private-backup/${cur.id}.json`],
             photos: [...cur.updates.flatMap(u => u.photos || []), ...cur.removed.photos]
           });
           if (!left) await DB.manage('delete', { username: login });
@@ -1583,11 +1604,11 @@
     if (!p) return;
     await busy(async () => {
       toast(`Uploading ${f.name}…`);
-      const meta = await DB.uploadDrawing(cur.id, f);
+      const meta = await DB.uploadDrawing(key === 'vendorPays' && !p.show ? `studio-library/invoices/${cur.id}` : cur.id, f);
       if (p.inv && p.inv.file) cur.removed.drawings.push(p.inv.file);
       p.inv = meta;
       setDirty(true); renderEditor();
-      toast(`Invoice attached. Click Save to share it with the client.`);
+      toast(key === 'vendorPays' && !p.show ? 'Invoice attached. Only the studio can see it. Click Save to keep it.' : 'Invoice attached. Click Save to share it with the client.');
     });
   });
   // drawings upload straight away (they can be large); the list reaches the client on Save
@@ -1726,7 +1747,10 @@
       cur.login.username = u;
       cur.project.updated = todayISO;
       fixLast('payments');
-      await DB.saveProject({ ...cur, boqDraft: boqSame(cur.boqDraft, cur.boq) ? null : cur.boqDraft }); // keep unsent BOQ changes for next time
+      if (!data.approvalsOff) cur.approvals = await DB.approvals(cur.id); // the client may have approved since this page was opened
+      cur.removed.drawings.push(...await DB.placeInvoices(cur));
+      const rec = { ...cur, boqDraft: boqSame(cur.boqDraft, cur.boq) ? null : cur.boqDraft }; // keep unsent BOQ changes for next time
+      try { await DB.saveProject(rec, draftShown(rec)); } finally { cur.privVer = rec.privVer; }
       if (cur.buyDirty) {
         try { cur.buyVer = await DB.saveStudioFile(buyFile(cur.id), { items: cur.purchases }, cur.buyVer); cur.buyDirty = false; }
         catch (x) { throw new Error(`The project is saved, but its purchases are not. ${x.message}`); }
@@ -1950,7 +1974,7 @@
     try {
       await DB.login('staff', u, p);
       if (!(await DB.isStaff('staff'))) { await DB.logout('staff'); return oops('This login isn\'t a studio staff login.'); }
-      await reload();
+      await reload(); await splitRows();
       err.hidden = true; renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins();
     } catch (x) {
       await DB.logout('staff');
@@ -1976,7 +2000,7 @@
   showView(null);
   (async () => {
     try {
-      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); return; }
+      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); await splitRows(); renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); return; }
     } catch (e) { /* not logged in, or offline: show the login */ }
     showView('loginView');
   })();
