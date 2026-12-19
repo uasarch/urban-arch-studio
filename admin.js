@@ -496,7 +496,7 @@
   }
 
   /* ---------- Rooms: sizes and finishes of each room, worked out into BOQ items ---------- */
-  // room: { id, name, l, w, h, opens: [{ kind: 'door'|'window', w, h, n }], lines: [...], gone: [ids of BOQ items whose line was deleted] }
+  // room: { id, name, l, w, h, area, peri (both only when taken from an outline in a drawing; used instead of l and w), opens: [{ kind: 'door'|'window', w, h, n }], lines: [...], gone: [ids of BOQ items whose line was deleted] }
   // line: { id, on, group, sub, name, unit, rate, waste, w, h, n, bid, sent }. "on" is what its quantity is measured from.
   // Sizes are kept as typed, in feet: 12.5 or 12'6". In the BOQ a line goes under its trade, in a sub-group named after the room.
   // bid is the id of the line's BOQ item, and sent holds the values last put there. An update changes only the values
@@ -515,16 +515,16 @@
   };
   const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
   const roomSizes = r => {
-    const l = feet(r.l), w = feet(r.w), h = feet(r.h), run = l && w ? 2 * (l + w) : 0;
+    const l = feet(r.l), w = feet(r.w), h = feet(r.h), run = r.area ? feet(r.peri) : l && w ? 2 * (l + w) : 0, floor = r.area ? feet(r.area) : l * w;
     const opens = r.opens.map(o => ({ door: o.kind === 'door', w: feet(o.w), h: feet(o.h), n: +o.n || 0 }));
     const cut = opens.reduce((s, o) => s + o.w * o.h * o.n, 0), doors = opens.reduce((s, o) => s + (o.door ? o.w * o.n : 0), 0);
-    return { floor: l * w, ceiling: l * w, wall: run * h ? Math.max(0, run * h - cut) : 0, skirting: Math.max(0, run - doors) };
+    return { floor, ceiling: floor, wall: run * h ? Math.max(0, run * h - cut) : 0, skirting: Math.max(0, run - doors) };
   };
   const lineQty = (r, x) => {
     const base = x.on === 'size' ? feet(x.w) * feet(x.h) : x.on === 'length' ? feet(x.w) : x.on === 'count' ? +x.n || 0 : roomSizes(r)[x.on];
     return round2(base * (1 + (x.on === 'count' ? 0 : Math.max(0, +x.waste || 0)) / 100));
   };
-  const sizesOf = r => [r.l, r.w, r.h, ...r.opens.flatMap(o => [o.w, o.h]), ...r.lines.flatMap(x => (x.on === 'size' ? [x.w, x.h] : x.on === 'length' ? [x.w] : []))];
+  const sizesOf = r => [...(r.area ? [r.area, r.peri] : [r.l, r.w]), r.h, ...r.opens.flatMap(o => [o.w, o.h]), ...r.lines.flatMap(x => (x.on === 'size' ? [x.w, x.h] : x.on === 'length' ? [x.w] : []))];
   const roomBad = r => sizesOf(r).some(v => Number.isNaN(feet(v)));
   const lineVals = (r, x) => ({ name: x.name.trim(), qty: lineQty(r, x), unit: x.unit, rate: +x.rate || 0, group: x.group, room: r.name.trim() });
   const roomSum = r => r.lines.reduce((s, x) => s + (x.name ? (lineQty(r, x) || 0) * (+x.rate || 0) : 0), 0);
@@ -569,7 +569,7 @@
         </div>
         ${!open ? '' : `
         <div class="ad-room-size">
-          ${[['l', 'Length'], ['w', 'Width'], ['h', 'Height']].map(([k, t]) => `<label><span>${t} (ft)</span>${sizeIn(`data-rm="${ri}:${k}"`, r[k], t, k === 'h' ? '10' : "12'6&quot;")}</label>`).join('')}
+          ${[...(r.area ? [['area', 'Floor area (sq ft)'], ['peri', 'Around the walls (ft)']] : [['l', 'Length (ft)'], ['w', 'Width (ft)']]), ['h', 'Height (ft)']].map(([k, t]) => `<label><span>${t}</span>${sizeIn(`data-rm="${ri}:${k}"`, r[k], t, k === 'h' ? '10' : "12'6&quot;")}</label>`).join('')}
         </div>
         ${r.opens.map((o, oi) => `
         <div class="ad-room-open">
@@ -611,11 +611,60 @@
       ${cur.rooms.map(roomCard).join('') || '<p class="pt-empty">No rooms yet.</p>'}
       <div class="ad-btn-row">
         <button class="ad-btn ghost small" id="addRoom" type="button"><i class="fa-solid fa-plus"></i> Add room</button>
+        <label class="ad-btn ghost small ad-file" title="Reads room names and sizes from a drawing saved as DXF"><i class="fa-solid fa-ruler-combined"></i> Rooms from AutoCAD<input type="file" id="cadFile" accept=".dxf,.dwg" aria-label="Upload an AutoCAD drawing saved as DXF"></label>
         ${cur.rooms.length > 1 ? '<button class="ad-btn small" data-rmsend="all" type="button"><i class="fa-solid fa-arrow-right"></i> Put all rooms in the BOQ</button>' : ''}
       </div>
       ${cur.rooms.length ? `<div class="ad-sum ad-grand"><span>All rooms, before GST</span><b id="roomsTotal">${rupees(cur.rooms.reduce((s, r) => s + roomSum(r), 0))}</b></div>` : ''}`;
     loadLib();
   }
+  /* rooms from an AutoCAD drawing (cad-rooms.js finds them; nothing is uploaded) */
+  let cadRooms = [];
+  const cadBox = $('cadDialog'), roomNamed = n => cur.rooms.find(r => sameText(r.name, n));
+  const cadSame = (x, r) => (x.area ? +r.area === x.area && +r.peri === x.peri : !r.area && Math.abs(feet(r.l) - x.l) < 0.02 && Math.abs(feet(r.w) - x.w) < 0.02);
+  const cadSize = x => (x.area ? `${num(x.area)} sq ft, outline` : `${num(x.l)} × ${num(x.w)} ft = ${num(x.l * x.w)} sq ft`);
+  const cadCount = () => { const n = cadBox.querySelectorAll('[data-cad]:checked').length; $('cadAdd').disabled = !n; $('cadAdd').textContent = n ? `Use ${n} room${n === 1 ? '' : 's'}` : 'Tick a room'; };
+  $('edPanel').addEventListener('change', async e => {
+    if (e.target.id !== 'cadFile') return;
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    await busy(async () => {
+      const found = window.readCadRooms(await f.text());
+      if (!found.length) throw new Error('No rooms were found. Each room needs a label with its size, such as BEDROOM 4267X3657, placed directly in the drawing and not inside a block.');
+      const used = new Set(), times = {};
+      found.forEach(x => { const k = x.name.toLowerCase(); times[k] = (times[k] || 0) + 1; });
+      cadRooms = found.map(x => { // two different bedrooms both labelled BEDROOM become Bedroom 1 and Bedroom 2
+        let name = x.name, n = 1;
+        const many = times[x.name.toLowerCase()] > 1;
+        if (many) do name = /\d$/.test(x.name) ? `${x.name} (${n++})` : `${x.name} ${n++}`; while (used.has(name.toLowerCase()) || times[name.toLowerCase()]);
+        used.add(name.toLowerCase());
+        const old = roomNamed(name), same = old && cadSame(x, old);
+        return { ...x, name, old, same, on: !same && !(old && many) && !/^sh[\s.-]*\d/i.test(name) }; // shafts start unticked
+      });
+      $('cadNote').textContent = `${found.length} room${found.length === 1 ? '' : 's'} found in ${f.name}. Untick any you don't need. Each new room starts with one 3 × 7 ft door, so check the doors and windows afterwards.`;
+      $('cadList').innerHTML = cadRooms.map((x, i) => `
+        <label class="ad-cad-row"><input type="checkbox" data-cad="${i}"${x.on ? ' checked' : ''}${x.same ? ' disabled' : ''}>
+          <span>${esc(x.name)}<small>${[x.same ? 'Already in Rooms with this size' : x.old ? `Updates the size of ${esc(x.old.name)} (now ${num(roomSizes(x.old).floor)} sq ft)` : '', x.count > 1 ? `Drawn ${x.count} times` : ''].filter(Boolean).join(' · ')}</small></span>
+          <b>${cadSize(x)}</b></label>`).join('');
+      cadCount(); cadBox.showModal();
+    });
+  });
+  $('cadList').addEventListener('change', cadCount);
+  $('cadClose').addEventListener('click', () => cadBox.close());
+  $('cadAdd').addEventListener('click', () => {
+    const h = $('cadHeight').value.trim();
+    if (!(feet(h) > 0)) { toast(`The height can't be read. Type it as 10 or 9'6".`); $('cadHeight').focus(); return; }
+    const pick = [...cadBox.querySelectorAll('[data-cad]:checked')].map(c => cadRooms[+c.dataset.cad]);
+    let added = 0, updated = 0;
+    cadBox.close();
+    restructure(() => pick.forEach(x => {
+      const r = x.old || Object.assign(newRoom(), { name: x.name, h });
+      if (x.old) updated++; else { cur.rooms.push(r); added++; }
+      r.l = String(x.l || ''); r.w = String(x.w || '');
+      if (x.area) { r.area = String(x.area); r.peri = String(x.peri); } else { delete r.area; delete r.peri; }
+    }));
+    toast(`${[added && `${added} room${added === 1 ? '' : 's'} added`, updated && `${updated} updated`].filter(Boolean).join(', ')}. Check the doors and windows, then choose the finishes.`);
+  });
   // refresh the worked-out figures in place, so the box being typed in keeps its focus
   function roomSync(ri) {
     const r = cur.rooms[ri], put = (sel, html) => { const e = document.querySelector(sel); if (e) e.innerHTML = html; };

@@ -250,3 +250,9 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 .ad-switch input:focus-visible + .ad-switch-dot { outline: 2px solid var(--ink); outline-offset: 3px; }
 .ad-switch b { font-weight: 500; }
 .ad-switch small { display: block; color: var(--muted); font-size: .85rem; line-height: 1.45; }
+
+.ad-cad-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 8px; border-bottom: 1px solid var(--line); font-size: .92rem; cursor: pointer; }
+.ad-cad-row:hover { background: var(--tint); }
+.ad-cad-row input { width: 18px; height: 18px; accent-color: var(--ink); }
+.ad-cad-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.ad-cad-foot label { color: var(--muted); font-size: .9rem; }
