@@ -793,6 +793,9 @@
     $('pickView').hidden = !pick;
     $('dashView').hidden = !pr;
     if (pick) renderPick();
+    // studio staff go back to the staff page; only a real client (or the demo) logs out here
+    document.querySelectorAll('[data-studio]').forEach(b => { b.hidden = MODE !== 'staff'; });
+    $('logout').hidden = $('logoutPick').hidden = MODE === 'staff';
     $('askOpen').hidden = !pr;
     closeAsk(); closeDownloads(); apClose(); onlyChg = false;
     log.innerHTML = ''; greeted = false; setChips(START);
@@ -851,6 +854,18 @@
   };
   $('logout').addEventListener('click', logout);
   $('logoutPick').addEventListener('click', logout);
+  // back to the staff page: the tab this one was opened from, as it was left (it may hold unsaved changes);
+  // if that tab has gone, the staff page opens here at the same project
+  const toStudio = () => {
+    const id = M ? M.pr.id : (session.get() || {}).project;
+    const here = () => { location.href = `admin.html${id ? `#project=${encodeURIComponent(id)}` : ''}`; };
+    let from = null;
+    try { if (window.opener && !window.opener.closed && /\/admin(\.html)?$/.test(window.opener.location.pathname)) from = window.opener; } catch (e) { /* another site */ }
+    if (!from) return here();
+    from.focus(); window.close();
+    setTimeout(here, 400); // only reached if the browser refused to close this tab
+  };
+  document.querySelectorAll('[data-studio]').forEach(b => b.addEventListener('click', toStudio));
   $('allProjects').addEventListener('click', () => open('pick'));
   // open a project (or the project list) for the logged-in client and remember it for this tab
   function open(pr) {

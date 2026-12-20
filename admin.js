@@ -2384,7 +2384,7 @@
       await DB.login('staff', u, p);
       if (!(await DB.isStaff('staff'))) { await DB.logout('staff'); return oops('This login isn\'t a studio staff login.'); }
       await reload(); await splitRows();
-      err.hidden = true; renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadTold().catch(() => {});
+      err.hidden = true; renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadTold().catch(() => {}); fromClientView();
     } catch (x) {
       await DB.logout('staff');
       oops(x.code === 'email_not_confirmed' || /not confirmed/i.test(x.message)
@@ -2405,11 +2405,20 @@
     $('loginForm').reset(); showView('loginView');
   });
 
+  // "Back to studio portal" in the client's view: open the project it was showing
+  function fromClientView() {
+    const m = location.hash.match(/^#project=(.+)$/);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    const id = decodeURIComponent(m[1]);
+    if (data.projects.some(p => p.id === id)) openProject(id);
+  }
+
   // already logged in on this browser? go straight to the list
   showView(null);
   (async () => {
     try {
-      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); await splitRows(); renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadTold().catch(() => {}); return; }
+      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); await splitRows(); renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadTold().catch(() => {}); fromClientView(); return; }
     } catch (e) { /* not logged in, or offline: show the login */ }
     showView('loginView');
   })();
