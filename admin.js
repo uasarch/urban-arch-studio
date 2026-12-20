@@ -1553,7 +1553,7 @@
         <div class="ad-actions">${safeLink(m.link) ? `<a class="ad-btn ghost small" href="${esc(safeLink(m.link))}" target="_blank" rel="noopener">Website</a>` : ''}<button class="ad-btn small" data-matedit="${esc(m.id)}" type="button"><i class="fa-solid fa-pen"></i> Edit</button></div>
       </article>`).join('') || `<p class="pt-empty">${mats.length ? 'No material matches.' : 'No materials yet. Add the ones the studio uses often, such as tiles, laminates, hardware and lights.'}</p>`;
   }
-  $('openMats').addEventListener('click', () => busy(async () => { await loadMats(); $('matSearch').value = ''; $('matCat').innerHTML = ''; drawMats(); showView('matView'); }));
+  $('openMats').addEventListener('click', () => busy(async () => { await loadMats(); $('matSearch').value = ''; $('matCat').innerHTML = ''; drawMats(); showView('matView'); loadVens(); }));
   $('matBack').addEventListener('click', () => { renderList(); showView('listView'); });
   $('matSearch').addEventListener('input', drawMats);
   $('matCat').addEventListener('change', drawMats);
@@ -1563,12 +1563,53 @@
     $('matPic').innerHTML = src ? `<img src="${esc(src)}" alt="Photo of the material">` : '<i class="fa-solid fa-swatchbook"></i>';
     $('matNoPic').hidden = !matPhoto;
   };
+  // vendors the studio has already used, for the Vendor list: from the library, and from the purchases, work orders
+  // and vendor payments of every project. One entry per name, however it was typed; a number in the library comes first
+  const VEN_NEW = '+new', venKey = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  let otherVens = [], vens = new Map();
+  async function loadVens() {
+    const got = await Promise.all(data.projects.map(async p => {
+      const read = (f, pick) => DB.studioFile(f).then(r => pick(r.data || {}) || []).catch(() => []); // one that can't be read is left out
+      return (await Promise.all([read(buyFile(p.id), d => d.items), read(workFile(p.id), d => d.orders)])).flat();
+    }));
+    otherVens = got.flat().map(x => ({ vendor: x.vendor, phone: x.phone }));
+    if (matBox.open) venList();
+  }
+  function venList() {
+    vens = new Map();
+    const add = (x, newer) => {
+      const k = venKey(x.vendor), v = vens.get(k), phone = String(x.phone || '').trim();
+      if (!k) return;
+      if (!v) vens.set(k, { name: String(x.vendor).trim().replace(/\s+/g, ' '), phone });
+      else if (phone && (newer || !v.phone)) v.phone = phone;
+    };
+    mats.forEach(m => add(m, true)); // the number entered last
+    [...otherVens, ...data.projects.flatMap(p => p.vendorPays || [])].forEach(x => add(x));
+    const sel = $('matVendor'), was = sel.value;
+    sel.innerHTML = `<option value="">No vendor yet</option>${[...vens].sort((a, b) => a[1].name.localeCompare(b[1].name, 'en', { numeric: true })).map(([k, v]) => `<option value="${esc(k)}">${esc(v.name)}</option>`).join('')}<option value="${VEN_NEW}">+ Add a new vendor…</option>`;
+    sel.value = was;
+  }
+  const venNewBox = () => { const on = $('matVendor').value === VEN_NEW; $('matVenNewBox').hidden = !on; if (!on) $('matVenNew').value = ''; };
+  $('matVendor').addEventListener('change', () => {
+    matSay('');
+    venNewBox();
+    matForm.elements.phone.value = (vens.get($('matVendor').value) || {}).phone || '';
+    if ($('matVendor').value === VEN_NEW) $('matVenNew').focus();
+  });
+  // a "new" vendor who is already on the list: use that entry
+  $('matVenNew').addEventListener('change', () => {
+    const k = venKey($('matVenNew').value), v = vens.get(k), tel = matForm.elements.phone;
+    if (!v) return;
+    $('matVendor').value = k; venNewBox(); tel.value = tel.value.trim() || v.phone;
+    matSay(`${v.name} is already on the list, so it is selected.`);
+  });
   function editMat(m) {
     matCur = m; matPhoto = (m && m.photo) || '';
-    matForm.reset(); matSay('');
+    matForm.reset(); matSay(''); venList();
     $('matTitle').textContent = m ? 'Edit material' : 'Add a material';
     $('matDel').hidden = !m;
-    if (m) matFields().forEach(el => { el.value = el.type === 'number' ? +m[el.name] || '' : m[el.name] ?? ''; });
+    if (m) matFields().forEach(el => { el.value = el.type === 'number' ? +m[el.name] || '' : el.name === 'vendor' ? venKey(m.vendor) : m[el.name] ?? ''; });
+    venNewBox();
     $('matCats').innerHTML = [...new Set([...mats.map(x => x.cat).filter(Boolean), ...MAT_TYPES])].map(c => `<option value="${esc(c)}">`).join('');
     showMatPhoto(); matBox.showModal(); matForm.elements.name.focus();
   }
@@ -1598,10 +1639,18 @@
     matFields().forEach(el => { v[el.name] = el.type === 'number' ? Math.max(0, +el.value || 0) : el.value.trim(); });
     if (!v.name) { matSay('Give the material a name.'); matForm.elements.name.focus(); return; }
     v.unit = v.unit || 'nos';
+    if (v.vendor === VEN_NEW) {
+      v.vendor = $('matVenNew').value.trim().replace(/\s+/g, ' ');
+      if (!v.vendor) { matSay('Enter the new vendor’s name.'); $('matVenNew').focus(); return; }
+    } else v.vendor = v.vendor ? vens.get(v.vendor).name : '';
+    // a corrected number: the vendor's other materials can take it too, so the list fills in the right one
+    const same = v.vendor && v.phone ? mats.filter(m => m.id !== v.id && venKey(m.vendor) === venKey(v.vendor) && String(m.phone || '').trim() !== v.phone) : [];
+    const all = same.length && confirm(`Use ${v.phone} for ${v.vendor} in ${same.length === 1 ? 'the other material' : `the ${same.length} other materials`} from them too?`);
     writeMats(async () => {
       if (matPhoto.startsWith('data:')) matPhoto = await DB.uploadPhoto('studio-library', matPhoto);
       v.photo = matPhoto;
-      return old ? mats.map(m => (m.id === v.id ? v : m)) : [...mats, v];
+      const list = all ? mats.map(m => (same.includes(m) ? { ...m, phone: v.phone } : m)) : mats;
+      return old ? list.map(m => (m.id === v.id ? v : m)) : [...list, v];
     }, () => (old && old.photo !== v.photo ? old.photo : ''), 'Material saved.');
   });
   $('matDel').addEventListener('click', () => {

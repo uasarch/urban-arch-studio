@@ -215,7 +215,8 @@
         <label class="ad-buy-f"><span>Price is per</span><input class="ad-in" name="unit" list="matUnits" placeholder="e.g. sq ft" autocomplete="off"></label>
         <label class="ad-buy-f"><span>GST %</span><input class="ad-in" name="gst" type="number" min="0" step="any" max="100" autocomplete="off"></label>
         <label class="ad-buy-f"><span>Delivery time (days)</span><input class="ad-in" name="lead" type="number" min="0" step="1" autocomplete="off"></label>
-        <label class="ad-buy-f"><span>Vendor</span><input class="ad-in" name="vendor" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>Vendor</span><select class="ad-in" name="vendor" id="matVendor"></select></label>
+        <label class="ad-buy-f" id="matVenNewBox" hidden><span>New vendor’s name</span><input class="ad-in" id="matVenNew" autocomplete="off"></label>
         <label class="ad-buy-f"><span>Vendor phone</span><input class="ad-in" name="phone" type="tel" autocomplete="off"></label>
         <label class="ad-buy-f wide"><span>Website link</span><input class="ad-in" name="link" type="url" placeholder="https://" autocomplete="off"></label>
         <label class="ad-buy-f wide"><span>Note</span><input class="ad-in" name="note" autocomplete="off"></label>
@@ -264,6 +265,6 @@
   <script src="data/portal-demo.js?v=4"></script>
   <script src="cad-rooms.js?v=1"></script>
   <script src="script.js?v=38"></script>
-  <script src="admin.js?v=44"></script>
+  <script src="admin.js?v=45"></script>
 </body>
 </html>
