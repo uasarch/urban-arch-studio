@@ -1061,6 +1061,66 @@
     await DB.signLibrary(mats.map(m => m.photo).filter(Boolean));
   }
 
+  /* ---------- Vendors already used: the Vendor list in the material library, purchases and work orders ---------- */
+  // From the library, and from the purchases, work orders and vendor payments of every project. One entry per name,
+  // however it was typed; a number in the library comes first, then the newest one found
+  const VEN_NEW = '+new', VEN_HAS = ['phone', 'gstin', 'address'], venKey = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  let otherVens = [], libVens = [], vens = new Map();
+  const venTyping = new WeakSet(); // purchases and work orders where a new vendor's name is being typed
+  async function loadVens() {
+    const read = (f, pick) => DB.studioFile(f).then(r => pick(r.data || {}) || []).catch(() => []); // one that can't be read is left out
+    const [lib, ...got] = await Promise.all([read(MATS, d => d.items), ...data.projects.flatMap(p => [read(workFile(p.id), d => d.orders), read(buyFile(p.id), d => d.items)])]);
+    libVens = lib; otherVens = got.flatMap(l => [...l].reverse());
+    if (matBox.open) venList();
+    // lists already on the screen, updated in place so nothing being typed is lost
+    venBuild();
+    document.querySelectorAll('[data-venpick]').forEach(el => { const was = el.value, x = venRow(el.dataset.venpick); el.innerHTML = venOpts(x && x.vendor); el.value = was; });
+  }
+  function venBuild() {
+    vens = new Map();
+    const add = (x, newer) => {
+      const k = venKey(x.vendor), v = vens.get(k) || { name: String(x.vendor || '').trim().replace(/\s+/g, ' ') };
+      if (!k) return;
+      VEN_HAS.forEach(f => { const t = String(x[f] || '').trim(); if (t && (newer || !v[f])) v[f] = t; });
+      vens.set(k, v);
+    };
+    (mats.length ? mats : libVens).forEach(m => add(m, true)); // the number entered last
+    if (cur) [...((cur.works || {}).orders || []), ...(cur.purchases || []), ...(cur.vendorPays || [])].reverse().forEach(x => add(x));
+    [...otherVens, ...data.projects.flatMap(p => p.vendorPays || [])].forEach(x => add(x));
+  }
+  const venOpts = own => `<option value="">No vendor yet</option>${[...vens].sort((a, b) => a[1].name.localeCompare(b[1].name, 'en', { numeric: true })).map(([k, v]) => `<option value="${esc(k)}">${esc(k === venKey(own) ? own : v.name)}</option>`).join('')}<option value="${VEN_NEW}">+ Add a new vendor…</option>`;
+  // a purchase or work order: the list, and a box for the name when the vendor is new. kind = 'by' or 'wo', i = its place
+  const venRow = at => { const [kind, i] = at.split(':'); return (kind === 'by' ? cur && cur.purchases : cur && cur.works && cur.works.orders || [])[+i]; };
+  function venCell(kind, i, x) {
+    const typing = venTyping.has(x) && !String(x.vendor || '').trim(), sel = typing ? VEN_NEW : venKey(x.vendor);
+    return `<div class="ad-buy-f"><span>Vendor</span><select class="ad-in" data-venpick="${kind}:${i}" aria-label="Vendor">${venOpts(x.vendor).replace(`value="${esc(sel)}"`, '$& selected')}</select>
+      ${typing ? `<input class="ad-in" data-${kind}="${i}:vendor" data-vennew value="" placeholder="New vendor’s name" aria-label="New vendor’s name" autocomplete="off">` : ''}</div>`;
+  }
+  // before a tab with these lists is drawn; the other projects' vendors are read once each time a project is opened
+  const venReady = () => { venBuild(); if (!cur.vensAsked) { cur.vensAsked = true; loadVens(); } };
+  $('edPanel').addEventListener('change', e => {
+    const el = e.target, at = el.dataset.venpick;
+    if (at) {
+      const [kind, i] = at.split(':'), x = venRow(at), k = el.value, v = vens.get(k) || {};
+      (kind === 'by' ? buyChange : workChange)(() => {
+        x.vendor = v.name || '';
+        (kind === 'by' ? ['phone'] : VEN_HAS).forEach(f => { x[f] = v[f] || ''; });
+        if (k === VEN_NEW) venTyping.add(x); else venTyping.delete(x);
+      });
+      document.querySelector(k === VEN_NEW ? `[data-${kind}="${i}:vendor"]` : `[data-venpick="${at}"]`)?.focus();
+    } else if ('vennew' in el.dataset) {
+      // a "new" vendor who is already on the list: take the name and details from there. Nothing is redrawn, so a click that ended the typing still counts
+      const kind = el.dataset.by ? 'by' : 'wo', i = el.dataset[kind].split(':')[0], x = venRow(`${kind}:${i}`), v = vens.get(venKey(x.vendor));
+      if (!v) return;
+      x.vendor = el.value = v.name;
+      (kind === 'by' ? ['phone'] : VEN_HAS).forEach(f => {
+        if (String(x[f] || '').trim() || !v[f]) return;
+        x[f] = v[f]; const box = document.querySelector(`[data-${kind}="${i}:${f}"]`); if (box) box.value = v[f];
+      });
+      toast(`${v.name} is already on the list, so its details are filled in.`);
+    }
+  });
+
   /* the Purchases tab */
   let buyOpen = new Set(), buySeg = 'all';
   const BUY_SEGS = [['all', 'All'], ['todo', 'To order'], ['way', 'On the way'], ['got', 'Received']];
@@ -1105,7 +1165,7 @@
         <div class="ad-buy-form">
           ${buyField(i, 'name', 'Item', x.name, 'placeholder="e.g. Vitrified tile"')}
           ${buyField(i, 'room', 'For', x.room, 'placeholder="e.g. Master bedroom"')}
-          ${buyField(i, 'vendor', 'Vendor', x.vendor)}
+          ${venCell('by', i, x)}
           ${buyField(i, 'phone', 'Vendor phone', x.phone, 'type="tel"')}
           ${buyField(i, 'qty', 'Quantity', x.qty || '', numAt)}
           ${buyField(i, 'unit', 'Unit', x.unit, 'list="matUnits"')}
@@ -1133,6 +1193,7 @@
       if (!bad) loadBuys();
       return;
     }
+    venReady();
     const rows = cur.purchases.map((x, i) => ({ x, i })).filter(({ x }) => buySeg === 'all' || buyState(x).seg === buySeg);
     $('edPanel').innerHTML = `${head}
       ${cur.purchases.length ? `<div class="ad-seg" id="buySegs" role="tablist" aria-label="Show purchases">${buySegs()}</div>` : ''}
@@ -1392,7 +1453,7 @@
         ${!workOpen.has(o.id) ? '' : `
         <fieldset class="ad-wk"${off ? ' disabled' : ''}>
           <div class="ad-buy-form">
-            ${wkField('wo', i, 'vendor', 'Vendor', o.vendor, 'list="woVendors" autocomplete="off"')}
+            ${venCell('wo', i, o)}
             ${wkField('wo', i, 'phone', 'Vendor phone', o.phone, 'type="tel"')}
             ${wkField('wo', i, 'gstin', 'Vendor GSTIN', o.gstin)}
             ${wkField('wo', i, 'date', 'Order date', o.date, 'type="date"')}
@@ -1445,9 +1506,9 @@
       <h2>Work orders</h2>
       <p class="ad-hint">What each vendor is to do, at the rate agreed with them, as a PDF to send. Only the studio can see these. Items can come from the BOQ, but the client’s rate is never copied.</p>`;
     if (worksWait(head)) return;
-    const L = cur.works.orders, names = [...new Set([...data.projects.flatMap(p => p.vendorPays || []), ...cur.vendorPays, ...L].map(v => String(v.vendor || '').trim()).filter(Boolean))].sort();
+    const L = cur.works.orders;
+    venReady();
     $('edPanel').innerHTML = `${head}
-      <datalist id="woVendors">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
       ${L.map((o, i) => orderRow(o, i)).reverse().join('') || '<p class="pt-empty">No work orders yet.</p>'}
       <div class="ad-btn-row"><button class="ad-btn small" id="addOrder" type="button"><i class="fa-solid fa-plus"></i> New work order</button></div>
       ${L.length ? `<div class="ad-sum ad-grand"><span>All issued orders, including GST</span><b>${rupees(L.filter(o => o.state === 'issued' || o.state === 'done').reduce((s, o) => s + orderSums(o).total, 0))}</b></div>` : ''}`;
@@ -1513,7 +1574,7 @@
     if (b.id === 'addOrder') {
       const last = L[L.length - 1], P = cur.project;
       const o = { id: newId(), no: nextNo(L), rev: 0, state: 'draft', date: todayISO, issued: null, vendor: '', phone: '', address: '', gstin: '', work: '', site: [P.title, P.location].filter(Boolean).join(', '), start: null, finish: null, gst: 0, items: [], stages: PAY_STAGES.map(([name, pct]) => ({ name, pct })), terms: last ? last.terms : ORDER_TERMS, note: '' };
-      workOpen = new Set([o.id]); workChange(() => L.push(o)); focus(`[data-wo="${L.length - 1}:vendor"]`);
+      workOpen = new Set([o.id]); workChange(() => L.push(o)); focus(`[data-venpick="wo:${L.length - 1}"]`);
     }
     else if (d.wofrom) openBuyPick('boq', at('wofrom'));
     else if (d.woitem) { const o = at('woitem'); workChange(() => o.items.push({ id: newId(), name: '', spec: '', qty: 0, unit: 'nos', rate: 0 })); focus(`[data-wi="${d.woitem}:${o.items.length - 1}:name"]`); }
@@ -1563,31 +1624,9 @@
     $('matPic').innerHTML = src ? `<img src="${esc(src)}" alt="Photo of the material">` : '<i class="fa-solid fa-swatchbook"></i>';
     $('matNoPic').hidden = !matPhoto;
   };
-  // vendors the studio has already used, for the Vendor list: from the library, and from the purchases, work orders
-  // and vendor payments of every project. One entry per name, however it was typed; a number in the library comes first
-  const VEN_NEW = '+new', venKey = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
-  let otherVens = [], vens = new Map();
-  async function loadVens() {
-    const got = await Promise.all(data.projects.map(async p => {
-      const read = (f, pick) => DB.studioFile(f).then(r => pick(r.data || {}) || []).catch(() => []); // one that can't be read is left out
-      return (await Promise.all([read(buyFile(p.id), d => d.items), read(workFile(p.id), d => d.orders)])).flat();
-    }));
-    otherVens = got.flat().map(x => ({ vendor: x.vendor, phone: x.phone }));
-    if (matBox.open) venList();
-  }
   function venList() {
-    vens = new Map();
-    const add = (x, newer) => {
-      const k = venKey(x.vendor), v = vens.get(k), phone = String(x.phone || '').trim();
-      if (!k) return;
-      if (!v) vens.set(k, { name: String(x.vendor).trim().replace(/\s+/g, ' '), phone });
-      else if (phone && (newer || !v.phone)) v.phone = phone;
-    };
-    mats.forEach(m => add(m, true)); // the number entered last
-    [...otherVens, ...data.projects.flatMap(p => p.vendorPays || [])].forEach(x => add(x));
     const sel = $('matVendor'), was = sel.value;
-    sel.innerHTML = `<option value="">No vendor yet</option>${[...vens].sort((a, b) => a[1].name.localeCompare(b[1].name, 'en', { numeric: true })).map(([k, v]) => `<option value="${esc(k)}">${esc(v.name)}</option>`).join('')}<option value="${VEN_NEW}">+ Add a new vendor…</option>`;
-    sel.value = was;
+    venBuild(); sel.innerHTML = venOpts(); sel.value = was;
   }
   const venNewBox = () => { const on = $('matVendor').value === VEN_NEW; $('matVenNewBox').hidden = !on; if (!on) $('matVenNew').value = ''; };
   $('matVendor').addEventListener('change', () => {
