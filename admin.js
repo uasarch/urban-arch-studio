@@ -1557,8 +1557,8 @@
             ${wkField('wo', i, 'gst', 'GST %', o.gst || '', `${numAt} max="100" placeholder="0"`)}
           </div>
           <h3>Items</h3>
-          ${o.items.length ? `<div class="ad-table-wrap"><table class="ad-table">
-            <thead><tr><th>Item</th><th>Where / specification</th><th class="n">Qty</th><th>Unit</th><th>Sold as</th><th class="n">Each one is</th><th class="n">Pieces or measure</th><th class="n">Vendor rate (₹) / per</th><th class="n">Amount</th><th></th></tr></thead>
+          ${o.items.length ? `<div class="ad-table-wrap"><table class="ad-table ad-wo-table">
+            <thead><tr><th>Item</th><th>Where / spec</th><th class="n">Qty</th><th>Unit</th><th>Sold as</th><th class="n">Each one is</th><th class="n">Pieces / measure</th><th class="n">Rate (₹) / per</th><th class="n">Amount</th><th></th></tr></thead>
             <tbody>${o.items.map((x, k) => `<tr>
               <td><input class="w-name" data-wi="${i}:${k}:name" value="${esc(x.name)}" aria-label="Item"><small class="ad-wk-note" data-winote="${i}:${k}">${esc(itemNote(x))}</small></td>
               <td><input class="w-cat" data-wi="${i}:${k}:spec" value="${esc(x.spec || '')}" aria-label="Where or specification"></td>

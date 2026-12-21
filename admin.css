@@ -319,3 +319,12 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 #matPerNote { margin: 0; }
 .ad-wk-note.muted { color: var(--muted); }
 .ad-table select.w-unit { width: 108px; }
+/* work order items: ten columns, narrow enough to show the amount without scrolling sideways */
+.ad-wo-table th { white-space: normal; letter-spacing: .06em; line-height: 1.3; vertical-align: bottom; padding: 8px 4px; }
+.ad-wo-table td { padding: 5px 4px; }
+.ad-wo-table input, .ad-wo-table select { padding: .45rem .45rem; }
+.ad-wo-table .w-name { min-width: 170px; }
+.ad-wo-table input.w-cat { min-width: 110px; }
+.ad-wo-table .w-num { width: 76px; }
+.ad-wo-table .w-unit, .ad-wo-table select.w-unit { width: 80px; }
+.ad-wo-table td.calc { padding-right: 4px; }
