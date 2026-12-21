@@ -316,3 +316,4 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-wk-ticks { align-items: center; }
 .ad-wk-ticks label { display: inline-flex; gap: 8px; align-items: center; min-height: 40px; font-size: .9rem; color: var(--ink); cursor: pointer; }
 .ad-wk-ticks input { width: 18px; height: 18px; accent-color: var(--ink); }
+#matPerNote { margin: 0; }

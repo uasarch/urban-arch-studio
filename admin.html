@@ -213,6 +213,9 @@
         <label class="ad-buy-f"><span>Size or finish</span><input class="ad-in" name="size" placeholder="e.g. 600 × 1200 mm" autocomplete="off"></label>
         <label class="ad-buy-f"><span>Buying price (₹)</span><input class="ad-in" name="price" type="number" min="0" step="any" autocomplete="off"></label>
         <label class="ad-buy-f"><span>Price is per</span><input class="ad-in" name="unit" list="matUnits" placeholder="e.g. sq ft" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>Sold as</span><input class="ad-in" name="pack" list="matPacks" placeholder="e.g. sheet, box" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>Area of one (sq ft)</span><input class="ad-in" name="per" type="number" min="0" step="any" placeholder="e.g. 32 for 8 × 4 ft" autocomplete="off"></label>
+        <p class="ad-hint ad-buy-f wide" id="matPerNote" hidden></p>
         <label class="ad-buy-f"><span>GST %</span><input class="ad-in" name="gst" type="number" min="0" step="any" max="100" autocomplete="off"></label>
         <label class="ad-buy-f"><span>Delivery time (days)</span><input class="ad-in" name="lead" type="number" min="0" step="1" autocomplete="off"></label>
         <label class="ad-buy-f"><span>Vendor</span><select class="ad-in" name="vendor" id="matVendor"></select></label>
@@ -227,6 +230,7 @@
     </form>
   </dialog>
   <datalist id="matUnits"><option value="sq ft"><option value="rft"><option value="nos"><option value="sets"><option value="box"><option value="bag"><option value="kg"><option value="litre"><option value="sheet"></datalist>
+  <datalist id="matPacks"><option value="sheet"><option value="box"><option value="piece"><option value="roll"><option value="slab"><option value="plank"></datalist>
 
   <!-- Purchases tab: choose from the library or the BOQ -->
   <dialog class="ad-items" id="buyDialog" aria-labelledby="buyTitle">

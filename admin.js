@@ -1030,14 +1030,34 @@
   /* ---------- Material library and purchases (studio only) ---------- */
   // Buying prices never go in the project's own record, because a client's login can read that whole record. They are
   // files in the studio-library folder of private storage, which only staff can read (see DB.studioFile).
-  // material: { id, name, cat, brand, code, size, unit, price, gst, vendor, phone, lead, link, note, photo }
-  // purchase: { id, name, room, vendor, phone, qty, unit, rate, gst, need, lead, ordered, due, gotQty, got, note, mid, bid, bq }
+  // material: { id, name, cat, brand, code, size, unit, price, pack, per, gst, vendor, phone, lead, link, note, photo }
+  // purchase: { id, name, room, vendor, phone, qty, unit, rate, pack, per, gst, need, lead, ordered, due, gotQty, got, note, mid, bid, bq }
   //   mid = the material it came from; bid = its BOQ item, and bq the BOQ quantity when it was brought in.
   //   Its state isn't stored: it follows from the dates and the quantity received.
   const MATS = 'materials.json', buyFile = id => `purchases/${id}.json`;
   const addDays = (iso, n) => { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   const isDate = s => /^[12]\d{3}-\d\d-\d\d$/.test(s || ''); // false while a year is still being typed
   const priceOf = x => (+x.qty || 0) * (+x.rate || 0) * (1 + (+x.gst || 0) / 100);
+  // Sold by the piece, priced by area (or the other way round): pack = what one piece is called (sheet, box…) and
+  // per = the area of one in sq ft. A purchase keeps its quantity in its own unit; the other figure is worked out.
+  const sameU = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  const packOf = x => String(x.pack || '').trim() || 'piece';
+  const plural = w => (/(s|x|ch|sh)$/i.test(w) ? `${w}es` : `${w}s`);
+  const byPack = x => +x.per > 0 && sameU(x.unit, packOf(x)); // the quantity counts pieces, not area
+  const rupees2 = n => '₹' + round2(n || 0).toLocaleString('en-IN');
+  const qtyText = x => {
+    const q = +x.qty || 0, per = +x.per || 0;
+    return `${num(q)} ${x.unit || ''}${!per || !q ? '' : byPack(x) ? ` (${num(q * per)} sq ft)` : ` (${num(q / per)} ${plural(packOf(x))})`}`;
+  };
+  // "600 × 1200 mm", "8 x 4 ft", "8' x 4'", "2440 x 1220 x 18": the area of one in sq ft, or 0. No unit: mm if large, else feet.
+  const sizeArea = s => {
+    const U = `((?:mm|cm|m|ft|feet|inch|in)\\b|['"])?`;
+    const m = String(s || '').toLowerCase().replace(/,/g, '').match(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${U}\\s*[x×*]\\s*(\\d+(?:\\.\\d+)?)\\s*${U}`));
+    if (!m) return 0;
+    const u = m[4] || m[2] || (Math.max(+m[1], +m[3]) >= 100 ? 'mm' : 'ft');
+    const f = { mm: 1 / 304.8, cm: 1 / 30.48, m: 1 / 0.3048, ft: 1, feet: 1, "'": 1, in: 1 / 12, inch: 1 / 12, '"': 1 / 12 }[u];
+    return round2(+m[1] * f * +m[3] * f);
+  };
   const orderBy = x => (isDate(x.need) ? addDays(x.need, -Math.min(3650, Math.round(+x.lead || 0))) : '');
   const buyState = x => {
     const got = +x.gotQty || 0;
@@ -1147,6 +1167,9 @@
   };
   const buyField = (i, f, label, v, attrs = '') => `<label class="ad-buy-f"><span>${label}</span><input class="ad-in" data-by="${i}:${f}" value="${esc(v ?? '')}" ${attrs}></label>`;
   const numAt = 'type="number" min="0" step="any"';
+  // the quantity in the other unit: pieces when it is bought by area, area when it is bought by the piece
+  const altLabel = x => (byPack(x) ? 'Area needed (sq ft)' : `Number of ${plural(packOf(x))}`);
+  const altVal = x => (+x.per > 0 && +x.qty ? round2(byPack(x) ? x.qty * x.per : x.qty / x.per) : '');
   function buyRow(x, i) {
     const open = buyOpen.has(x.id), name = esc(x.name || 'this purchase'), note = buyBoqNote(x);
     return `
@@ -1154,7 +1177,7 @@
         <div class="ad-buy-head">
           <button class="ad-icon" data-bytoggle="${i}" type="button" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${name}"><i class="fa-solid fa-chevron-${open ? 'down' : 'right'}"></i></button>
           <div class="ad-buy-name"><b data-byname="${i}">${esc(x.name || 'Untitled item')}</b><small data-bysub="${i}">${buySub(x)}</small></div>
-          <span class="ad-buy-qty" data-byqty="${i}">${num(+x.qty || 0)} ${esc(x.unit)}</span>
+          <span class="ad-buy-qty" data-byqty="${i}">${esc(qtyText(x))}</span>
           <span class="ad-buy-amt" data-byamt="${i}">${rupees(priceOf(x))}</span>
           <span data-bychip="${i}">${chipOf(buyState(x))}</span>
           <span class="ad-buy-act" data-byact="${i}">${buyAct(x, i)}</span>
@@ -1170,6 +1193,9 @@
           ${buyField(i, 'qty', 'Quantity', x.qty || '', numAt)}
           ${buyField(i, 'unit', 'Unit', x.unit, 'list="matUnits"')}
           ${buyField(i, 'rate', 'Buying price (₹)', x.rate || '', numAt)}
+          ${buyField(i, 'pack', 'Sold as', x.pack || '', 'list="matPacks" placeholder="e.g. sheet, box"')}
+          ${buyField(i, 'per', 'Area of one (sq ft)', x.per || '', numAt)}
+          <label class="ad-buy-f"><span data-byaltl="${i}">${altLabel(x)}</span><input class="ad-in" data-byalt="${i}" ${numAt} value="${altVal(x)}"${+x.per > 0 ? '' : ' disabled placeholder="Enter the area of one first"'}></label>
           ${buyField(i, 'gst', 'GST %', x.gst || '', `${numAt} max="100" placeholder="0"`)}
           ${buyField(i, 'need', 'Needed on site', x.need, 'type="date"')}
           ${buyField(i, 'lead', 'Delivery time (days)', x.lead || '', 'type="number" min="0" step="1"')}
@@ -1205,16 +1231,30 @@
       </div>
       ${cur.purchases.length ? `<div id="buySums">${buySums()}</div>` : ''}`;
   }
-  const newBuy = v => ({ id: newId(), name: '', room: '', vendor: '', phone: '', qty: 0, unit: 'nos', rate: 0, gst: 0, need: null, lead: 0, ordered: null, due: null, gotQty: 0, got: null, note: '', ...v });
+  const newBuy = v => ({ id: newId(), name: '', room: '', vendor: '', phone: '', qty: 0, unit: 'nos', rate: 0, pack: '', per: 0, gst: 0, need: null, lead: 0, ordered: null, due: null, gotQty: 0, got: null, note: '', ...v });
   // refresh the worked-out figures in place, so the box being typed in keeps its focus
   function buySync(i) {
     const x = cur.purchases[i], set = (k, html) => { const e = document.querySelector(`[data-${k}="${i}"]`); if (e) e.innerHTML = html; };
-    set('byname', esc(x.name || 'Untitled item')); set('bysub', buySub(x)); set('byqty', `${num(+x.qty || 0)} ${esc(x.unit)}`);
+    set('byname', esc(x.name || 'Untitled item')); set('bysub', buySub(x)); set('byqty', esc(qtyText(x)));
+    const alt = document.querySelector(`[data-byalt="${i}"]`);
+    if (alt) {
+      alt.disabled = !(+x.per > 0); alt.placeholder = alt.disabled ? 'Enter the area of one first' : '';
+      if (document.activeElement !== alt) alt.value = altVal(x);
+      set('byaltl', altLabel(x));
+    }
     set('byamt', rupees(priceOf(x))); set('bychip', chipOf(buyState(x))); set('byact', buyAct(x, i));
     $('buySegs').innerHTML = buySegs(); $('buySums').innerHTML = buySums();
   }
   $('edPanel').addEventListener('input', e => {
     const el = e.target;
+    if (el.dataset.byalt) { // pieces or area typed: the quantity follows (whole pieces when it is bought by the piece)
+      const i = +el.dataset.byalt, x = cur.purchases[i], v = Math.max(0, +el.value || 0);
+      if (!(+x.per > 0)) return;
+      x.qty = byPack(x) ? Math.ceil(round2(v / x.per)) : round2(v * x.per);
+      const q = document.querySelector(`[data-by="${i}:qty"]`); if (q) q.value = x.qty || '';
+      cur.buyDirty = true; setDirty(true); buySync(i);
+      return;
+    }
     if (!el.dataset.by) return;
     const [i, f] = el.dataset.by.split(':'), x = cur.purchases[+i];
     x[f] = el.type === 'number' ? Math.max(0, +el.value || 0) : el.type === 'date' ? el.value || null : el.value;
@@ -1236,7 +1276,7 @@
       });
       toast(f === 'got' ? 'Marked as received today.' : `Marked as ordered today${x.due ? `, expected ${fmtDate(x.due)}` : ''}.`);
     }
-    else if (d.byboq) buyChange(() => { const x = P[+d.byboq], it = byId(cur.boqDraft, x.bid); x.qty = x.bq = +it[1] || 0; });
+    else if (d.byboq) buyChange(() => { const x = P[+d.byboq], it = byId(cur.boqDraft, x.bid); x.bq = +it[1] || 0; x.qty = byPack(x) ? Math.ceil(round2(x.bq / x.per)) : x.bq; });
     else if (d.bydel) { if (confirm(`Delete “${P[+d.bydel].name || 'this purchase'}” from the purchases?`)) buyChange(() => P.splice(+d.bydel, 1)); }
     else if (b.id === 'buyBlank') {
       const x = newBuy(); buySeg = 'all'; buyOpen = new Set([x.id]);
@@ -1252,7 +1292,7 @@
   function openBuyPick(from, order) { // order: the items go on this work order, not into the purchases
     let list;
     if (from === 'lib') list = mats.map(m => ({ name: m.name, sub: matSub(m), right: `${rupees(m.price)} / ${m.unit}`, group: m.cat, text: matText(m),
-      row: { name: [m.name, m.size].filter(Boolean).join(', '), vendor: m.vendor, phone: m.phone, unit: m.unit, rate: m.price, gst: m.gst, lead: m.lead, note: [m.brand, m.code].filter(Boolean).join(' '), mid: m.id } }));
+      row: { name: [m.name, m.size].filter(Boolean).join(', '), vendor: m.vendor, phone: m.phone, unit: m.unit, rate: m.price, pack: m.pack || '', per: +m.per || 0, gst: m.gst, lead: m.lead, note: [m.brand, m.code].filter(Boolean).join(' '), mid: m.id } }));
     else {
       const walk = (n, trade, path) => [...(n.items || []).filter(it => it[0]).map(it => ({ name: it[0], sub: [trade, ...path].join(' › '), right: `${num(+it[1] || 0)} ${it[2] || ''}`, group: trade, text: [it[0], trade, ...path].join(' ').toLowerCase(),
         used: !order && cur.purchases.some(x => x.bid === it[5]), on: order ? cur.works.orders.filter(o => o.state !== 'cancelled' && o.items.some(x => x.bid === it[5])).map(orderNo).join(', ') : '', row: { name: it[0], room: path.join(', '), qty: +it[1] || 0, unit: it[2] || 'nos', bid: it[5], bq: +it[1] || 0 } })),
@@ -1599,6 +1639,20 @@
   const matSub = m => [m.brand, m.code, m.size].filter(Boolean).join(' · ');
   const matText = m => [m.name, m.cat, m.brand, m.code, m.size, m.vendor, m.note].join(' ').toLowerCase();
   const matBox = $('matDialog'), matForm = $('matForm');
+  // the price per piece and per sq ft, when the area of one is known
+  const matPerText = m => {
+    const per = +m.per || 0, price = +m.price || 0, pack = packOf(m);
+    if (!per) return '';
+    if (!price) return `One ${pack} covers ${num(per)} sq ft.`;
+    return sameU(m.unit, pack) ? `One ${pack} covers ${num(per)} sq ft, so ${rupees2(price / per)} per sq ft.` : `${rupees2(price * per)} per ${pack} of ${num(per)} sq ft.`;
+  };
+  const matPerNote = () => {
+    const f = matForm.elements, t = matPerText({ per: f.per.value, price: f.price.value, unit: f.unit.value, pack: f.pack.value });
+    $('matPerNote').textContent = t; $('matPerNote').hidden = !t;
+  };
+  matForm.addEventListener('input', matPerNote);
+  // the size typed: work out the area of one, unless it is filled in already
+  matForm.elements.size.addEventListener('change', () => { const f = matForm.elements.per, a = sizeArea(matForm.elements.size.value); if (a && !+f.value) { f.value = a; matPerNote(); } });
   const matFields = () => [...matForm.elements].filter(el => el.name);
   let matCur = null, matPhoto = ''; // the material being edited (null: a new one), and the photo on the form
   function drawMats() {
@@ -1610,7 +1664,7 @@
         <div class="ad-mat-pic">${m.photo && PH(m.photo) ? `<img src="${esc(PH(m.photo))}" alt="" loading="lazy">` : '<i class="fa-solid fa-swatchbook"></i>'}</div>
         <div><h3>${esc(m.name)}</h3><p>${esc([m.cat, matSub(m)].filter(Boolean).join(' · '))}</p>${m.note ? `<p>${esc(m.note)}</p>` : ''}</div>
         <div class="ad-num"><span>${esc(m.vendor || 'No vendor yet')}</span>${m.phone ? `<a href="tel:${esc(m.phone.replace(/[^\d+]/g, ''))}">${esc(m.phone)}</a>` : ''}${+m.lead ? `<span>${+m.lead} days to deliver</span>` : ''}</div>
-        <div class="ad-num">Buying price<b>${rupees(m.price)} / ${esc(m.unit)}</b>${+m.gst ? `<span>plus ${+m.gst}% GST</span>` : ''}</div>
+        <div class="ad-num">Buying price<b>${rupees(m.price)} / ${esc(m.unit)}</b>${+m.gst ? `<span>plus ${+m.gst}% GST</span>` : ''}${matPerText(m) ? `<span>${esc(matPerText(m))}</span>` : ''}</div>
         <div class="ad-actions">${safeLink(m.link) ? `<a class="ad-btn ghost small" href="${esc(safeLink(m.link))}" target="_blank" rel="noopener">Website</a>` : ''}<button class="ad-btn small" data-matedit="${esc(m.id)}" type="button"><i class="fa-solid fa-pen"></i> Edit</button></div>
       </article>`).join('') || `<p class="pt-empty">${mats.length ? 'No material matches.' : 'No materials yet. Add the ones the studio uses often, such as tiles, laminates, hardware and lights.'}</p>`;
   }
@@ -1648,7 +1702,7 @@
     $('matTitle').textContent = m ? 'Edit material' : 'Add a material';
     $('matDel').hidden = !m;
     if (m) matFields().forEach(el => { el.value = el.type === 'number' ? +m[el.name] || '' : el.name === 'vendor' ? venKey(m.vendor) : m[el.name] ?? ''; });
-    venNewBox();
+    venNewBox(); matPerNote();
     $('matCats').innerHTML = [...new Set([...mats.map(x => x.cat).filter(Boolean), ...MAT_TYPES])].map(c => `<option value="${esc(c)}">`).join('');
     showMatPhoto(); matBox.showModal(); matForm.elements.name.focus();
   }
