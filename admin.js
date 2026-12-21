@@ -1345,7 +1345,7 @@
   //   its own, whose amount is then the cost; { own, sentAfter } = the studio changed the BOQ by hand, and sentAfter is
   //   the client's last approved version when that was sent. The client approves the cost with the BOQ (portalBoq.changeState).
   // order: { id, no, rev, state, date, issued, vendor, phone, address, gstin, work, site, start, finish, gst, items, stages, terms, note, paysAdded }
-  //   state = draft, issued, done or cancelled; only a draft can be edited. items: { id, name, spec, qty, unit, rate, bid, bq }
+  //   state = draft, issued, done or cancelled; only a draft can be edited. items: { id, name, spec, qty, unit, rate, pack, per, bid, bq }
   const workFile = id => `works/${id}.json`;
   const CHANGE_BY = ['Client', 'Studio', 'Site condition', 'Vendor'];
   const money = n => (n < 0 ? '−' : '') + rupees(Math.abs(n));
@@ -1473,6 +1473,8 @@
     if (!it) return 'No longer in the BOQ';
     return [(+it[1] || 0) !== +x.bq ? `The BOQ quantity is now ${num(+it[1] || 0)} ${it[2] || ''}` : '', +x.rate > (+it[3] || 0) && String(x.unit).trim() === String(it[2] || '').trim() ? `Above the client’s rate of ${rupees(it[3])}` : ''].filter(Boolean).join('. ');
   };
+  // under the pieces-or-area box: what it counts
+  const woAltText = x => (!(+x.per > 0) ? 'Enter the area of one' : byPack(x) ? 'sq ft needed' : plural(packOf(x)));
   const stageSum = o => o.stages.reduce((s, p) => s + (+p.pct || 0), 0);
   const orderFoot = o => { const t = orderSums(o); return `${t.gst ? `<div class="ad-sum"><span>Total before GST</span><b>${rupees(t.base)}</b></div><div class="ad-sum"><span>GST ${+o.gst}%</span><b>${rupees(t.gst)}</b></div>` : ''}<div class="ad-sum ad-grand"><span>Order total</span><b>${rupees(t.total)}</b></div>`; };
   const stageNote = o => (!o.stages.length || Math.abs(stageSum(o) - 100) < 0.01 ? '' : `The stages add up to ${round2(stageSum(o))}%. They should add up to 100%.`);
@@ -1506,12 +1508,15 @@
           </div>
           <h3>Items</h3>
           ${o.items.length ? `<div class="ad-table-wrap"><table class="ad-table">
-            <thead><tr><th>Item</th><th>Where / specification</th><th class="n">Qty</th><th>Unit</th><th class="n">Vendor rate (₹)</th><th class="n">Amount</th><th></th></tr></thead>
+            <thead><tr><th>Item</th><th>Where / specification</th><th class="n">Qty</th><th>Unit</th><th>Sold as</th><th class="n">Area of one (sq ft)</th><th class="n">Pieces or area</th><th class="n">Vendor rate (₹)</th><th class="n">Amount</th><th></th></tr></thead>
             <tbody>${o.items.map((x, k) => `<tr>
               <td><input class="w-name" data-wi="${i}:${k}:name" value="${esc(x.name)}" aria-label="Item"><small class="ad-wk-note" data-winote="${i}:${k}">${esc(itemNote(x))}</small></td>
               <td><input class="w-cat" data-wi="${i}:${k}:spec" value="${esc(x.spec || '')}" aria-label="Where or specification"></td>
               <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:qty" value="${x.qty || ''}" aria-label="Quantity"></td>
               <td><input class="w-unit" data-wi="${i}:${k}:unit" value="${esc(x.unit || '')}" aria-label="Unit"></td>
+              <td><input class="w-unit" data-wi="${i}:${k}:pack" value="${esc(x.pack || '')}" list="matPacks" placeholder="sheet" aria-label="Sold as"></td>
+              <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:per" value="${x.per || ''}" aria-label="Area of one, in sq ft"></td>
+              <td class="n"><input class="w-num" type="number" min="0" step="any" data-wialt="${i}:${k}" value="${altVal(x)}" aria-label="${esc(altLabel(x))}"${+x.per > 0 ? '' : ' disabled'}><small class="ad-wk-note" data-wialtl="${i}:${k}">${esc(woAltText(x))}</small></td>
               <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:rate" value="${x.rate || ''}" aria-label="Vendor rate"></td>
               <td class="calc" data-wiamt="${i}:${k}">${rupees((+x.qty || 0) * (+x.rate || 0))}</td>
               <td><button class="ad-icon del" data-widel="${i}:${k}" type="button" aria-label="Delete ${esc(x.name || 'item')}"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div>` : '<p class="pt-empty">No items yet.</p>'}
@@ -1556,7 +1561,16 @@
 
   // typing: refresh the worked-out figures in place, so the box being typed in keeps its focus
   $('edPanel').addEventListener('input', e => {
-    const el = e.target, d = el.dataset, key = ['ch', 'wo', 'wi', 'ws'].find(k => d[k] !== undefined);
+    const el = e.target, d = el.dataset;
+    if (d.wialt !== undefined) { // pieces or area typed: the quantity follows (whole pieces when it is bought by the piece)
+      const [oi, k] = d.wialt.split(':'), x = cur.works.orders[+oi].items[+k], q = document.querySelector(`[data-wi="${oi}:${k}:qty"]`);
+      if (!(+x.per > 0) || !q) return;
+      const v = Math.max(0, +el.value || 0);
+      q.value = (byPack(x) ? Math.ceil(round2(v / x.per)) : round2(v * x.per)) || '';
+      q.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    const key = ['ch', 'wo', 'wi', 'ws'].find(k => d[k] !== undefined);
     if (!key) return;
     const [i, a, b] = d[key].split(':'), set = (k, html, at = i) => { const n = document.querySelector(`[data-${k}="${at}"]`); if (n) n.innerHTML = html; };
     const v = el.type === 'number' ? Math.max(0, +el.value || 0) : el.type === 'date' ? el.value || null : el.value;
@@ -1573,7 +1587,14 @@
     if (key === 'wo') o[a] = v; else (key === 'wi' ? o.items : o.stages)[+a][b] = v;
     const t = orderSums(o);
     set('woname', `${orderNo(o)} · ${esc(o.vendor || 'No vendor yet')}`); set('wosub', orderSub(o)); set('woamt', rupees(t.total)); set('wofoot', orderFoot(o)); set('wsnote', stageNote(o));
-    if (key === 'wi') { const x = o.items[+a]; set('wiamt', rupees((+x.qty || 0) * (+x.rate || 0)), `${i}:${a}`); set('winote', esc(itemNote(x)), `${i}:${a}`); }
+    if (key === 'wi') { const x = o.items[+a]; set('wiamt', rupees((+x.qty || 0) * (+x.rate || 0)), `${i}:${a}`); set('winote', esc(itemNote(x)), `${i}:${a}`);
+      const alt = document.querySelector(`[data-wialt="${i}:${a}"]`);
+      if (alt) {
+        alt.disabled = !(+x.per > 0); alt.setAttribute('aria-label', altLabel(x));
+        if (document.activeElement !== alt) alt.value = altVal(x);
+        set('wialtl', esc(woAltText(x)), `${i}:${a}`);
+      }
+    }
     o.stages.forEach((p, k) => set('wsamt', rupees(t.total * (+p.pct || 0) / 100), `${i}:${k}`));
   });
   function issueOrder(o) {

@@ -241,6 +241,13 @@
     Promise.race([Promise.all([ready, fonts]), new Promise(r => setTimeout(r, 8000))]).then(() => { try { w.focus(); w.print(); } catch (e) { /* the button in the page still works */ } });
   }
   // a vendor work order (staff page): its sums, and its PDF. Call workOrder straight from a click
+  // a work order item sold as sheets, boxes…: the other count, after the unit ("sq ft" → "13 sheets", "sheet" → "416 sq ft")
+  const pieceNote = x => {
+    const q = +x.qty || 0, per = +x.per || 0, pack = String(x.pack || '').trim() || 'piece', r2 = n => (Math.round(n * 100) / 100).toLocaleString('en-IN');
+    if (!q || !per) return '';
+    const byPack = String(x.unit || '').trim().toLowerCase() === pack.toLowerCase();
+    return `<br><small>${byPack ? `${r2(q * per)} sq ft` : `${r2(q / per)} ${esc(/(s|x|ch|sh)$/i.test(pack) ? `${pack}es` : `${pack}s`)}`} (${r2(per)} sq ft each)</small>`;
+  };
   const orderSums = o => { const base = (o.items || []).reduce((s, x) => s + (+x.qty || 0) * (+x.rate || 0), 0), gst = base * Math.max(0, +o.gst || 0) / 100; return { base, gst, total: base + gst }; };
   function workOrder(o, no) {
     const w = window.open('', '_blank');
@@ -253,7 +260,7 @@
       ${say ? `<p class="stamp draft"><b>${say[0]}</b>${say[1]}</p>` : ''}
       <table class="facts"><tbody>${facts.map((f, n) => (n % 2 ? '' : `<tr>${[f, facts[n + 1] || ['', '']].map(([k, v]) => `<td>${k}</td><td><b>${esc(v)}</b></td>`).join('')}</tr>`)).join('')}</tbody></table>
       <h2>Items</h2>
-      ${table(['No.', 'Item', 'Qty', 'Unit', 'Rate', 'Amount'], (o.items || []).map((x, n) => [n + 1, `<b>${esc(x.name)}</b>${x.spec ? `<br>${esc(x.spec)}` : ''}`, (+x.qty || 0).toLocaleString('en-IN'), esc(x.unit), `₹${(+x.rate || 0).toLocaleString('en-IN')}`, `<b>${rupees((+x.qty || 0) * (+x.rate || 0))}</b>`]), [2, 4, 5])}
+      ${table(['No.', 'Item', 'Qty', 'Unit', 'Rate', 'Amount'], (o.items || []).map((x, n) => [n + 1, `<b>${esc(x.name)}</b>${x.spec ? `<br>${esc(x.spec)}` : ''}`, (+x.qty || 0).toLocaleString('en-IN'), esc(x.unit) + pieceNote(x), `₹${(+x.rate || 0).toLocaleString('en-IN')}`, `<b>${rupees((+x.qty || 0) * (+x.rate || 0))}</b>`]), [2, 4, 5])}
       ${t.gst ? `<p class="total"><span>Total before GST</span><b>${rupees(t.base)}</b></p><p class="total"><span>GST ${+o.gst}%</span><b>${rupees(t.gst)}</b></p>` : ''}
       <p class="total"><span>Order total${t.gst ? ' including GST' : ''}</span><b>${rupees(t.total)}</b></p>
       ${(o.stages || []).length ? `<h2>Payment stages</h2>${table(['Stage', 'Share', `Amount${t.gst ? ' with GST' : ''}`], o.stages.map(p => [`<b>${esc(p.name)}</b>`, `${+(+p.pct || 0).toFixed(2)}%`, `<b>${rupees(t.total * (+p.pct || 0) / 100)}</b>`]), [1, 2])}` : ''}
