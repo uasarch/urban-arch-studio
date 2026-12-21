@@ -1031,7 +1031,7 @@
   // Buying prices never go in the project's own record, because a client's login can read that whole record. They are
   // files in the studio-library folder of private storage, which only staff can read (see DB.studioFile).
   // material: { id, name, cat, brand, code, size, unit, price, pack, per, gst, vendor, phone, lead, link, note, photo }
-  // purchase: { id, name, room, vendor, phone, qty, unit, rate, pack, per, gst, need, lead, ordered, due, gotQty, got, note, mid, bid, bq }
+  // purchase: { id, name, room, vendor, phone, qty, unit, rate, pack, per, pu, wo, wid, woNo, gst, need, lead, ordered, due, gotQty, got, note, mid, bid, bq }
   //   mid = the material it came from; bid = its BOQ item, and bq the BOQ quantity when it was brought in.
   //   Its state isn't stored: it follows from the dates and the quantity received.
   const MATS = 'materials.json', buyFile = id => `purchases/${id}.json`;
@@ -1161,7 +1161,7 @@
     const S = k => rupees(buyIn(k).reduce((s, x) => s + priceOf(x), 0));
     return `<div class="ad-sum"><span>Still to order</span><b>${S('todo')}</b></div><div class="ad-sum"><span>On the way</span><b>${S('way')}</b></div><div class="ad-sum"><span>Received</span><b>${S('got')}</b></div><div class="ad-sum ad-grand"><span>All purchases including GST</span><b>${S('all')}</b></div>`;
   };
-  const buySub = x => esc([x.room, x.vendor].map(s => String(s || '').trim()).filter(Boolean).join(' · '));
+  const buySub = x => esc([x.room, x.vendor, x.woNo && `From ${x.woNo}`].map(s => String(s || '').trim()).filter(Boolean).join(' · '));
   const buyAct = (x, i) => ({ todo: `<button class="ad-btn ghost small" data-bydo="${i}:ordered" type="button">Mark ordered</button>`, way: `<button class="ad-btn ghost small" data-bydo="${i}:got" type="button">Mark received</button>`, got: '' }[buyState(x).seg]);
   const buyBoqNote = x => { // the BOQ changed after this was brought in
     const it = x.bid && byId(cur.boqDraft, x.bid);
@@ -1310,7 +1310,39 @@
     $('buyGroup').innerHTML = `<option value="">All</option>${[...new Set(list.map(x => x.group).filter(Boolean))].map(g => `<option>${esc(g)}</option>`).join('')}`;
     drawBuyPick(); buyBox.showModal(); $('buySearch').focus();
   }
-  const buyPickCount = () => { const n = buyPick.on.size; $('buyAdd').disabled = !n; $('buyAdd').textContent = n ? `Add ${n} item${n === 1 ? '' : 's'}` : 'Tick an item'; };
+  // a work order's items into the purchases: { wo, wid } links each purchase to its item, so pressing it again updates them
+  async function openWoBuys(o) {
+    if (cur.buyLoad !== 'ready') { cur.buyLoad = ''; await loadBuys(); }
+    if (cur.buyLoad !== 'ready') return toast('The purchases could not be loaded. Check the internet connection.');
+    const items = o.items.filter(x => x.name.trim());
+    if (!items.length) return toast('This order has no items yet.');
+    const list = items.map(x => ({ name: x.name, sub: x.spec || '', right: `${num(+x.qty || 0)} ${x.unit || ''}`, text: `${x.name} ${x.spec || ''}`.toLowerCase(), row: x }));
+    buyPick = { list, on: new Set(list.map((x, n) => (cur.purchases.some(b => b.wo === o.id && b.wid === x.row.id) ? n : -1)).filter(n => n >= 0)), sync: o };
+    if (!buyPick.on.size) list.forEach((x, n) => buyPick.on.add(n)); // the first time: all of them
+    $('buyTitle').textContent = `${orderNo(o)} into the purchases`;
+    $('buyNote').textContent = 'Tick the items the studio buys for this order. Their quantity, unit, rate and GST go into the purchases, with the order’s vendor; press this again after changing the order and they are updated. Order dates and quantities received stay as they are. Untick an item to take it out of the purchases, unless it has already been ordered.';
+    $('buySearch').value = ''; $('buyGroup').innerHTML = '<option value="">All</option>';
+    drawBuyPick(); buyBox.showModal(); $('buySearch').focus();
+  }
+  function syncWoBuys() {
+    const o = buyPick.sync, P = cur.purchases, on = new Set([...buyPick.on].map(n => buyPick.list[n].row.id));
+    let added = 0, updated = 0, kept = 0;
+    buyChange(() => {
+      o.items.filter(x => on.has(x.id)).forEach(x => {
+        const v = { name: x.name.trim(), room: x.spec || '', vendor: o.vendor, phone: o.phone, qty: +x.qty || 0, unit: x.unit || 'nos', rate: +x.rate || 0, gst: +o.gst || 0, pack: x.pack || '', per: +x.per || 0, pu: x.pu || '', woNo: orderNo(o) };
+        const b = P.find(y => y.wo === o.id && y.wid === x.id);
+        if (b) { Object.assign(b, v); updated++; } else { P.push(newBuy({ ...v, wo: o.id, wid: x.id, need: isDate(o.start) ? o.start : null })); added++; }
+      });
+      for (let k = P.length - 1; k >= 0; k--) { // unticked, or no longer on the order
+        const b = P[k];
+        if (b.wo !== o.id || on.has(b.wid)) continue;
+        if (b.ordered || b.got || +b.gotQty) kept++; else P.splice(k, 1);
+      }
+    });
+    buyBox.close();
+    toast([added && `${added} added`, updated && `${updated} updated`].filter(Boolean).join(', ') + ' in the purchases.' + (kept ? ` ${kept} already ordered stayed; delete ${kept === 1 ? 'it' : 'them'} on the Purchases tab if not needed.` : '') + ' Save to keep it.');
+  }
+  const buyPickCount = () => { const n = buyPick.on.size; if (buyPick.sync) { $('buyAdd').disabled = false; $('buyAdd').textContent = `Update purchases (${n} item${n === 1 ? '' : 's'})`; return; } $('buyAdd').disabled = !n; $('buyAdd').textContent = n ? `Add ${n} item${n === 1 ? '' : 's'}` : 'Tick an item'; };
   function drawBuyPick() {
     const words = $('buySearch').value.toLowerCase().split(/\s+/).filter(Boolean), g = $('buyGroup').value;
     const hits = buyPick.list.map((x, n) => ({ x, n })).filter(({ x }) => (!g || x.group === g) && words.every(w => x.text.includes(w)));
@@ -1328,6 +1360,7 @@
   });
   $('buyClose').addEventListener('click', () => buyBox.close());
   $('buyAdd').addEventListener('click', () => {
+    if (buyPick.sync) return syncWoBuys();
     const o = buyPick.order;
     if (o) {
       const items = [...buyPick.on].sort((a, b) => a - b).map(n => { const r = buyPick.list[n].row; return r.mid // from the library: its buying price, brand and code, and what each one is
@@ -1546,6 +1579,7 @@
           ${off && o.state !== 'cancelled' && !o.paysAdded ? btn('data-wopays', 'fa-indian-rupee-sign', 'Add to vendor payments') : ''}
           ${o.state === 'issued' && wa ? `<a class="ad-btn ghost small" href="https://wa.me/${wa}?text=${encodeURIComponent(`Work order ${name}${o.work ? ` for ${o.work}` : ''}${o.site ? `, ${o.site}` : ''}. The PDF is attached. Please check it and confirm.\n\nUrban Arch Studio`)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp the vendor</a>` : ''}
           ${off ? btn('data-worev', 'fa-pen', 'Revise') : ''}
+          ${o.state !== 'cancelled' && o.items.length ? btn('data-wobuy', 'fa-cart-shopping', 'Update purchases') : ''}
           ${o.state === 'issued' ? btn('data-wocancel', 'fa-ban', 'Cancel order') : ''}
         </div>
         ${off ? `<p class="ad-hint">This order is locked so that it matches what the vendor has. To change it, press Revise: it becomes ${orderNo({ ...o, rev: (+o.rev || 0) + 1 })}.${o.paysAdded ? ' Its payments are on the Payments tab, under “Payments to vendors”.' : ''}</p>` : ''}`}
@@ -1643,6 +1677,7 @@
       workOpen = new Set([o.id]); workChange(() => L.push(o)); focus(`[data-venpick="wo:${L.length - 1}"]`);
     }
     else if (d.wofrom) openBuyPick('boq', at('wofrom'));
+    else if (d.wobuy) { const o = at('wobuy'); busy(() => openWoBuys(o)); }
     else if (d.wolib) { const o = at('wolib'); busy(async () => { await loadMats(); openBuyPick('lib', o); }); }
     else if (d.woitem) { const o = at('woitem'); workChange(() => o.items.push({ id: newId(), name: '', spec: '', qty: 0, unit: 'nos', rate: 0 })); focus(`[data-wi="${d.woitem}:${o.items.length - 1}:name"]`); }
     else if (d.widel) workChange(() => at('widel').items.splice(sub('widel'), 1));
