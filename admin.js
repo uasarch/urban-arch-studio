@@ -1686,7 +1686,7 @@
         <div><h3>${esc(m.name)}</h3><p>${esc([m.cat, matSub(m)].filter(Boolean).join(' · '))}</p>${m.note ? `<p>${esc(m.note)}</p>` : ''}</div>
         <div class="ad-num"><span>${esc(m.vendor || 'No vendor yet')}</span>${m.phone ? `<a href="tel:${esc(m.phone.replace(/[^\d+]/g, ''))}">${esc(m.phone)}</a>` : ''}${+m.lead ? `<span>${+m.lead} days to deliver</span>` : ''}</div>
         <div class="ad-num">Buying price<b>${rupees(m.price)} / ${esc(m.unit)}</b>${+m.gst ? `<span>plus ${+m.gst}% GST</span>` : ''}${matPerText(m) ? `<span>${esc(matPerText(m))}</span>` : ''}</div>
-        <div class="ad-actions">${safeLink(m.link) ? `<a class="ad-btn ghost small" href="${esc(safeLink(m.link))}" target="_blank" rel="noopener">Website</a>` : ''}<button class="ad-btn small" data-matedit="${esc(m.id)}" type="button"><i class="fa-solid fa-pen"></i> Edit</button></div>
+        <div class="ad-actions">${safeLink(m.link) ? `<a class="ad-btn ghost small" href="${esc(safeLink(m.link))}" target="_blank" rel="noopener">Website</a>` : ''}<button class="ad-btn ghost small" data-matcopy="${esc(m.id)}" type="button" aria-label="Copy ${esc(m.name)}"><i class="fa-solid fa-copy"></i> Copy</button><button class="ad-btn small" data-matedit="${esc(m.id)}" type="button"><i class="fa-solid fa-pen"></i> Edit</button></div>
       </article>`).join('') || `<p class="pt-empty">${mats.length ? 'No material matches.' : 'No materials yet. Add the ones the studio uses often, such as tiles, laminates, hardware and lights.'}</p>`;
   }
   $('openMats').addEventListener('click', () => busy(async () => { await loadMats(); $('matSearch').value = ''; $('matCat').innerHTML = ''; drawMats(); showView('matView'); loadVens(); }));
@@ -1721,14 +1721,27 @@
     matCur = m; matPhoto = (m && m.photo) || '';
     matForm.reset(); matSay(''); venList();
     $('matTitle').textContent = m ? 'Edit material' : 'Add a material';
-    $('matDel').hidden = !m;
+    $('matDel').hidden = $('matCopy').hidden = !m;
     if (m) matFields().forEach(el => { el.value = el.type === 'number' ? +m[el.name] || '' : el.name === 'vendor' ? venKey(m.vendor) : m[el.name] ?? ''; });
     venNewBox(); matPerNote();
     $('matCats').innerHTML = [...new Set([...mats.map(x => x.cat).filter(Boolean), ...MAT_TYPES])].map(c => `<option value="${esc(c)}">`).join('');
     showMatPhoto(); matBox.showModal(); matForm.elements.name.focus();
   }
   $('matAdd').addEventListener('click', () => editMat(null));
-  $('matList').addEventListener('click', e => { const b = e.target.closest('[data-matedit]'); if (b) editMat(mats.find(m => m.id === b.dataset.matedit)); });
+  // a copy: the form keeps what is in it (with any changes not yet saved) and saves as a new material
+  function copyMat() {
+    const f = matForm.elements.name;
+    matCur = null; matSay('');
+    $('matTitle').textContent = 'Copy of a material'; $('matDel').hidden = $('matCopy').hidden = true;
+    f.value = `${f.value.trim()} (copy)`.trim(); f.focus(); f.select();
+  }
+  $('matList').addEventListener('click', e => {
+    const b = e.target.closest('[data-matedit], [data-matcopy]');
+    if (!b) return;
+    editMat(mats.find(m => m.id === (b.dataset.matedit || b.dataset.matcopy)));
+    if (b.dataset.matcopy) copyMat();
+  });
+  $('matCopy').addEventListener('click', copyMat);
   $('matClose').addEventListener('click', () => matBox.close());
   $('matFile').addEventListener('change', async e => {
     const f = e.target.files[0];
@@ -1745,7 +1758,8 @@
       matsVer = await DB.saveStudioFile(MATS, { items: list }, matsVer);
       mats = list; drawMats(); matBox.close(); toast(done);
     } catch (x) { matSay(x.message || 'Something went wrong. Please try again.'); return; }
-    if (dropPhoto()) await DB.removeFiles({ photos: [dropPhoto()] });
+    const gone = dropPhoto();
+    if (gone && !mats.some(m => m.photo === gone)) await DB.removeFiles({ photos: [gone] }); // a copy can share the photo
   });
   matForm.addEventListener('submit', e => {
     e.preventDefault();
