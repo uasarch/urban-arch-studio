@@ -318,3 +318,4 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-wk-ticks input { width: 18px; height: 18px; accent-color: var(--ink); }
 #matPerNote { margin: 0; }
 .ad-wk-note.muted { color: var(--muted); }
+.ad-table select.w-unit { width: 108px; }

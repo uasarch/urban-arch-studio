@@ -1516,6 +1516,13 @@
     if (!it) return 'No longer in the BOQ';
     return [(+it[1] || 0) !== +x.bq ? `The BOQ quantity is now ${num(+it[1] || 0)} ${it[2] || ''}` : '', +x.rate > (+it[3] || 0) && String(x.unit).trim() === String(it[2] || '').trim() ? `Above the client’s rate of ${rupees(it[3])}` : ''].filter(Boolean).join('. ');
   };
+  // a drop-down of the usual units; a unit typed before that isn't on it stays as its own option, and "Other…" asks for one
+  const UNITS = ['sq ft', 'rft', 'nos', 'sheet', 'box', 'sets', 'piece', 'length', 'roll', 'bag', 'kg', 'litre', 'sqm', 'rmt', 'cum', 'lump sum'];
+  const unitSelect = (attr, v) => {
+    const cur = String(v || '').trim(), hit = UNITS.find(u => sameU(u, cur));
+    const opts = [...(cur && !hit ? [cur] : []), ...UNITS];
+    return `<select class="w-unit" ${attr} aria-label="Unit">${opts.map(u => `<option${u === (hit || cur) ? ' selected' : ''}>${esc(u)}</option>`).join('')}<option value="__other">Other…</option></select>`;
+  };
   // under the pieces-or-area box: what it counts
   const woAltText = x => (!(+x.per > 0) ? 'Enter what each one is' : byPack(x) ? `${puOf(x)} needed` : plural(packOf(x)));
   const stageSum = o => o.stages.reduce((s, p) => s + (+p.pct || 0), 0);
@@ -1556,7 +1563,7 @@
               <td><input class="w-name" data-wi="${i}:${k}:name" value="${esc(x.name)}" aria-label="Item"><small class="ad-wk-note" data-winote="${i}:${k}">${esc(itemNote(x))}</small></td>
               <td><input class="w-cat" data-wi="${i}:${k}:spec" value="${esc(x.spec || '')}" aria-label="Where or specification"></td>
               <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:qty" value="${x.qty || ''}" aria-label="Quantity"></td>
-              <td><input class="w-unit" data-wi="${i}:${k}:unit" value="${esc(x.unit || '')}" aria-label="Unit"></td>
+              <td>${unitSelect(`data-wi="${i}:${k}:unit"`, x.unit)}</td>
               <td><input class="w-unit" data-wi="${i}:${k}:pack" value="${esc(x.pack || '')}" list="matPacks" placeholder="sheet" aria-label="Sold as"></td>
               <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:per" value="${x.per || ''}" aria-label="Each one is"><input class="w-unit" data-wi="${i}:${k}:pu" value="${esc(x.pu || '')}" list="matUnits" placeholder="sq ft" aria-label="Measured in"></td>
               <td class="n"><input class="w-num" type="number" min="0" step="any" data-wialt="${i}:${k}" value="${altVal(x)}" aria-label="${esc(altLabel(x))}"${+x.per > 0 ? '' : ' disabled'}><small class="ad-wk-note muted" data-wialtl="${i}:${k}">${esc(woAltText(x))}</small></td>
@@ -1616,6 +1623,12 @@
     }
     const key = ['ch', 'wo', 'wi', 'ws'].find(k => d[k] !== undefined);
     if (!key) return;
+    if (el.value === '__other') { // a unit not on the list
+      const [oi, k] = d.wi.split(':'), was = cur.works.orders[+oi].items[+k].unit, u = (prompt('Unit', '') || '').trim();
+      if (u && !UNITS.some(x => sameU(x, u))) el.insertAdjacentHTML('afterbegin', `<option>${esc(u)}</option>`);
+      el.value = u ? (UNITS.find(x => sameU(x, u)) || u) : (UNITS.find(x => sameU(x, was)) || was);
+      if (!u) return;
+    }
     const [i, a, b] = d[key].split(':'), set = (k, html, at = i) => { const n = document.querySelector(`[data-${k}="${at}"]`); if (n) n.innerHTML = html; };
     const v = el.type === 'number' ? Math.max(0, +el.value || 0) : el.type === 'date' ? el.value || null : el.value;
     cur.worksDirty = true; setDirty(true);
