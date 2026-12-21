@@ -1031,13 +1031,15 @@
   // Buying prices never go in the project's own record, because a client's login can read that whole record. They are
   // files in the studio-library folder of private storage, which only staff can read (see DB.studioFile).
   // material: { id, name, cat, brand, code, size, unit, price, pack, per, gst, vendor, phone, lead, link, note, photo }
-  // purchase: { id, name, room, vendor, phone, qty, unit, rate, pack, per, pu, wo, wid, woNo, gst, need, lead, ordered, due, gotQty, got, note, mid, bid, bq }
+  // purchase: { id, name, room, vendor, phone, qty, unit, rate, ru (the unit the rate is per; empty: the quantity's), pack, per, pu, wo, wid, woNo, gst, need, lead, ordered, due, gotQty, got, note, mid, bid, bq }
   //   mid = the material it came from; bid = its BOQ item, and bq the BOQ quantity when it was brought in.
   //   Its state isn't stored: it follows from the dates and the quantity received.
   const MATS = 'materials.json', buyFile = id => `purchases/${id}.json`;
   const addDays = (iso, n) => { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   const isDate = s => /^[12]\d{3}-\d\d-\d\d$/.test(s || ''); // false while a year is still being typed
-  const priceOf = x => (+x.qty || 0) * (+x.rate || 0) * (1 + (+x.gst || 0) / 100);
+  // quantity × rate, the quantity first turned into the unit the rate is per (ru), e.g. sheets into sq ft (portal-report.js)
+  const lineAmt = x => window.UASReport.lineAmt(x);
+  const priceOf = x => lineAmt(x) * (1 + (+x.gst || 0) / 100);
   // Sold by the piece, priced by area (or the other way round): pack = what one piece is called (sheet, box…) and
   // per = how much one is, in pu (sq ft, rft, kg, litre…). A purchase keeps its quantity in its own unit; the other figure
   // is worked out. Older entries have no pu: they were sq ft, or the price unit when priced by measure.
@@ -1195,6 +1197,7 @@
           ${buyField(i, 'qty', 'Quantity', x.qty || '', numAt)}
           ${buyField(i, 'unit', 'Unit', x.unit, 'list="matUnits"')}
           ${buyField(i, 'rate', 'Buying price (₹)', x.rate || '', numAt)}
+          ${buyField(i, 'ru', 'Price is per', x.ru || '', `list="matUnits" placeholder="${esc(x.unit || 'same as quantity')}"`)}
           ${buyField(i, 'pack', 'Sold as', x.pack || '', 'list="matPacks" placeholder="e.g. sheet, box"')}
           ${buyField(i, 'per', 'Each one is', x.per || '', `${numAt} placeholder="e.g. 32"`)}
           ${buyField(i, 'pu', 'Measured in', x.pu || '', `list="matUnits" placeholder="${esc(puOf(x))}"`)}
@@ -1245,7 +1248,8 @@
       if (document.activeElement !== alt) alt.value = altVal(x);
       set('byaltl', altLabel(x));
     }
-    set('byamt', rupees(priceOf(x))); set('bychip', chipOf(buyState(x))); set('byact', buyAct(x, i));
+    set('byamt', rupees(priceOf(x)));
+    const ru = document.querySelector(`[data-by="${i}:ru"]`); if (ru) ru.placeholder = x.unit || 'same as quantity'; set('bychip', chipOf(buyState(x))); set('byact', buyAct(x, i));
     $('buySegs').innerHTML = buySegs(); $('buySums').innerHTML = buySums();
   }
   $('edPanel').addEventListener('input', e => {
@@ -1295,7 +1299,7 @@
   function openBuyPick(from, order) { // order: the items go on this work order, not into the purchases
     let list;
     if (from === 'lib') list = mats.map(m => ({ name: m.name, sub: [matSub(m), order && m.vendor].filter(Boolean).join(' · '), right: `${rupees(m.price)} / ${m.unit}`, group: m.cat, text: matText(m),
-      row: { name: [m.name, m.size].filter(Boolean).join(', '), vendor: m.vendor, phone: m.phone, unit: m.unit, rate: m.price, pack: m.pack || '', per: +m.per || 0, pu: m.pu || '', gst: m.gst, lead: m.lead, note: [m.brand, m.code].filter(Boolean).join(' '), mid: m.id } }));
+      row: { name: [m.name, m.size].filter(Boolean).join(', '), vendor: m.vendor, phone: m.phone, unit: m.unit, rate: m.price, ru: m.unit || '', pack: m.pack || '', per: +m.per || 0, pu: m.pu || '', gst: m.gst, lead: m.lead, note: [m.brand, m.code].filter(Boolean).join(' '), mid: m.id } }));
     else {
       const walk = (n, trade, path) => [...(n.items || []).filter(it => it[0]).map(it => ({ name: it[0], sub: [trade, ...path].join(' › '), right: `${num(+it[1] || 0)} ${it[2] || ''}`, group: trade, text: [it[0], trade, ...path].join(' ').toLowerCase(),
         used: !order && cur.purchases.some(x => x.bid === it[5]), on: order ? cur.works.orders.filter(o => o.state !== 'cancelled' && o.items.some(x => x.bid === it[5])).map(orderNo).join(', ') : '', row: { name: it[0], room: path.join(', '), qty: +it[1] || 0, unit: it[2] || 'nos', bid: it[5], bq: +it[1] || 0 } })),
@@ -1329,7 +1333,7 @@
     let added = 0, updated = 0, kept = 0;
     buyChange(() => {
       o.items.filter(x => on.has(x.id)).forEach(x => {
-        const v = { name: x.name.trim(), room: x.spec || '', vendor: o.vendor, phone: o.phone, qty: +x.qty || 0, unit: x.unit || 'nos', rate: +x.rate || 0, gst: +o.gst || 0, pack: x.pack || '', per: +x.per || 0, pu: x.pu || '', woNo: orderNo(o) };
+        const v = { name: x.name.trim(), room: x.spec || '', vendor: o.vendor, phone: o.phone, qty: +x.qty || 0, unit: x.unit || 'nos', rate: +x.rate || 0, ru: x.ru || '', gst: +o.gst || 0, pack: x.pack || '', per: +x.per || 0, pu: x.pu || '', woNo: orderNo(o) };
         const b = P.find(y => y.wo === o.id && y.wid === x.id);
         if (b) { Object.assign(b, v); updated++; } else { P.push(newBuy({ ...v, wo: o.id, wid: x.id, need: isDate(o.start) ? o.start : null })); added++; }
       });
@@ -1364,7 +1368,7 @@
     const o = buyPick.order;
     if (o) {
       const items = [...buyPick.on].sort((a, b) => a - b).map(n => { const r = buyPick.list[n].row; return r.mid // from the library: its buying price, brand and code, and what each one is
-        ? { id: newId(), name: r.name, spec: r.note || '', qty: 0, unit: r.unit || 'nos', rate: +r.rate || 0, pack: r.pack, per: r.per, pu: r.pu }
+        ? { id: newId(), name: r.name, spec: r.note || '', qty: 0, unit: r.unit || 'nos', rate: +r.rate || 0, ru: r.ru || '', pack: r.pack, per: r.per, pu: r.pu }
         : { id: newId(), name: r.name, spec: r.room, qty: r.qty, unit: r.unit, rate: 0, bid: r.bid, bq: r.bq }; });
       buyBox.close(); workChange(() => o.items.push(...items));
       toast(`${items.length} item${items.length === 1 ? '' : 's'} added. ${items[0].bid ? 'Enter the vendor’s rates.' : 'Enter the quantities and check the rates.'}`);
@@ -1383,7 +1387,7 @@
   //   its own, whose amount is then the cost; { own, sentAfter } = the studio changed the BOQ by hand, and sentAfter is
   //   the client's last approved version when that was sent. The client approves the cost with the BOQ (portalBoq.changeState).
   // order: { id, no, rev, state, date, issued, vendor, phone, address, gstin, work, site, start, finish, gst, items, stages, terms, note, paysAdded }
-  //   state = draft, issued, done or cancelled; only a draft can be edited. items: { id, name, spec, qty, unit, rate, pack, per, bid, bq }
+  //   state = draft, issued, done or cancelled; only a draft can be edited. items: { id, name, spec, qty, unit, rate, ru, pack, per, pu, bid, bq }
   const workFile = id => `works/${id}.json`;
   const CHANGE_BY = ['Client', 'Studio', 'Site condition', 'Vendor'];
   const money = n => (n < 0 ? '−' : '') + rupees(Math.abs(n));
@@ -1546,7 +1550,7 @@
           </div>
           <h3>Items</h3>
           ${o.items.length ? `<div class="ad-table-wrap"><table class="ad-table">
-            <thead><tr><th>Item</th><th>Where / specification</th><th class="n">Qty</th><th>Unit</th><th>Sold as</th><th class="n">Each one is</th><th class="n">Pieces or measure</th><th class="n">Vendor rate (₹)</th><th class="n">Amount</th><th></th></tr></thead>
+            <thead><tr><th>Item</th><th>Where / specification</th><th class="n">Qty</th><th>Unit</th><th>Sold as</th><th class="n">Each one is</th><th class="n">Pieces or measure</th><th class="n">Vendor rate (₹) / per</th><th class="n">Amount</th><th></th></tr></thead>
             <tbody>${o.items.map((x, k) => `<tr>
               <td><input class="w-name" data-wi="${i}:${k}:name" value="${esc(x.name)}" aria-label="Item"><small class="ad-wk-note" data-winote="${i}:${k}">${esc(itemNote(x))}</small></td>
               <td><input class="w-cat" data-wi="${i}:${k}:spec" value="${esc(x.spec || '')}" aria-label="Where or specification"></td>
@@ -1555,8 +1559,8 @@
               <td><input class="w-unit" data-wi="${i}:${k}:pack" value="${esc(x.pack || '')}" list="matPacks" placeholder="sheet" aria-label="Sold as"></td>
               <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:per" value="${x.per || ''}" aria-label="Each one is"><input class="w-unit" data-wi="${i}:${k}:pu" value="${esc(x.pu || '')}" list="matUnits" placeholder="sq ft" aria-label="Measured in"></td>
               <td class="n"><input class="w-num" type="number" min="0" step="any" data-wialt="${i}:${k}" value="${altVal(x)}" aria-label="${esc(altLabel(x))}"${+x.per > 0 ? '' : ' disabled'}><small class="ad-wk-note muted" data-wialtl="${i}:${k}">${esc(woAltText(x))}</small></td>
-              <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:rate" value="${x.rate || ''}" aria-label="Vendor rate"></td>
-              <td class="calc" data-wiamt="${i}:${k}">${rupees((+x.qty || 0) * (+x.rate || 0))}</td>
+              <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:rate" value="${x.rate || ''}" aria-label="Vendor rate"><input class="w-unit" data-wi="${i}:${k}:ru" value="${esc(x.ru || '')}" list="matUnits" placeholder="${esc(x.unit || 'unit')}" aria-label="Rate is per"></td>
+              <td class="calc" data-wiamt="${i}:${k}">${rupees(lineAmt(x))}</td>
               <td><button class="ad-icon del" data-widel="${i}:${k}" type="button" aria-label="Delete ${esc(x.name || 'item')}"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div>` : '<p class="pt-empty">No items yet.</p>'}
           <div class="ad-btn-row">${btn('data-wolib', 'fa-swatchbook', 'Add from the library')}${btn('data-wofrom', 'fa-list', 'Add from the BOQ')}${btn('data-woitem', 'fa-plus', 'Add another item')}</div>
           <div data-wofoot="${i}">${orderFoot(o)}</div>
@@ -1626,7 +1630,8 @@
     if (key === 'wo') o[a] = v; else (key === 'wi' ? o.items : o.stages)[+a][b] = v;
     const t = orderSums(o);
     set('woname', `${orderNo(o)} · ${esc(o.vendor || 'No vendor yet')}`); set('wosub', orderSub(o)); set('woamt', rupees(t.total)); set('wofoot', orderFoot(o)); set('wsnote', stageNote(o));
-    if (key === 'wi') { const x = o.items[+a]; set('wiamt', rupees((+x.qty || 0) * (+x.rate || 0)), `${i}:${a}`); set('winote', esc(itemNote(x)), `${i}:${a}`);
+    if (key === 'wi') { const x = o.items[+a]; set('wiamt', rupees(lineAmt(x)), `${i}:${a}`);
+      const ru = document.querySelector(`[data-wi="${i}:${a}:ru"]`); if (ru) ru.placeholder = x.unit || 'unit'; set('winote', esc(itemNote(x)), `${i}:${a}`);
       const alt = document.querySelector(`[data-wialt="${i}:${a}"]`);
       if (alt) {
         alt.disabled = !(+x.per > 0); alt.setAttribute('aria-label', altLabel(x));
