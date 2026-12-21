@@ -1024,7 +1024,25 @@
     : `<label class="ad-icon ad-file ad-inv-up" title="Attach invoice (PDF or photo)"><i class="fa-solid fa-paperclip"></i><input type="file" data-invup="${key}:${i}" accept=".pdf,image/*" aria-label="Attach invoice"></label>`;
   const invFiles = p => ['payments', 'designPays', 'vendorPays'].flatMap(k => (p[k] || []).map(x => x.inv && x.inv.file).filter(Boolean));
   const vendorRow = v => { const base = Math.max(0, +v.amount || 0), g = base * Math.max(0, +v.gst || 0) / 100; return { base, gst: g, total: base + g }; };
+  // the vendor payments added up for each vendor (names matched ignoring case and spaces): paid, still to pay, total
+  function vendorTotals() {
+    const by = new Map();
+    cur.vendorPays.forEach(v => {
+      const name = String(v.vendor || '').trim().replace(/\s+/g, ' '), k = name.toLowerCase() || '—', t = vendorRow(v).total;
+      const g = by.get(k) || by.set(k, { name: name || 'No vendor name', n: 0, paid: 0, due: 0 }).get(k);
+      g.n++; if (v.paid) g.paid += t; else g.due += t;
+    });
+    if (by.size < 1) return '';
+    const L = [...by.values()].sort((a, b) => (b.paid + b.due) - (a.paid + a.due)), sum = k => L.reduce((s, g) => s + g[k], 0);
+    return `<h3>Totals by vendor</h3>
+      <div class="ad-table-wrap"><table class="ad-table">
+        <thead><tr><th>Vendor</th><th class="n">Payments</th><th class="n">Paid</th><th class="n">Still to pay</th><th class="n">Total</th></tr></thead>
+        <tbody>${L.map(g => `<tr><td>${esc(g.name)}</td><td class="n">${g.n}</td><td class="n">${rupees(g.paid)}</td><td class="n">${rupees(g.due)}</td><td class="n"><b>${rupees(g.paid + g.due)}</b></td></tr>`).join('')}</tbody>
+        <tfoot><tr class="ad-foot"><td>All vendors</td><td class="n">${cur.vendorPays.length}</td><td class="n">${rupees(sum('paid'))}</td><td class="n">${rupees(sum('due'))}</td><td class="n"><b>${rupees(sum('paid') + sum('due'))}</b></td></tr></tfoot>
+      </table></div>`;
+  }
   function showVendorSums() {
+    const byV = $('vpByVendor'); if (byV) byV.innerHTML = vendorTotals();
     const rows = cur.vendorPays.map(vendorRow), S = (k, f = () => true) => rows.reduce((s, r, i) => s + (f(cur.vendorPays[i]) ? r[k] : 0), 0);
     rows.forEach((r, i) => { put(`vp-g${i}`, rupees(r.gst)); put(`vp-t${i}`, rupees(r.total)); });
     put('vp-sumAmt', rupees(S('base'))); put('vp-sumGst', rupees(S('gst'))); put('vp-sumTot', rupees(S('total')));
@@ -1094,7 +1112,8 @@
           </tr>`).join('')}
         </tbody>
         <tfoot><tr class="ad-foot"><td colspan="2">Total</td><td class="calc" data-calc="vp-sumAmt">${rupees(S('base'))}</td><td></td><td class="calc" data-calc="vp-sumGst">${rupees(S('gst'))}</td><td class="calc"><b data-calc="vp-sumTot">${rupees(S('total'))}</b></td><td colspan="5" class="ad-muted">Client sees <b data-calc="vp-client">${rupees(S('total', v => v.show))}</b></td></tr></tfoot></table></div>` : '<p class="pt-empty">No vendor payments yet. Add them only if this project needs them.</p>'}
-      <div class="ad-btn-row"><button class="ad-btn ghost small ad-add" id="addVendor" type="button"><i class="fa-solid fa-plus"></i> Add vendor payment</button></div>`;
+      <div class="ad-btn-row"><button class="ad-btn ghost small ad-add" id="addVendor" type="button"><i class="fa-solid fa-plus"></i> Add vendor payment</button></div>
+      <div id="vpByVendor">${vendorTotals()}</div>`;
     }
     $('edPanel').innerHTML = `
       <h2>Payments</h2>
