@@ -1296,10 +1296,11 @@
   /* choosing purchases: from the library, or from the BOQ */
   const buyBox = $('buyDialog');
   let buyPick = null; // { list: [{ name, sub, right, group, text, row, used }], on: Set of places in the list }
+  // from the library, a material sold as sheets (with what each one is) is counted in sheets; its rate stays per its price unit
   function openBuyPick(from, order) { // order: the items go on this work order, not into the purchases
     let list;
     if (from === 'lib') list = mats.map(m => ({ name: m.name, sub: [matSub(m), order && m.vendor].filter(Boolean).join(' · '), right: `${rupees(m.price)} / ${m.unit}`, group: m.cat, text: matText(m),
-      row: { name: [m.name, m.size].filter(Boolean).join(', '), vendor: m.vendor, phone: m.phone, unit: m.unit, rate: m.price, ru: m.unit || '', pack: m.pack || '', per: +m.per || 0, pu: m.pu || '', gst: m.gst, lead: m.lead, note: [m.brand, m.code].filter(Boolean).join(' '), mid: m.id } }));
+      row: { name: [m.name, m.size].filter(Boolean).join(', '), vendor: m.vendor, phone: m.phone, unit: +m.per > 0 && String(m.pack || '').trim() ? m.pack.trim() : m.unit, rate: m.price, ru: m.unit || '', pack: m.pack || '', per: +m.per || 0, pu: m.pu || '', gst: m.gst, lead: m.lead, note: [m.brand, m.code].filter(Boolean).join(' '), mid: m.id } }));
     else {
       const walk = (n, trade, path) => [...(n.items || []).filter(it => it[0]).map(it => ({ name: it[0], sub: [trade, ...path].join(' › '), right: `${num(+it[1] || 0)} ${it[2] || ''}`, group: trade, text: [it[0], trade, ...path].join(' ').toLowerCase(),
         used: !order && cur.purchases.some(x => x.bid === it[5]), on: order ? cur.works.orders.filter(o => o.state !== 'cancelled' && o.items.some(x => x.bid === it[5])).map(orderNo).join(', ') : '', row: { name: it[0], room: path.join(', '), qty: +it[1] || 0, unit: it[2] || 'nos', bid: it[5], bq: +it[1] || 0 } })),
