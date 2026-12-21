@@ -331,8 +331,15 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-wo-table select.w-unit { width: 98px; }
 
 /* home screen: vendor payments due */
-.ad-vdue { margin-bottom: 28px; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.ad-vdue h2 { font-size: 1.15rem; margin: 0 0 6px; }
-.ad-vdue .ad-hint { margin-bottom: 12px; }
-.ad-vdue td .chip { margin-top: 4px; }
+.ad-vdue { margin-bottom: 10px; padding: 12px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+#vendorDue:not(:empty) { margin-bottom: 28px; }
+.ad-vdue > summary { list-style: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; cursor: pointer; }
+.ad-vdue > summary::-webkit-details-marker { display: none; }
+.ad-vdue h2 { font-size: 1.15rem; margin: 0 6px 0 0; }
+.ad-vdue-arrow { font-size: .8rem; color: var(--muted); transition: transform .15s; }
+.ad-vdue[open] > summary .ad-vdue-arrow { transform: rotate(90deg); }
+.ad-vdue .ad-hint { margin: 10px 0 8px; }
+.ad-vdue .ad-table td { padding-top: 6px; padding-bottom: 6px; }
+.ad-vdue-when { white-space: nowrap; }
+.ad-vdue-when .chip { margin-left: 6px; vertical-align: middle; }
 .ad-vdue-more summary { cursor: pointer; margin-top: 10px; }

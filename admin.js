@@ -123,22 +123,33 @@
     const when = d => { const n = dayDiff(d); return n < 0 ? `<span class="chip bad"><i class="fa-solid fa-circle-exclamation"></i>${-n} day${n === -1 ? '' : 's'} overdue</span>`
       : n === 0 ? '<span class="chip warn"><i class="fa-solid fa-clock"></i>Due today</span>' : n <= 7 ? `<span class="chip warn"><i class="fa-solid fa-clock"></i>In ${n} day${n === 1 ? '' : 's'}</span>` : `<span class="chip idle"><i class="fa-regular fa-calendar"></i>In ${n} days</span>`; };
     const row = x => `<tr>
-        <td>${esc(fmtDate(x.due))}<br>${when(x.due)}</td>
+        <td class="ad-vdue-when">${esc(fmtDate(x.due))} ${when(x.due)}</td>
         <td>${esc(x.who || '—')}</td>
         <td>${esc(x.what)}</td>
         <td>${esc(x.pr.project.title || 'Untitled project')}</td>
         <td class="n"><b>${rupees(x.total)}</b></td>
         <td><button class="ad-btn ghost small" data-due="${esc(x.pr.id)}:${x.seg}" type="button">Open</button></td></tr>`;
     const late = dated.filter(x => dayDiff(x.due) < 0).length;
-    return `<section class="ad-vdue" aria-labelledby="due-${key}">
-      <h2 id="due-${key}">${title}</h2>
-      <p class="ad-hint">${intro} ${late ? `<b>${late} overdue (${sum(x => dayDiff(x.due) < 0)}).</b> ` : ''}Due in the next 30 days: ${sum(x => { const n = dayDiff(x.due); return n >= 0 && n <= 30; })}.${undated ? ` ${undated} ${none}${undated === 1 ? ' has' : 's have'} no date yet.` : ''}</p>
+    const next = sum(x => { const n = dayDiff(x.due); return n >= 0 && n <= 30; });
+    return `<details class="ad-vdue" data-duekey="${key}"${dueOpen().includes(key) ? ' open' : ''}>
+      <summary><i class="fa-solid fa-chevron-right ad-vdue-arrow" aria-hidden="true"></i><h2>${title}</h2>
+        ${late ? `<span class="chip bad"><i class="fa-solid fa-circle-exclamation"></i>${late} overdue · ${sum(x => dayDiff(x.due) < 0)}</span>` : ''}
+        <span class="chip idle"><i class="fa-regular fa-calendar"></i>Next 30 days · ${next}</span></summary>
+      <p class="ad-hint">${intro}${undated ? ` ${undated} ${none}${undated === 1 ? ' has' : 's have'} no date yet.` : ''}</p>
       ${dated.length ? `<div class="ad-table-wrap"><table class="ad-table">
         <thead><tr><th>Due date</th><th>${whoHead}</th><th>For</th><th>Project</th><th class="n">Amount with GST</th><th></th></tr></thead>
         <tbody>${dated.slice(0, 8).map(row).join('')}</tbody></table></div>
         ${dated.length > 8 ? `<details class="ad-vdue-more"><summary>Show ${dated.length - 8} more</summary><div class="ad-table-wrap"><table class="ad-table"><tbody>${dated.slice(8).map(row).join('')}</tbody></table></div></details>` : ''}` : ''}
-    </section>`;
+    </details>`;
   }
+  // which of the panels are open, kept in this browser; closed at first
+  const dueOpen = () => { try { return JSON.parse(localStorage.getItem('uas-due-open') || '[]'); } catch (x) { return []; } };
+  $('vendorDue').addEventListener('toggle', e => {
+    const k = e.target.dataset && e.target.dataset.duekey;
+    if (!k) return;
+    const s = new Set(dueOpen()); if (e.target.open) s.add(k); else s.delete(k);
+    try { localStorage.setItem('uas-due-open', JSON.stringify([...s])); } catch (x) { /* private mode */ }
+  }, true);
   function renderVendorDue() {
     $('vendorDue').innerHTML = duePanel('client', 'Client payments due', 'Payments still to come in from clients in every project (BOQ instalments and design fee), soonest first.', 'Client', data.projects.flatMap(clientDues))
       + duePanel('vendor', 'Vendor payments due', 'Unpaid payments to vendors in every project, soonest first.', 'Vendor', data.projects.flatMap(vendorDues))
