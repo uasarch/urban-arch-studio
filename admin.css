@@ -328,3 +328,4 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-wo-table .w-num { width: 76px; }
 .ad-wo-table .w-unit, .ad-wo-table select.w-unit { width: 80px; }
 .ad-wo-table td.calc { padding-right: 4px; }
+.ad-wo-table select.w-unit { width: 98px; }

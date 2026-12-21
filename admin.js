@@ -1172,7 +1172,7 @@
   const buyField = (i, f, label, v, attrs = '') => `<label class="ad-buy-f"><span>${label}</span><input class="ad-in" data-by="${i}:${f}" value="${esc(v ?? '')}" ${attrs}></label>`;
   const numAt = 'type="number" min="0" step="any"';
   // the quantity in the other unit: pieces when it is bought by area, area when it is bought by the piece
-  const altLabel = x => (byPack(x) ? `${puOf(x)} needed` : `Number of ${plural(packOf(x))}`);
+  const altLabel = x => (byPack(x) ? `${puOf(x)} in all` : `${plural(packOf(x))} in all`);
   const altVal = x => (+x.per > 0 && +x.qty ? round2(byPack(x) ? x.qty * x.per : x.qty / x.per) : '');
   function buyRow(x, i) {
     const open = buyOpen.has(x.id), name = esc(x.name || 'this purchase'), note = buyBoqNote(x);
@@ -1532,7 +1532,7 @@
     return !!u;
   }
   // under the pieces-or-area box: what it counts
-  const woAltText = x => (!(+x.per > 0) ? 'Enter what each one is' : byPack(x) ? `${puOf(x)} needed` : plural(packOf(x)));
+  const woAltText = x => (!(+x.per > 0) ? 'Enter what each one is' : byPack(x) ? `${puOf(x)} in all` : `${plural(packOf(x))} in all`);
   const stageSum = o => o.stages.reduce((s, p) => s + (+p.pct || 0), 0);
   const orderFoot = o => { const t = orderSums(o); return `${t.gst ? `<div class="ad-sum"><span>Total before GST</span><b>${rupees(t.base)}</b></div><div class="ad-sum"><span>GST ${+o.gst}%</span><b>${rupees(t.gst)}</b></div>` : ''}<div class="ad-sum ad-grand"><span>Order total</span><b>${rupees(t.total)}</b></div>`; };
   const stageNote = o => (!o.stages.length || Math.abs(stageSum(o) - 100) < 0.01 ? '' : `The stages add up to ${round2(stageSum(o))}%. They should add up to 100%.`);
@@ -1566,7 +1566,7 @@
           </div>
           <h3>Items</h3>
           ${o.items.length ? `<div class="ad-table-wrap"><table class="ad-table ad-wo-table">
-            <thead><tr><th>Item</th><th>Where / spec</th><th class="n">Qty</th><th>Unit</th><th>Sold as</th><th class="n">Each one is</th><th class="n">Pieces / measure</th><th class="n">Rate (₹) / per</th><th class="n">Amount</th><th></th></tr></thead>
+            <thead><tr><th>Item</th><th>Where / spec</th><th class="n">Qty</th><th>Unit</th><th>Sold as</th><th class="n">Each one is</th><th class="n">Total in other unit</th><th class="n">Rate (₹) / per</th><th class="n">Amount</th><th></th></tr></thead>
             <tbody>${o.items.map((x, k) => `<tr>
               <td><input class="w-name" data-wi="${i}:${k}:name" value="${esc(x.name)}" aria-label="Item"><small class="ad-wk-note" data-winote="${i}:${k}">${esc(itemNote(x))}</small></td>
               <td><input class="w-cat" data-wi="${i}:${k}:spec" value="${esc(x.spec || '')}" aria-label="Where or specification"></td>
