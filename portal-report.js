@@ -241,12 +241,13 @@
     Promise.race([Promise.all([ready, fonts]), new Promise(r => setTimeout(r, 8000))]).then(() => { try { w.focus(); w.print(); } catch (e) { /* the button in the page still works */ } });
   }
   // a vendor work order (staff page): its sums, and its PDF. Call workOrder straight from a click
-  // a work order item sold as sheets, boxes…: the other count, after the unit ("sq ft" → "13 sheets", "sheet" → "416 sq ft")
+  // a work order item sold as sheets, boxes…: the other count, after the unit ("sq ft" → "13 sheets", "sheet" → "416 sq ft"; or rft, kg…)
   const pieceNote = x => {
     const q = +x.qty || 0, per = +x.per || 0, pack = String(x.pack || '').trim() || 'piece', r2 = n => (Math.round(n * 100) / 100).toLocaleString('en-IN');
     if (!q || !per) return '';
     const byPack = String(x.unit || '').trim().toLowerCase() === pack.toLowerCase();
-    return `<br><small>${byPack ? `${r2(q * per)} sq ft` : `${r2(q / per)} ${esc(/(s|x|ch|sh)$/i.test(pack) ? `${pack}es` : `${pack}s`)}`} (${r2(per)} sq ft each)</small>`;
+    const pu = esc(String(x.pu || '').trim() || (byPack || !String(x.unit || '').trim() ? 'sq ft' : String(x.unit).trim())); // sq ft, rft, kg…
+    return `<br><small>${byPack ? `${r2(q * per)} ${pu}` : `${r2(q / per)} ${esc(/(s|x|ch|sh)$/i.test(pack) ? `${pack}es` : `${pack}s`)}`} (${r2(per)} ${pu} each)</small>`;
   };
   const orderSums = o => { const base = (o.items || []).reduce((s, x) => s + (+x.qty || 0) * (+x.rate || 0), 0), gst = base * Math.max(0, +o.gst || 0) / 100; return { base, gst, total: base + gst }; };
   function workOrder(o, no) {

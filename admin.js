@@ -1039,15 +1039,17 @@
   const isDate = s => /^[12]\d{3}-\d\d-\d\d$/.test(s || ''); // false while a year is still being typed
   const priceOf = x => (+x.qty || 0) * (+x.rate || 0) * (1 + (+x.gst || 0) / 100);
   // Sold by the piece, priced by area (or the other way round): pack = what one piece is called (sheet, box…) and
-  // per = the area of one in sq ft. A purchase keeps its quantity in its own unit; the other figure is worked out.
+  // per = how much one is, in pu (sq ft, rft, kg, litre…). A purchase keeps its quantity in its own unit; the other figure
+  // is worked out. Older entries have no pu: they were sq ft, or the price unit when priced by measure.
   const sameU = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
   const packOf = x => String(x.pack || '').trim() || 'piece';
   const plural = w => (/(s|x|ch|sh)$/i.test(w) ? `${w}es` : `${w}s`);
   const byPack = x => +x.per > 0 && sameU(x.unit, packOf(x)); // the quantity counts pieces, not area
+  const puOf = x => String(x.pu || '').trim() || (byPack(x) || !String(x.unit || '').trim() ? 'sq ft' : String(x.unit).trim());
   const rupees2 = n => '₹' + round2(n || 0).toLocaleString('en-IN');
   const qtyText = x => {
     const q = +x.qty || 0, per = +x.per || 0;
-    return `${num(q)} ${x.unit || ''}${!per || !q ? '' : byPack(x) ? ` (${num(q * per)} sq ft)` : ` (${num(q / per)} ${plural(packOf(x))})`}`;
+    return `${num(q)} ${x.unit || ''}${!per || !q ? '' : byPack(x) ? ` (${num(q * per)} ${puOf(x)})` : ` (${num(q / per)} ${plural(packOf(x))})`}`;
   };
   // "600 × 1200 mm", "8 x 4 ft", "8' x 4'", "2440 x 1220 x 18": the area of one in sq ft, or 0. No unit: mm if large, else feet.
   const sizeArea = s => {
@@ -1168,7 +1170,7 @@
   const buyField = (i, f, label, v, attrs = '') => `<label class="ad-buy-f"><span>${label}</span><input class="ad-in" data-by="${i}:${f}" value="${esc(v ?? '')}" ${attrs}></label>`;
   const numAt = 'type="number" min="0" step="any"';
   // the quantity in the other unit: pieces when it is bought by area, area when it is bought by the piece
-  const altLabel = x => (byPack(x) ? 'Area needed (sq ft)' : `Number of ${plural(packOf(x))}`);
+  const altLabel = x => (byPack(x) ? `${puOf(x)} needed` : `Number of ${plural(packOf(x))}`);
   const altVal = x => (+x.per > 0 && +x.qty ? round2(byPack(x) ? x.qty * x.per : x.qty / x.per) : '');
   function buyRow(x, i) {
     const open = buyOpen.has(x.id), name = esc(x.name || 'this purchase'), note = buyBoqNote(x);
@@ -1194,7 +1196,8 @@
           ${buyField(i, 'unit', 'Unit', x.unit, 'list="matUnits"')}
           ${buyField(i, 'rate', 'Buying price (₹)', x.rate || '', numAt)}
           ${buyField(i, 'pack', 'Sold as', x.pack || '', 'list="matPacks" placeholder="e.g. sheet, box"')}
-          ${buyField(i, 'per', 'Area of one (sq ft)', x.per || '', numAt)}
+          ${buyField(i, 'per', 'Each one is', x.per || '', `${numAt} placeholder="e.g. 32"`)}
+          ${buyField(i, 'pu', 'Measured in', x.pu || '', `list="matUnits" placeholder="${esc(puOf(x))}"`)}
           <label class="ad-buy-f"><span data-byaltl="${i}">${altLabel(x)}</span><input class="ad-in" data-byalt="${i}" ${numAt} value="${altVal(x)}"${+x.per > 0 ? '' : ' disabled placeholder="Enter the area of one first"'}></label>
           ${buyField(i, 'gst', 'GST %', x.gst || '', `${numAt} max="100" placeholder="0"`)}
           ${buyField(i, 'need', 'Needed on site', x.need, 'type="date"')}
@@ -1292,7 +1295,7 @@
   function openBuyPick(from, order) { // order: the items go on this work order, not into the purchases
     let list;
     if (from === 'lib') list = mats.map(m => ({ name: m.name, sub: matSub(m), right: `${rupees(m.price)} / ${m.unit}`, group: m.cat, text: matText(m),
-      row: { name: [m.name, m.size].filter(Boolean).join(', '), vendor: m.vendor, phone: m.phone, unit: m.unit, rate: m.price, pack: m.pack || '', per: +m.per || 0, gst: m.gst, lead: m.lead, note: [m.brand, m.code].filter(Boolean).join(' '), mid: m.id } }));
+      row: { name: [m.name, m.size].filter(Boolean).join(', '), vendor: m.vendor, phone: m.phone, unit: m.unit, rate: m.price, pack: m.pack || '', per: +m.per || 0, pu: m.pu || '', gst: m.gst, lead: m.lead, note: [m.brand, m.code].filter(Boolean).join(' '), mid: m.id } }));
     else {
       const walk = (n, trade, path) => [...(n.items || []).filter(it => it[0]).map(it => ({ name: it[0], sub: [trade, ...path].join(' › '), right: `${num(+it[1] || 0)} ${it[2] || ''}`, group: trade, text: [it[0], trade, ...path].join(' ').toLowerCase(),
         used: !order && cur.purchases.some(x => x.bid === it[5]), on: order ? cur.works.orders.filter(o => o.state !== 'cancelled' && o.items.some(x => x.bid === it[5])).map(orderNo).join(', ') : '', row: { name: it[0], room: path.join(', '), qty: +it[1] || 0, unit: it[2] || 'nos', bid: it[5], bq: +it[1] || 0 } })),
@@ -1474,7 +1477,7 @@
     return [(+it[1] || 0) !== +x.bq ? `The BOQ quantity is now ${num(+it[1] || 0)} ${it[2] || ''}` : '', +x.rate > (+it[3] || 0) && String(x.unit).trim() === String(it[2] || '').trim() ? `Above the client’s rate of ${rupees(it[3])}` : ''].filter(Boolean).join('. ');
   };
   // under the pieces-or-area box: what it counts
-  const woAltText = x => (!(+x.per > 0) ? 'Enter the area of one' : byPack(x) ? 'sq ft needed' : plural(packOf(x)));
+  const woAltText = x => (!(+x.per > 0) ? 'Enter what each one is' : byPack(x) ? `${puOf(x)} needed` : plural(packOf(x)));
   const stageSum = o => o.stages.reduce((s, p) => s + (+p.pct || 0), 0);
   const orderFoot = o => { const t = orderSums(o); return `${t.gst ? `<div class="ad-sum"><span>Total before GST</span><b>${rupees(t.base)}</b></div><div class="ad-sum"><span>GST ${+o.gst}%</span><b>${rupees(t.gst)}</b></div>` : ''}<div class="ad-sum ad-grand"><span>Order total</span><b>${rupees(t.total)}</b></div>`; };
   const stageNote = o => (!o.stages.length || Math.abs(stageSum(o) - 100) < 0.01 ? '' : `The stages add up to ${round2(stageSum(o))}%. They should add up to 100%.`);
@@ -1508,14 +1511,14 @@
           </div>
           <h3>Items</h3>
           ${o.items.length ? `<div class="ad-table-wrap"><table class="ad-table">
-            <thead><tr><th>Item</th><th>Where / specification</th><th class="n">Qty</th><th>Unit</th><th>Sold as</th><th class="n">Area of one (sq ft)</th><th class="n">Pieces or area</th><th class="n">Vendor rate (₹)</th><th class="n">Amount</th><th></th></tr></thead>
+            <thead><tr><th>Item</th><th>Where / specification</th><th class="n">Qty</th><th>Unit</th><th>Sold as</th><th class="n">Each one is</th><th class="n">Pieces or measure</th><th class="n">Vendor rate (₹)</th><th class="n">Amount</th><th></th></tr></thead>
             <tbody>${o.items.map((x, k) => `<tr>
               <td><input class="w-name" data-wi="${i}:${k}:name" value="${esc(x.name)}" aria-label="Item"><small class="ad-wk-note" data-winote="${i}:${k}">${esc(itemNote(x))}</small></td>
               <td><input class="w-cat" data-wi="${i}:${k}:spec" value="${esc(x.spec || '')}" aria-label="Where or specification"></td>
               <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:qty" value="${x.qty || ''}" aria-label="Quantity"></td>
               <td><input class="w-unit" data-wi="${i}:${k}:unit" value="${esc(x.unit || '')}" aria-label="Unit"></td>
               <td><input class="w-unit" data-wi="${i}:${k}:pack" value="${esc(x.pack || '')}" list="matPacks" placeholder="sheet" aria-label="Sold as"></td>
-              <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:per" value="${x.per || ''}" aria-label="Area of one, in sq ft"></td>
+              <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:per" value="${x.per || ''}" aria-label="Each one is"><input class="w-unit" data-wi="${i}:${k}:pu" value="${esc(x.pu || '')}" list="matUnits" placeholder="sq ft" aria-label="Measured in"></td>
               <td class="n"><input class="w-num" type="number" min="0" step="any" data-wialt="${i}:${k}" value="${altVal(x)}" aria-label="${esc(altLabel(x))}"${+x.per > 0 ? '' : ' disabled'}><small class="ad-wk-note" data-wialtl="${i}:${k}">${esc(woAltText(x))}</small></td>
               <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:rate" value="${x.rate || ''}" aria-label="Vendor rate"></td>
               <td class="calc" data-wiamt="${i}:${k}">${rupees((+x.qty || 0) * (+x.rate || 0))}</td>
@@ -1660,20 +1663,23 @@
   const matSub = m => [m.brand, m.code, m.size].filter(Boolean).join(' · ');
   const matText = m => [m.name, m.cat, m.brand, m.code, m.size, m.vendor, m.note].join(' ').toLowerCase();
   const matBox = $('matDialog'), matForm = $('matForm');
-  // the price per piece and per sq ft, when the area of one is known
+  // the price per piece and per measure (sq ft, rft, kg…), when what each one is is known
   const matPerText = m => {
-    const per = +m.per || 0, price = +m.price || 0, pack = packOf(m);
+    const per = +m.per || 0, price = +m.price || 0, pack = packOf(m), pu = puOf(m);
     if (!per) return '';
-    if (!price) return `One ${pack} covers ${num(per)} sq ft.`;
-    return sameU(m.unit, pack) ? `One ${pack} covers ${num(per)} sq ft, so ${rupees2(price / per)} per sq ft.` : `${rupees2(price * per)} per ${pack} of ${num(per)} sq ft.`;
+    if (!price) return `One ${pack} is ${num(per)} ${pu}.`;
+    return sameU(m.unit, pack) ? `One ${pack} is ${num(per)} ${pu}, so ${rupees2(price / per)} per ${pu}.` : `${rupees2(price * per)} per ${pack} of ${num(per)} ${pu}.`;
   };
   const matPerNote = () => {
-    const f = matForm.elements, t = matPerText({ per: f.per.value, price: f.price.value, unit: f.unit.value, pack: f.pack.value });
+    const f = matForm.elements, t = matPerText({ per: f.per.value, price: f.price.value, unit: f.unit.value, pack: f.pack.value, pu: f.pu.value });
     $('matPerNote').textContent = t; $('matPerNote').hidden = !t;
   };
   matForm.addEventListener('input', matPerNote);
-  // the size typed: work out the area of one, unless it is filled in already
-  matForm.elements.size.addEventListener('change', () => { const f = matForm.elements.per, a = sizeArea(matForm.elements.size.value); if (a && !+f.value) { f.value = a; matPerNote(); } });
+  // the size typed: work out the area of one in sq ft, unless "each one is" is filled in already
+  matForm.elements.size.addEventListener('change', () => {
+    const E = matForm.elements, a = sizeArea(E.size.value);
+    if (a && !+E.per.value) { E.per.value = a; E.pu.value = 'sq ft'; matPerNote(); }
+  });
   const matFields = () => [...matForm.elements].filter(el => el.name);
   let matCur = null, matPhoto = ''; // the material being edited (null: a new one), and the photo on the form
   function drawMats() {
