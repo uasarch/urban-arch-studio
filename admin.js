@@ -90,8 +90,43 @@
   const views = ['loginView', 'listView', 'editView', 'enqView', 'noteView', 'matView'];
   const showView = v => { views.forEach(id => { $(id).hidden = id !== v; }); window.scrollTo(0, 0); };
 
+  /* the home screen's list of unpaid vendor payments from every project: those with a due date, soonest first
+     (overdue ones on top), and a count of those still without one */
+  const dayDiff = d => Math.round((new Date(d + 'T00:00:00') - new Date(todayISO + 'T00:00:00')) / 864e5);
+  function renderVendorDue() {
+    const all = data.projects.flatMap(pr => (pr.vendorPays || []).filter(v => !v.paid && vendorRow(v).total > 0).map(v => ({ v, pr })));
+    const dated = all.filter(x => x.v.due).sort((a, b) => a.v.due.localeCompare(b.v.due)), undated = all.length - dated.length;
+    if (!all.length) { $('vendorDue').innerHTML = ''; return; }
+    const sum = f => rupees(dated.filter(f).reduce((s, x) => s + vendorRow(x.v).total, 0));
+    const when = d => { const n = dayDiff(d); return n < 0 ? `<span class="chip bad"><i class="fa-solid fa-circle-exclamation"></i>${-n} day${n === -1 ? '' : 's'} overdue</span>`
+      : n === 0 ? '<span class="chip warn"><i class="fa-solid fa-clock"></i>Due today</span>' : n <= 7 ? `<span class="chip warn"><i class="fa-solid fa-clock"></i>In ${n} day${n === 1 ? '' : 's'}</span>` : `<span class="chip idle"><i class="fa-regular fa-calendar"></i>In ${n} days</span>`; };
+    const row = ({ v, pr }) => `<tr>
+        <td>${esc(fmtDate(v.due))}<br>${when(v.due)}</td>
+        <td>${esc(v.vendor || '—')}</td>
+        <td>${esc(v.work || '')}</td>
+        <td>${esc(pr.project.title || 'Untitled project')}</td>
+        <td class="n"><b>${rupees(vendorRow(v).total)}</b></td>
+        <td><button class="ad-btn ghost small" data-vdue="${esc(pr.id)}" type="button">Open</button></td></tr>`;
+    const late = dated.filter(x => dayDiff(x.v.due) < 0).length;
+    $('vendorDue').innerHTML = `<section class="ad-vdue" aria-labelledby="vdueH">
+      <h2 id="vdueH">Vendor payments due</h2>
+      <p class="ad-hint">Unpaid payments to vendors in every project, soonest first. ${late ? `<b>${late} overdue (${sum(x => dayDiff(x.v.due) < 0)}).</b> ` : ''}Due in the next 30 days: ${sum(x => { const n = dayDiff(x.v.due); return n >= 0 && n <= 30; })}.${undated ? ` ${undated} unpaid payment${undated === 1 ? ' has' : 's have'} no due date yet.` : ''}</p>
+      ${dated.length ? `<div class="ad-table-wrap"><table class="ad-table">
+        <thead><tr><th>Due date</th><th>Vendor</th><th>Work</th><th>Project</th><th class="n">Amount with GST</th><th></th></tr></thead>
+        <tbody>${dated.slice(0, 8).map(row).join('')}</tbody></table></div>
+        ${dated.length > 8 ? `<details class="ad-vdue-more"><summary>Show ${dated.length - 8} more</summary><div class="ad-table-wrap"><table class="ad-table"><tbody>${dated.slice(8).map(row).join('')}</tbody></table></div></details>` : ''}` : ''}
+    </section>`;
+  }
+  $('vendorDue').addEventListener('click', e => {
+    const b = e.target.closest('[data-vdue]');
+    if (!b) return;
+    openProject(b.dataset.vdue);
+    if (cur) { tab = 'payments'; paySeg = 'vendors'; renderEditor(); }
+  });
+
   const lastLogin = pr => (logins.list.find(v => same(v.client_username, pr.login.username)) || {}).visited_at; // newest first
   function renderList() {
+    renderVendorDue();
     $('projectList').innerHTML = data.projects.length ? data.projects.map(pr => {
       const t = totals(pr);
       return `

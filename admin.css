@@ -329,3 +329,10 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-wo-table .w-unit, .ad-wo-table select.w-unit { width: 80px; }
 .ad-wo-table td.calc { padding-right: 4px; }
 .ad-wo-table select.w-unit { width: 98px; }
+
+/* home screen: vendor payments due */
+.ad-vdue { margin-bottom: 28px; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.ad-vdue h2 { font-size: 1.15rem; margin: 0 0 6px; }
+.ad-vdue .ad-hint { margin-bottom: 12px; }
+.ad-vdue td .chip { margin-top: 4px; }
+.ad-vdue-more summary { cursor: pointer; margin-top: 10px; }
