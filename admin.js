@@ -101,8 +101,22 @@
     return [...(pr.payments || []).map(p => one(p, t.payBase, gp, 'contract', '')), ...(pr.designPays || []).map(p => one(p, fee, feeGst, 'design', 'Design fee'))];
   };
   const vendorDues = pr => (pr.vendorPays || []).map(v => ({ pr, seg: 'vendors', due: v.due, paid: v.paid, who: v.vendor || '', what: v.work || '', total: vendorRow(v).total }));
-  function duePanel(key, title, intro, whoHead, all) {
-    all = all.filter(x => !x.paid && x.total > 0);
+  // purchases not yet received: to order (by the date it must be ordered, from Needed on site less the lead time),
+  // or ordered and on the way (by the delivery date, or Needed on site). Read for every project after log in
+  let allBuys = null; // { project id: purchases }
+  async function loadAllBuys() {
+    const got = {};
+    await Promise.all(data.projects.map(async p => { try { const f = await DB.studioFile(buyFile(p.id)); got[p.id] = (f.data && f.data.items) || []; } catch (x) { console.warn(p.id, x); } }));
+    allBuys = got;
+    if (!$('listView').hidden) renderList();
+  }
+  const buyDues = pr => ((allBuys || {})[pr.id] || []).filter(x => buyState(x).seg !== 'got').map(x => {
+    const on = !!x.ordered, d = on ? (isDate(x.due) ? x.due : isDate(x.need) ? x.need : '') : orderBy(x);
+    return { pr, seg: 'purchases', due: d || null, paid: null, keep: true, who: x.vendor || '', total: priceOf(x),
+      what: `${on ? 'Delivery' : 'Order'}: ${[x.name || 'Untitled item', +x.qty ? `${num(+x.qty)} ${x.unit || ''}`.trim() : ''].filter(Boolean).join(', ')}` };
+  });
+  function duePanel(key, title, intro, whoHead, all, none = 'unpaid payment') {
+    all = all.filter(x => !x.paid && (x.total > 0 || x.keep));
     if (!all.length) return '';
     const dated = all.filter(x => x.due).sort((a, b) => a.due.localeCompare(b.due)), undated = all.length - dated.length;
     const sum = f => rupees(dated.filter(f).reduce((s, x) => s + x.total, 0));
@@ -118,7 +132,7 @@
     const late = dated.filter(x => dayDiff(x.due) < 0).length;
     return `<section class="ad-vdue" aria-labelledby="due-${key}">
       <h2 id="due-${key}">${title}</h2>
-      <p class="ad-hint">${intro} ${late ? `<b>${late} overdue (${sum(x => dayDiff(x.due) < 0)}).</b> ` : ''}Due in the next 30 days: ${sum(x => { const n = dayDiff(x.due); return n >= 0 && n <= 30; })}.${undated ? ` ${undated} unpaid payment${undated === 1 ? ' has' : 's have'} no due date yet.` : ''}</p>
+      <p class="ad-hint">${intro} ${late ? `<b>${late} overdue (${sum(x => dayDiff(x.due) < 0)}).</b> ` : ''}Due in the next 30 days: ${sum(x => { const n = dayDiff(x.due); return n >= 0 && n <= 30; })}.${undated ? ` ${undated} ${none}${undated === 1 ? ' has' : 's have'} no date yet.` : ''}</p>
       ${dated.length ? `<div class="ad-table-wrap"><table class="ad-table">
         <thead><tr><th>Due date</th><th>${whoHead}</th><th>For</th><th>Project</th><th class="n">Amount with GST</th><th></th></tr></thead>
         <tbody>${dated.slice(0, 8).map(row).join('')}</tbody></table></div>
@@ -127,14 +141,17 @@
   }
   function renderVendorDue() {
     $('vendorDue').innerHTML = duePanel('client', 'Client payments due', 'Payments still to come in from clients in every project (BOQ instalments and design fee), soonest first.', 'Client', data.projects.flatMap(clientDues))
-      + duePanel('vendor', 'Vendor payments due', 'Unpaid payments to vendors in every project, soonest first.', 'Vendor', data.projects.flatMap(vendorDues));
+      + duePanel('vendor', 'Vendor payments due', 'Unpaid payments to vendors in every project, soonest first.', 'Vendor', data.projects.flatMap(vendorDues))
+      + (allBuys ? duePanel('buy', 'Purchases due', 'Purchases not yet received in every project: the date to order by, or the delivery date once ordered, soonest first.', 'Vendor', data.projects.flatMap(buyDues), 'purchase') : '');
   }
   $('vendorDue').addEventListener('click', e => {
     const b = e.target.closest('[data-due]');
     if (!b) return;
     const k = b.dataset.due.lastIndexOf(':'), id = b.dataset.due.slice(0, k), seg = b.dataset.due.slice(k + 1);
     openProject(id);
-    if (cur) { tab = 'payments'; paySeg = seg; renderEditor(); }
+    if (!cur) return;
+    if (seg === 'purchases') tab = 'purchases'; else { tab = 'payments'; paySeg = seg; }
+    renderEditor();
   });
   const lastLogin = pr => (logins.list.find(v => same(v.client_username, pr.login.username)) || {}).visited_at; // newest first
   function renderList() {
@@ -2387,7 +2404,7 @@
       if (worksBad) throw new Error(`The project is saved, but its changes and work orders are not. ${worksBad.message}`);
       cur.worksDirty = false;
       if (cur.buyDirty) {
-        try { cur.buyVer = await DB.saveStudioFile(buyFile(cur.id), { items: cur.purchases }, cur.buyVer); cur.buyDirty = false; }
+        try { cur.buyVer = await DB.saveStudioFile(buyFile(cur.id), { items: cur.purchases }, cur.buyVer); cur.buyDirty = false; if (allBuys) allBuys[cur.id] = JSON.parse(JSON.stringify(cur.purchases)); }
         catch (x) { throw new Error(`The project is saved, but its purchases are not. ${x.message}`); }
       }
       // invoices dropped since the last Save (removed, or their payment row deleted or replaced)
@@ -2694,7 +2711,7 @@
       await DB.login('staff', u, p);
       if (!(await DB.isStaff('staff'))) { await DB.logout('staff'); return oops('This login isn\'t a studio staff login.'); }
       await reload(); await splitRows();
-      err.hidden = true; renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadTold().catch(() => {}); fromClientView();
+      err.hidden = true; renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadAllBuys().catch(() => {}); loadTold().catch(() => {}); fromClientView();
     } catch (x) {
       await DB.logout('staff');
       oops(x.code === 'email_not_confirmed' || /not confirmed/i.test(x.message)
@@ -2728,7 +2745,7 @@
   showView(null);
   (async () => {
     try {
-      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); await splitRows(); renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadTold().catch(() => {}); fromClientView(); return; }
+      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); await splitRows(); renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadAllBuys().catch(() => {}); loadTold().catch(() => {}); fromClientView(); return; }
     } catch (e) { /* not logged in, or offline: show the login */ }
     showView('loginView');
   })();
