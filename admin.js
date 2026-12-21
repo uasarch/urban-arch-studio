@@ -1596,7 +1596,7 @@
         <div class="ad-btn-row">
           ${o.state === 'draft' ? btn('data-woissue', 'fa-check', 'Mark as issued', '') : ''}
           ${o.state === 'issued' ? btn('data-wodone', 'fa-circle-check', 'Work finished', '') : ''}
-          ${off && o.state !== 'cancelled' && !o.paysAdded ? btn('data-wopays', 'fa-indian-rupee-sign', 'Add to vendor payments') : ''}
+          ${off && o.state !== 'cancelled' && (!o.paysAdded || (+o.paysRev || 0) !== (+o.rev || 0)) ? btn('data-wopays', 'fa-indian-rupee-sign', o.paysAdded ? 'Update vendor payments' : 'Add to vendor payments') : ''}
           ${o.state === 'issued' && wa ? `<a class="ad-btn ghost small" href="https://wa.me/${wa}?text=${encodeURIComponent(`Work order ${name}${o.work ? ` for ${o.work}` : ''}${o.site ? `, ${o.site}` : ''}. The PDF is attached. Please check it and confirm.\n\nUrban Arch Studio`)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp the vendor</a>` : ''}
           ${off ? btn('data-worev', 'fa-pen', 'Revise') : ''}
           ${o.state !== 'cancelled' && o.items.length ? btn('data-wobuy', 'fa-cart-shopping', 'Update purchases') : ''}
@@ -1658,12 +1658,32 @@
     }
     o.stages.forEach((p, k) => set('wsamt', rupees(t.total * (+p.pct || 0) / 100), `${i}:${k}`));
   });
+  /* Puts the order's payment stages on the Payments tab, under Payments to vendors, linked by wo (order id) and ws (stage).
+     Run again after a revision, it redoes the linked payments that are not paid yet (no paid date, no invoice),
+     keeping their due date and client setting; paid ones stay as they are. */
+  function woPays(o) {
+    const L = cur.vendorPays, base = orderSums(o).base, st = o.stages.length ? o.stages : [{ name: '', pct: 100 }];
+    const pre = `WO-${String(o.no).padStart(2, '0')}`, wkNo = v => (/^WO-\d+/.exec(v.work || '') || [])[0];
+    const mine = v => v.wo ? v.wo === o.id : !!o.paysAdded && v.vendor === o.vendor && wkNo(v) === pre;
+    const locked = v => !!(v.paid || (v.inv && v.inv.file));
+    const kept = L.filter(v => mine(v) && locked(v));
+    const paidStage = (p, k) => kept.some(v => v.ws != null ? +v.ws === k : !!p.name && String(v.work || '').endsWith(`, ${p.name}`));
+    const old = {}; let at = -1;
+    for (let i = L.length - 1; i >= 0; i--) if (mine(L[i]) && !locked(L[i])) { const [v] = L.splice(i, 1); if (v.ws != null) old[v.ws] = v; at = i; }
+    const add = st.map((p, k) => paidStage(p, k) ? null : { vendor: o.vendor, work: [orderNo(o), o.work, p.name].filter(Boolean).join(', '),
+      amount: round2(base * (+p.pct || 0) / 100), gst: +o.gst || 0, due: (old[k] || {}).due || null, paid: null, show: !!(old[k] || {}).show, wo: o.id, ws: k }).filter(Boolean);
+    L.splice(at < 0 ? L.length : at, 0, ...add);
+    const again = !!o.paysAdded; o.paysAdded = true; o.paysRev = +o.rev || 0;
+    return `${add.length} payment${add.length === 1 ? '' : 's'} ${again ? 'updated' : 'added'} on the Payments tab, under Payments to vendors${again ? '' : ', hidden from the client'}.${kept.length ? ` ${kept.length} already paid ${kept.length === 1 ? 'stays' : 'stay'} as ${kept.length === 1 ? 'it was' : 'they were'}.` : ''} Enter the due dates there, then Save.`;
+  }
   function issueOrder(o) {
     const no = !o.vendor.trim() ? 'Enter the vendor first.' : !o.items.length ? 'Add at least one item first.'
       : o.items.some(x => !x.name.trim() || !(+x.qty) || !(+x.rate)) ? 'Every item needs a name, a quantity and the vendor’s rate.' : stageNote(o);
     if (no) return toast(no);
-    workChange(() => { o.state = 'issued'; o.issued = todayISO; });
-    toast(`${orderNo(o)} is marked as issued. Save, then make the PDF and send it to the vendor.`);
+    const pays = confirm(`${orderNo(o)} is final. ${o.paysAdded ? 'Update its vendor payments on the Payments tab to match it too?' : 'Add its payment stages to the vendor payments on the Payments tab too?'}\n\nOK = yes, Cancel = not now (you can do it later with the button on the order).`);
+    let msg = '';
+    workChange(() => { o.state = 'issued'; o.issued = todayISO; if (pays) msg = woPays(o); });
+    toast(`${orderNo(o)} is marked as issued. ${msg ? msg : 'Save, then make the PDF and send it to the vendor.'}`);
   }
   $('edPanel').addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -1708,12 +1728,12 @@
     else if (d.woissue) issueOrder(at('woissue'));
     else if (d.wodone) workChange(() => { at('wodone').state = 'done'; });
     else if (d.wocancel) { const o = at('wocancel'); if (confirm(`Cancel ${orderNo(o)}? Tell the vendor yourself; nothing is sent.${o.paysAdded ? ' Its vendor payments stay on the Payments tab; delete them there if they aren’t needed.' : ''}`)) workChange(() => { o.state = 'cancelled'; }); }
-    else if (d.worev) { const o = at('worev'); workChange(() => { o.rev = (+o.rev || 0) + 1; o.state = 'draft'; o.date = todayISO; }); toast(`Now ${orderNo(o)}, a draft you can change.${o.paysAdded ? ' The vendor payments added earlier do not change with it.' : ''}`); }
+    else if (d.worev) { const o = at('worev'); workChange(() => { o.rev = (+o.rev || 0) + 1; o.state = 'draft'; o.date = todayISO; }); toast(`Now ${orderNo(o)}, a draft you can change.${o.paysAdded ? ' Once it is issued again, press Update vendor payments to bring its payments in line.' : ''}`); }
     else if (d.wodel) { const o = at('wodel'); if (confirm(`Delete ${orderNo(o)}?`)) workChange(() => L.splice(L.indexOf(o), 1)); }
     else if (d.wopays) {
-      const o = at('wopays'), base = orderSums(o).base, st = o.stages.length ? o.stages : [{ name: '', pct: 100 }];
-      workChange(() => { st.forEach(p => cur.vendorPays.push({ vendor: o.vendor, work: [orderNo(o), o.work, p.name].filter(Boolean).join(', '), amount: round2(base * (+p.pct || 0) / 100), gst: +o.gst || 0, due: null, paid: null, show: false })); o.paysAdded = true; });
-      toast(`${st.length} payment${st.length === 1 ? '' : 's'} added on the Payments tab, hidden from the client. Enter the due dates there.`);
+      const o = at('wopays'); let msg = '';
+      workChange(() => { msg = woPays(o); });
+      toast(msg);
     }
     else if (d.wopdf) { if (!window.UASReport.workOrder(at('wopdf'), orderNo(at('wopdf')))) toast('The PDF tab was blocked. Allow pop-ups for this site and try again.'); }
   });
