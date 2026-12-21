@@ -1195,7 +1195,7 @@
           ${venCell('by', i, x)}
           ${buyField(i, 'phone', 'Vendor phone', x.phone, 'type="tel"')}
           ${buyField(i, 'qty', 'Quantity', x.qty || '', numAt)}
-          ${buyField(i, 'unit', 'Unit', x.unit, 'list="matUnits"')}
+          <label class="ad-buy-f"><span>Unit</span>${unitSelect(`data-by="${i}:unit"`, x.unit, 'ad-in')}</label>
           ${buyField(i, 'rate', 'Buying price (₹)', x.rate || '', numAt)}
           ${buyField(i, 'ru', 'Price is per', x.ru || '', `list="matUnits" placeholder="${esc(x.unit || 'same as quantity')}"`)}
           ${buyField(i, 'pack', 'Sold as', x.pack || '', 'list="matPacks" placeholder="e.g. sheet, box"')}
@@ -1264,6 +1264,7 @@
     }
     if (!el.dataset.by) return;
     const [i, f] = el.dataset.by.split(':'), x = cur.purchases[+i];
+    if (el.value === '__other' && !otherUnit(el, x.unit)) return;
     x[f] = el.type === 'number' ? Math.max(0, +el.value || 0) : el.type === 'date' ? el.value || null : el.value;
     cur.buyDirty = true; setDirty(true); buySync(+i);
   });
@@ -1518,11 +1519,18 @@
   };
   // a drop-down of the usual units; a unit typed before that isn't on it stays as its own option, and "Other…" asks for one
   const UNITS = ['sq ft', 'rft', 'nos', 'sheet', 'box', 'sets', 'piece', 'length', 'roll', 'bag', 'kg', 'litre', 'sqm', 'rmt', 'cum', 'lump sum'];
-  const unitSelect = (attr, v) => {
+  const unitSelect = (attr, v, cls = 'w-unit') => {
     const cur = String(v || '').trim(), hit = UNITS.find(u => sameU(u, cur));
     const opts = [...(cur && !hit ? [cur] : []), ...UNITS];
-    return `<select class="w-unit" ${attr} aria-label="Unit">${opts.map(u => `<option${u === (hit || cur) ? ' selected' : ''}>${esc(u)}</option>`).join('')}<option value="__other">Other…</option></select>`;
+    return `<select class="${cls}" ${attr} aria-label="Unit">${opts.map(u => `<option${u === (hit || cur) ? ' selected' : ''}>${esc(u)}</option>`).join('')}<option value="__other">Other…</option></select>`;
   };
+  // "Other…" chosen: ask for the unit and put it in the drop-down; false if none was typed (the drop-down goes back to was)
+  function otherUnit(el, was) {
+    const u = (prompt('Unit', '') || '').trim();
+    if (u && !UNITS.some(x => sameU(x, u))) el.insertAdjacentHTML('afterbegin', `<option>${esc(u)}</option>`);
+    el.value = u ? (UNITS.find(x => sameU(x, u)) || u) : (UNITS.find(x => sameU(x, was)) || was);
+    return !!u;
+  }
   // under the pieces-or-area box: what it counts
   const woAltText = x => (!(+x.per > 0) ? 'Enter what each one is' : byPack(x) ? `${puOf(x)} needed` : plural(packOf(x)));
   const stageSum = o => o.stages.reduce((s, p) => s + (+p.pct || 0), 0);
@@ -1623,12 +1631,7 @@
     }
     const key = ['ch', 'wo', 'wi', 'ws'].find(k => d[k] !== undefined);
     if (!key) return;
-    if (el.value === '__other') { // a unit not on the list
-      const [oi, k] = d.wi.split(':'), was = cur.works.orders[+oi].items[+k].unit, u = (prompt('Unit', '') || '').trim();
-      if (u && !UNITS.some(x => sameU(x, u))) el.insertAdjacentHTML('afterbegin', `<option>${esc(u)}</option>`);
-      el.value = u ? (UNITS.find(x => sameU(x, u)) || u) : (UNITS.find(x => sameU(x, was)) || was);
-      if (!u) return;
-    }
+    if (el.value === '__other') { const [oi, k] = d.wi.split(':'); if (!otherUnit(el, cur.works.orders[+oi].items[+k].unit)) return; }
     const [i, a, b] = d[key].split(':'), set = (k, html, at = i) => { const n = document.querySelector(`[data-${k}="${at}"]`); if (n) n.innerHTML = html; };
     const v = el.type === 'number' ? Math.max(0, +el.value || 0) : el.type === 'date' ? el.value || null : el.value;
     cur.worksDirty = true; setDirty(true);
