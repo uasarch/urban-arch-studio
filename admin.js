@@ -1294,7 +1294,7 @@
   let buyPick = null; // { list: [{ name, sub, right, group, text, row, used }], on: Set of places in the list }
   function openBuyPick(from, order) { // order: the items go on this work order, not into the purchases
     let list;
-    if (from === 'lib') list = mats.map(m => ({ name: m.name, sub: matSub(m), right: `${rupees(m.price)} / ${m.unit}`, group: m.cat, text: matText(m),
+    if (from === 'lib') list = mats.map(m => ({ name: m.name, sub: [matSub(m), order && m.vendor].filter(Boolean).join(' · '), right: `${rupees(m.price)} / ${m.unit}`, group: m.cat, text: matText(m),
       row: { name: [m.name, m.size].filter(Boolean).join(', '), vendor: m.vendor, phone: m.phone, unit: m.unit, rate: m.price, pack: m.pack || '', per: +m.per || 0, pu: m.pu || '', gst: m.gst, lead: m.lead, note: [m.brand, m.code].filter(Boolean).join(' '), mid: m.id } }));
     else {
       const walk = (n, trade, path) => [...(n.items || []).filter(it => it[0]).map(it => ({ name: it[0], sub: [trade, ...path].join(' › '), right: `${num(+it[1] || 0)} ${it[2] || ''}`, group: trade, text: [it[0], trade, ...path].join(' ').toLowerCase(),
@@ -1305,7 +1305,7 @@
     if (!list.length) return toast(from === 'lib' ? 'The material library is empty. Add materials from the project list, under “Materials”.' : 'The BOQ has no items yet.');
     buyPick = { list, on: new Set(), order };
     $('buyTitle').textContent = from === 'lib' ? 'Add from the material library' : 'Add from the BOQ';
-    $('buyNote').textContent = from === 'lib' ? 'Tick the materials to buy. You enter the quantities next.' : order ? 'Tick the items this vendor is to do. The quantity is copied. The client’s rate is not, so enter the vendor’s rate yourself.' : 'Tick the items the studio has to buy. The quantity is copied. The client’s rate is not, so enter the buying price yourself.';
+    $('buyNote').textContent = from === 'lib' ? (order ? 'Tick the materials for this order. The library’s buying price is copied as the vendor’s rate; enter the quantities next.' : 'Tick the materials to buy. You enter the quantities next.') : order ? 'Tick the items this vendor is to do. The quantity is copied. The client’s rate is not, so enter the vendor’s rate yourself.' : 'Tick the items the studio has to buy. The quantity is copied. The client’s rate is not, so enter the buying price yourself.';
     $('buySearch').value = '';
     $('buyGroup').innerHTML = `<option value="">All</option>${[...new Set(list.map(x => x.group).filter(Boolean))].map(g => `<option>${esc(g)}</option>`).join('')}`;
     drawBuyPick(); buyBox.showModal(); $('buySearch').focus();
@@ -1330,9 +1330,11 @@
   $('buyAdd').addEventListener('click', () => {
     const o = buyPick.order;
     if (o) {
-      const items = [...buyPick.on].sort((a, b) => a - b).map(n => { const r = buyPick.list[n].row; return { id: newId(), name: r.name, spec: r.room, qty: r.qty, unit: r.unit, rate: 0, bid: r.bid, bq: r.bq }; });
+      const items = [...buyPick.on].sort((a, b) => a - b).map(n => { const r = buyPick.list[n].row; return r.mid // from the library: its buying price, brand and code, and what each one is
+        ? { id: newId(), name: r.name, spec: r.note || '', qty: 0, unit: r.unit || 'nos', rate: +r.rate || 0, pack: r.pack, per: r.per, pu: r.pu }
+        : { id: newId(), name: r.name, spec: r.room, qty: r.qty, unit: r.unit, rate: 0, bid: r.bid, bq: r.bq }; });
       buyBox.close(); workChange(() => o.items.push(...items));
-      toast(`${items.length} item${items.length === 1 ? '' : 's'} added. Enter the vendor’s rates.`);
+      toast(`${items.length} item${items.length === 1 ? '' : 's'} added. ${items[0].bid ? 'Enter the vendor’s rates.' : 'Enter the quantities and check the rates.'}`);
       return;
     }
     const rows = [...buyPick.on].sort((a, b) => a - b).map(n => newBuy(buyPick.list[n].row));
@@ -1519,11 +1521,11 @@
               <td><input class="w-unit" data-wi="${i}:${k}:unit" value="${esc(x.unit || '')}" aria-label="Unit"></td>
               <td><input class="w-unit" data-wi="${i}:${k}:pack" value="${esc(x.pack || '')}" list="matPacks" placeholder="sheet" aria-label="Sold as"></td>
               <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:per" value="${x.per || ''}" aria-label="Each one is"><input class="w-unit" data-wi="${i}:${k}:pu" value="${esc(x.pu || '')}" list="matUnits" placeholder="sq ft" aria-label="Measured in"></td>
-              <td class="n"><input class="w-num" type="number" min="0" step="any" data-wialt="${i}:${k}" value="${altVal(x)}" aria-label="${esc(altLabel(x))}"${+x.per > 0 ? '' : ' disabled'}><small class="ad-wk-note" data-wialtl="${i}:${k}">${esc(woAltText(x))}</small></td>
+              <td class="n"><input class="w-num" type="number" min="0" step="any" data-wialt="${i}:${k}" value="${altVal(x)}" aria-label="${esc(altLabel(x))}"${+x.per > 0 ? '' : ' disabled'}><small class="ad-wk-note muted" data-wialtl="${i}:${k}">${esc(woAltText(x))}</small></td>
               <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:rate" value="${x.rate || ''}" aria-label="Vendor rate"></td>
               <td class="calc" data-wiamt="${i}:${k}">${rupees((+x.qty || 0) * (+x.rate || 0))}</td>
               <td><button class="ad-icon del" data-widel="${i}:${k}" type="button" aria-label="Delete ${esc(x.name || 'item')}"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div>` : '<p class="pt-empty">No items yet.</p>'}
-          <div class="ad-btn-row">${btn('data-wofrom', 'fa-list', 'Add from the BOQ')}${btn('data-woitem', 'fa-plus', 'Add another item')}</div>
+          <div class="ad-btn-row">${btn('data-wolib', 'fa-swatchbook', 'Add from the library')}${btn('data-wofrom', 'fa-list', 'Add from the BOQ')}${btn('data-woitem', 'fa-plus', 'Add another item')}</div>
           <div data-wofoot="${i}">${orderFoot(o)}</div>
           <h3>Payment stages</h3>
           ${o.stages.length ? `<div class="ad-table-wrap"><table class="ad-table">
@@ -1641,6 +1643,7 @@
       workOpen = new Set([o.id]); workChange(() => L.push(o)); focus(`[data-venpick="wo:${L.length - 1}"]`);
     }
     else if (d.wofrom) openBuyPick('boq', at('wofrom'));
+    else if (d.wolib) { const o = at('wolib'); busy(async () => { await loadMats(); openBuyPick('lib', o); }); }
     else if (d.woitem) { const o = at('woitem'); workChange(() => o.items.push({ id: newId(), name: '', spec: '', qty: 0, unit: 'nos', rate: 0 })); focus(`[data-wi="${d.woitem}:${o.items.length - 1}:name"]`); }
     else if (d.widel) workChange(() => at('widel').items.splice(sub('widel'), 1));
     else if (d.wostage) { const o = at('wostage'); workChange(() => o.stages.push({ name: '', pct: Math.max(0, round2(100 - stageSum(o))) })); focus(`[data-ws="${d.wostage}:${o.stages.length - 1}:name"]`); }
