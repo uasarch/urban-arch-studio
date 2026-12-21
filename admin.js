@@ -1660,7 +1660,7 @@
         <div class="ad-btn-row">
           ${o.state === 'draft' ? btn('data-woissue', 'fa-check', 'Mark as issued', '') : ''}
           ${o.state === 'issued' ? btn('data-wodone', 'fa-circle-check', 'Work finished', '') : ''}
-          ${off && o.state !== 'cancelled' && (!o.paysAdded || (+o.paysRev || 0) !== (+o.rev || 0)) ? btn('data-wopays', 'fa-indian-rupee-sign', o.paysAdded ? 'Update vendor payments' : 'Add to vendor payments') : ''}
+          ${o.state !== 'cancelled' && o.items.length ? btn('data-wopays', 'fa-indian-rupee-sign', o.paysAdded ? 'Update vendor payments' : 'Add to vendor payments') : ''}
           ${o.state === 'issued' && wa ? `<a class="ad-btn ghost small" href="https://wa.me/${wa}?text=${encodeURIComponent(`Work order ${name}${o.work ? ` for ${o.work}` : ''}${o.site ? `, ${o.site}` : ''}. The PDF is attached. Please check it and confirm.\n\nUrban Arch Studio`)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp the vendor</a>` : ''}
           ${off ? btn('data-worev', 'fa-pen', 'Revise') : ''}
           ${o.state !== 'cancelled' && o.items.length ? btn('data-wobuy', 'fa-cart-shopping', 'Update purchases') : ''}
