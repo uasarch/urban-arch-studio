@@ -45,7 +45,7 @@
   #boxList { padding: 4px 14px; }
 }
 
-/* an open project: one pane at a time on a phone, both side by side on a wide screen */
+/* an open project: one pane at a time on a phone, all of them side by side on a wide screen */
 .st-pane-head, .st-pane:not(.on) { display: none; }
 @media (min-width: 1000px) {
   #projView { max-width: var(--max); padding-bottom: 60px; }
@@ -55,6 +55,11 @@
   .st-pane-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
   .st-pane-head h2 { font-size: 1.25rem; }
 }
+
+.st-upd-note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.st-note { font-size: .9rem; color: var(--muted); }
+@media (min-width: 1000px) { #panel { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; } }
+@media (max-width: 480px) { .site-page .ad-tabs { gap: 14px; } .site-page .ad-tabs button { font-size: .9rem; } } /* all three tabs fit */
 
 .st-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 

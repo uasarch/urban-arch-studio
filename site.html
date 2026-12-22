@@ -5,7 +5,7 @@
   <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Site page — Urban Arch Studio</title>
-  <meta name="description" content="For studio staff on site: the snag list and checklists of each project.">
+  <meta name="description" content="For studio staff on site: the snag list, checklists and site updates of each project.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@300;400;500;600&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="styles.css?v=39">
   <link rel="stylesheet" href="portal.css?v=17">
   <link rel="stylesheet" href="admin.css?v=33">
-  <link rel="stylesheet" href="site.css?v=2">
+  <link rel="stylesheet" href="site.css?v=3">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body class="portal-page site-page">
@@ -48,7 +48,7 @@
     <section class="st-login" id="loginView" hidden>
       <div class="pt-login-box">
         <p class="eyebrow">Site page</p>
-        <h1>Snags and checklists</h1>
+        <h1>Snags, checklists and site updates</h1>
         <p class="pt-login-lead">For studio staff on site. Use your staff login.</p>
         <form id="loginForm" novalidate>
           <label class="pt-field"><span>Username</span><input name="username" autocomplete="username" autocapitalize="none" required></label>
@@ -76,6 +76,7 @@
       <div class="ad-tabs" role="tablist" id="tabs">
         <button type="button" role="tab" data-tab="snags"></button>
         <button type="button" role="tab" data-tab="checks"></button>
+        <button type="button" role="tab" data-tab="updates"></button>
       </div>
       <div id="panel" role="tabpanel"></div>
       <div class="st-foot"><button class="ad-btn" id="addBtn" type="button"></button></div>
@@ -111,14 +112,30 @@
       <div class="ad-cad-foot"><button class="ad-btn" type="submit">Add checklist</button></div>
     </form>
   </dialog>
+  <!-- Post or edit a site update -->
+  <dialog class="ad-items" id="updDialog" aria-labelledby="updTitle">
+    <div class="ad-items-head"><h2 id="updTitle"></h2><button class="ad-icon" data-close type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <form class="st-form" id="updForm" novalidate>
+      <div>
+        <div class="ad-thumbs" id="updPics"></div>
+        <label class="ad-btn ghost small ad-file"><i class="fa-solid fa-camera"></i> Add photos<input type="file" id="updFile" accept="image/*" multiple></label>
+      </div>
+      <label class="ad-buy-f"><span>What happened</span><textarea class="ad-in" name="note" rows="4" placeholder="e.g. Living room tiles laid. Kitchen platform next."></textarea></label>
+      <label class="ad-buy-f"><span>Stage</span><select class="ad-in" name="stage"></select></label>
+      <label class="ad-buy-f"><span>Date</span><input class="ad-in" name="date" type="date"></label>
+      <p class="st-note"><i class="fa-solid fa-eye" aria-hidden="true"></i> The client sees all of this, with the photos.</p>
+      <p class="pt-error" id="updError" role="alert" hidden></p>
+      <div class="ad-cad-foot"><button class="ad-btn" id="updSave" type="submit"></button><button class="ad-btn danger small" id="updDel" type="button">Delete</button></div>
+    </form>
+  </dialog>
   <datalist id="rooms"></datalist>
   <datalist id="people"></datalist>
 
   <div class="ad-toast" id="toast" role="status" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=15"></script>
+  <script src="portal-db.js?v=16"></script>
   <script src="script.js?v=38"></script>
-  <script src="site.js?v=2"></script>
+  <script src="site.js?v=3"></script>
 </body>
 </html>

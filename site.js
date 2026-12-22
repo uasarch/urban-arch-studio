@@ -1,8 +1,9 @@
-/* Site page: the snag list and checklists of each project, for studio staff on a phone. Same login as the staff page.
-   Every change saves by itself. With no signal, changes wait on the page and are sent when the connection returns.
+/* Site page: the snag list, checklists and site updates of each project, for studio staff on a phone. Same login as the staff page.
+   Snags and checklists: every change saves by itself. With no signal, changes wait on the page and are sent when the connection returns.
    Storage: see "The site page" in portal-db.js. A project's file: { snags: [...], checks: [...] }
    snag:  { id, no, title, room, who, due, raised, fixed, show, photos: ["sp:..."] }   fixed = the date, or null
-   check: { id, name, room, items: [{ id, t, done }] }                                 done  = the date, or null */
+   check: { id, name, room, items: [{ id, t, done }] }                                 done  = the date, or null
+   Site updates go straight to the client, so they are sent only by the Post button; until then the form stays open. */
 (() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -86,7 +87,7 @@
   const retry = () => { if (P && P.error && !P.sending) send(P); };
   window.addEventListener('online', retry);
   setInterval(retry, 20000);
-  window.addEventListener('beforeunload', e => { if (waiting(P)) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (waiting(P) || posting) { e.preventDefault(); e.returnValue = ''; } });
   function drawState() {
     const s = $('saveState');
     s.classList.toggle('bad', !!P.error);
@@ -160,9 +161,9 @@
     if (!pr || opening) return false;
     opening = true;
     try {
-      const file = `site/${id}.json`, f = await DB.studioFile(file), base = f.data || blank();
-      await DB.signLibrary(photosIn(base));
-      P = { id, file, title: pr.project.title || 'Untitled project', base, now: clone(base), ver: f.ver, todo: [], sending: false, error: '', rooms: [],
+      const file = `site/${id}.json`, [f, up] = await Promise.all([DB.studioFile(file), DB.siteUpdates(id)]), base = f.data || blank();
+      await DB.signLibrary([...photosIn(base), ...updPhotos(up.updates)]);
+      P = { id, file, title: pr.project.title || 'Untitled project', base, now: clone(base), ver: f.ver, todo: [], sending: false, error: '', rooms: [], updates: up.updates, stages: up.stages,
         shown: JSON.stringify(pr.snags.map(s => tidy(s, s.photos || []))) };
     } catch (x) { toast(`The project could not be opened. ${x.message}`); return false; }
     finally { opening = false; }
@@ -188,12 +189,12 @@
     const openN = P.now.snags.filter(s => !s.fixed).length;
     document.querySelectorAll('#tabs button').forEach(b => {
       b.setAttribute('aria-selected', b.dataset.tab === tab);
-      b.textContent = b.dataset.tab === 'snags' ? `Snags (${openN} open)` : `Checklists (${P.now.checks.length})`;
+      b.textContent = { snags: `Snags (${openN} open)`, checks: `Checklists (${P.now.checks.length})`, updates: `Updates (${P.updates.length})` }[b.dataset.tab];
     });
-    $('addBtn').innerHTML = `<i class="fa-solid fa-plus" aria-hidden="true"></i> ${tab === 'snags' ? 'Add snag' : 'Add checklist'}`;
-    // a phone shows the pane of the chosen tab; a wide screen shows both, side by side
+    $('addBtn').innerHTML = `<i class="fa-solid fa-plus" aria-hidden="true"></i> ${{ snags: 'Add snag', checks: 'Add checklist', updates: 'Post update' }[tab]}`;
+    // a phone shows the pane of the chosen tab; a wide screen shows them all, side by side
     const pane = (k, name, add, html) => `<section class="st-pane${tab === k ? ' on' : ''}"><div class="st-pane-head"><h2>${name}</h2><button class="ad-btn small" type="button" data-add="${k}"><i class="fa-solid fa-plus" aria-hidden="true"></i> ${add}</button></div>${html}</section>`;
-    $('panel').innerHTML = pane('snags', 'Snags', 'Add snag', snagsHtml(openN)) + pane('checks', 'Checklists', 'Add checklist', checksHtml());
+    $('panel').innerHTML = pane('snags', 'Snags', 'Add snag', snagsHtml(openN)) + pane('checks', 'Checklists', 'Add checklist', checksHtml()) + pane('updates', 'Site updates', 'Post update', updatesHtml());
     drawLists();
   }
   const dueChip = s => s.fixed ? chip('good', 'fa-circle-check', `Fixed ${fmtDate(s.fixed)}`)
@@ -214,6 +215,15 @@
           <span class="st-row-main"><b>${s.no}. ${esc(s.title)}</b><small>${esc([s.room, s.who].filter(Boolean).join(' · '))}</small>
             <span class="st-chips">${dueChip(s)}${s.show ? chip('idle', 'fa-eye', 'Client sees') : ''}</span></span>
         </button>`).join('') || '<p class="pt-empty">Nothing here.</p>'}</div>`;
+  }
+  function updatesHtml() {
+    if (!P.updates.length) return '<p class="pt-empty">No site updates yet. Post one with photos when there is progress to show the client.</p>';
+    return `<div class="st-list">${[...P.updates].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(u => {
+      const n = (u.photos || []).length, first = n && DB.photoUrl(u.photos[0]);
+      return `<button class="st-row" type="button" data-upd="${esc(DB.updateKey(u))}">
+          ${first ? `<img class="st-pic" src="${esc(first)}" alt="" loading="lazy">` : '<span class="st-pic"><i class="fa-regular fa-image" aria-hidden="true"></i></span>'}
+          <span class="st-row-main"><b class="st-upd-note">${esc(u.note)}</b><small>${esc([fmtDate(u.date), u.stage || 'General', n && plural(n, 'photo')].filter(Boolean).join(' · '))}</small></span>
+        </button>`; }).join('')}</div>`;
   }
   function checkItem(c, i, edit) {
     const key = `${esc(c.id)}:${esc(i.id)}`, t = esc(i.t);
@@ -247,6 +257,7 @@
     if (d.add) { tab = d.add; addNew(); }
     else if (d.seg) { seg = d.seg; draw(); refocus(`[data-seg="${seg}"]`); }
     else if (d.snag) editSnag(P.now.snags.find(s => s.id === d.snag));
+    else if (d.upd) editUpdate(P.updates.find(u => DB.updateKey(u) === d.upd));
     else if (d.toggle) { if (!openChecks.delete(d.toggle)) openChecks.add(d.toggle); editing = null; draw(); refocus(`[data-toggle="${d.toggle}"]`); }
     else if (d.edit) { editing = editing === d.edit ? null : d.edit; draw(); refocus(`[data-edit="${d.edit}"]`); }
     else if (d.delitem) { const [c, i] = d.delitem.split(':'); change(x => { const l = x.checks.find(y => y.id === c); if (l) l.items = l.items.filter(y => y.id !== i); }); }
@@ -294,7 +305,8 @@
   let snag = null, pics = [], before = '', saving = false; // the snag being edited (null: a new one), and its photos: stored ones, or new ones as data
   const formText = () => JSON.stringify([...['title', 'room', 'who', 'due'].map(k => snagForm.elements[k].value), snagForm.elements.fixed.checked, snagForm.elements.show.checked, pics]);
   const snagSay = msg => { $('snagError').textContent = msg; $('snagError').hidden = !msg; };
-  const drawPics = () => { $('snagPics').innerHTML = pics.map((s, k) => `<figure><img src="${esc(DB.photoUrl(s))}" alt="Photo ${k + 1}"><button type="button" data-unpic="${k}" aria-label="Remove photo ${k + 1}">✕</button></figure>`).join(''); };
+  const picsHtml = list => list.map((s, k) => `<figure><img src="${esc(DB.photoUrl(s))}" alt="Photo ${k + 1}"><button type="button" data-unpic="${k}" aria-label="Remove photo ${k + 1}">✕</button></figure>`).join('');
+  const drawPics = () => { $('snagPics').innerHTML = picsHtml(pics); };
   function editSnag(s, start = {}) {
     snag = s; pics = s ? [...s.photos] : [];
     const f = snagForm.elements, v = s || start;
@@ -369,10 +381,101 @@
     snagBox.close(); change(d => { d.snags = d.snags.filter(x => x.id !== id); });
   });
 
+  /* ---------- Site updates ----------
+     update: { id, date, stage, note, photos: ["sp:..."] }, in the project's row, where the client reads them */
+  const updBox = $('updDialog'), updForm = $('updForm'), updPhotos = list => list.flatMap(u => u.photos || []);
+  // the update being edited (null: a new one), its id, its photos, and the photos uploaded since the form was opened
+  let upd = null, updId = '', updPics = [], updSent = [], updBefore = '', posting = false, updReading = Promise.resolve();
+  const updText = () => JSON.stringify([...['note', 'stage', 'date'].map(k => updForm.elements[k].value), updPics]);
+  const updSay = msg => { $('updError').textContent = msg; $('updError').hidden = !msg; };
+  const drawUpdPics = () => { $('updPics').innerHTML = picsHtml(updPics); };
+  const whyNot = x => navigator.onLine === false || /fetch|network/i.test(x.message) ? 'Check the connection and try again.' : x.message;
+  function editUpdate(u) {
+    upd = u; updId = (u && u.id) || newId(); updPics = u ? [...(u.photos || [])] : []; updSent = [];
+    const f = updForm.elements, on = P.stages.find(s => s.actual && s.actual[0] && (+s.progress || 0) < 100); // under way now
+    const stage = u ? u.stage || '' : on ? on.name : '';
+    f.stage.innerHTML = [...new Set([...P.stages.map(s => s.name), stage].filter(Boolean))].map(s => `<option>${esc(s)}</option>`).join('') + '<option value="">General</option>';
+    f.stage.value = stage; f.note.value = u ? u.note : ''; f.date.value = u ? u.date : today();
+    $('updTitle').textContent = u ? 'Edit site update' : 'Post a site update'; $('updDel').hidden = !u;
+    updLabel(); updSay(''); drawUpdPics(); updBefore = updText(); updBox.showModal(); updForm.scrollTop = 0;
+  }
+  const updLabel = t => { $('updSave').textContent = t || (upd ? 'Save changes' : 'Post to client'); };
+  const updBusy = on => { posting = on; ['updSave', 'updDel', 'updFile'].forEach(id => { $(id).disabled = on; }); if (!on) updLabel(); };
+  // the client's login can open its project's folder, so photos that no update uses don't stay there
+  const clearPhotos = (list, photos) => { const used = new Set(updPhotos(list)), gone = photos.filter(x => !used.has(x)); return gone.length ? DB.removeFiles({ photos: gone }) : null; };
+  function closeUpd() {
+    if (posting || (updText() !== updBefore && !confirm(upd ? 'Close without saving the changes?' : 'Close without posting this update?'))) return;
+    updBox.close();
+    const p = P, sent = updSent;
+    // a post that seemed to fail may have arrived: look at what is there before removing its photos
+    if (sent.length) DB.siteUpdates(p.id).then(r => { p.updates = r.updates; if (P === p) draw(); return clearPhotos(r.updates, sent); }).catch(x => console.warn(x));
+  }
+  updBox.addEventListener('cancel', e => { if (e.target === updBox) { e.preventDefault(); closeUpd(); } });
+  updBox.querySelector('[data-close]').addEventListener('click', closeUpd);
+  $('updPics').addEventListener('click', e => {
+    const b = e.target.closest('[data-unpic]'), img = e.target.closest('img');
+    if (b && !posting) { updPics.splice(+b.dataset.unpic, 1); drawUpdPics(); }
+    else if (img && /^https?:/.test(img.src)) window.open(img.src, '_blank', 'noopener');
+  });
+  $('updFile').addEventListener('change', e => {
+    const files = [...e.target.files], mine = updPics;
+    e.target.value = '';
+    updReading = updReading.then(async () => {
+      for (const f of files) { try { mine.push(await shrink(f)); } catch (x) { updSay(`${f.name} isn't a photo the browser can read.`); } }
+      if (mine === updPics) drawUpdPics();
+    });
+  });
+  // writes the list, then shows it as it is on the server, with what other phones posted
+  async function saveUpdates(p, fn) {
+    p.updates = await DB.changeUpdates(p.id, today(), fn);
+    await DB.signLibrary(updPhotos(p.updates));
+    draw();
+  }
+  updForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (posting) return;
+    const f = updForm.elements, p = P, old = upd, key = old && DB.updateKey(old), note = f.note.value.trim();
+    if (!note) { updSay('Write what happened.'); f.note.focus(); return; }
+    updSay(''); updBusy(true);
+    try {
+      await updReading;
+      const total = updPics.filter(x => x.startsWith('data:')).length;
+      for (let k = 0, n = 0; k < updPics.length; k++) {
+        if (!updPics[k].startsWith('data:')) continue;
+        updLabel(`Uploading photo ${++n} of ${total}…`);
+        updPics[k] = await DB.uploadPhoto(p.id, updPics[k]); updSent.push(updPics[k]);
+      }
+      updLabel(old ? 'Saving…' : 'Posting…');
+      const v = { id: updId, date: f.date.value || today(), stage: f.stage.value, note, photos: [...updPics] };
+      await saveUpdates(p, list => {
+        const i = list.findIndex(u => u.id === updId || (old && DB.updateKey(u) === key));
+        if (i >= 0) return list.map((u, k) => (k === i ? v : u));
+        if (old) throw new Error('This update has been deleted on another phone or computer.');
+        return [v, ...list];
+      });
+    } catch (x) { console.warn(x); updSay(`${old ? 'The changes are not saved' : 'The update is not posted'} yet. ${whyNot(x)}`); return; }
+    finally { updBusy(false); }
+    updBox.close();
+    clearPhotos(p.updates, [...updSent, ...((old && old.photos) || [])]);
+    toast(old ? 'Saved. The client sees the changes.' : 'Posted. The client can see it now.');
+  });
+  $('updDel').addEventListener('click', async () => {
+    const p = P, old = upd, key = DB.updateKey(old);
+    if (posting || !confirm('Delete this update and its photos? The client will no longer see it.')) return;
+    updSay(''); updBusy(true);
+    try { await saveUpdates(p, list => list.filter(u => DB.updateKey(u) !== key)); }
+    catch (x) { console.warn(x); updSay(`The update is not deleted yet. ${whyNot(x)}`); return; }
+    finally { updBusy(false); }
+    updBox.close();
+    clearPhotos(p.updates, [...updSent, ...(old.photos || [])]);
+    toast('Update deleted.');
+  });
+
   /* ---------- Page buttons and log in ---------- */
   $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; editing = null; draw(); } });
   function addNew() {
     if (tab === 'snags') return editSnag(null);
+    if (tab === 'updates') return editUpdate(null);
     checkForm.reset(); $('ownName').hidden = true; checkBox.showModal();
   }
   $('addBtn').addEventListener('click', addNew);

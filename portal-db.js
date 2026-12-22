@@ -69,8 +69,32 @@
     return f ? f.updated_at : null;
   }
 
+  // changes a project's row: fn gets the data there now and returns the new data. It is written only over the row that was
+  // read, so what another window or phone saved meanwhile is never undone; then fn runs again on the newer row
+  async function patchRow(id, problem, fn) {
+    const rows = () => client('staff').from('projects');
+    for (let tries = 0; ; tries++) {
+      const { data: row, error } = await rows().select('data, updated_at').eq('id', id).maybeSingle();
+      if (error) throw fail(error, problem);
+      if (!row) throw new Error('This project is no longer there');
+      const data = fn(row.data);
+      const { data: done, error: e2 } = await rows().update({ data, updated_at: new Date().toISOString() }).eq('id', id).eq('updated_at', row.updated_at).select('id');
+      if (e2) throw fail(e2, problem);
+      if (done.length) return data;
+      if (tries > 3) throw new Error(problem);
+    }
+  }
+  // what tells one site update from another; those posted before 22 Dec 2026 have no id
+  const updateKey = u => u.id || JSON.stringify([u.date || '', u.stage || '', u.note || '', u.photos || []]);
+  // the staff page's list (mine) and the list on the server (theirs), which the site page may have changed since the staff
+  // page read it; base = the keys it read. Keeps what was posted or changed there, and what was added or deleted here
+  function mergeUpdates(mine, base, theirs) {
+    const my = new Set(mine.map(updateKey)), was = new Set(base), there = new Set(theirs.map(updateKey));
+    return [...mine.filter(u => !was.has(updateKey(u)) && !there.has(updateKey(u))), ...theirs.filter(u => my.has(updateKey(u)) || !was.has(updateKey(u)))];
+  }
+
   window.UASDB = {
-    usernameOf,
+    usernameOf, updateKey, mergeUpdates,
     async login(kind, username, password) {
       const { data, error } = await client(kind).auth.signInWithPassword({ email: emailOf(username), password });
       if (error) throw fail(error, 'Login failed');
@@ -158,14 +182,21 @@
     // changesNew: p.changes (the part of the change log the client sees) was changed here; otherwise it stays as it is there
     async saveProject(p, draftShown, changesNew) {
       await savePrivate(p);
-      // the snags shown to the client are written by the site page (shareSnags): keep them as they are now
-      const { data: row, error: e0 } = await client('staff').from('projects').select('snags:data->snags, changes:data->changes').eq('id', p.id).maybeSingle();
-      if (e0) throw fail(e0, 'Could not save the project');
-      p.snags = (row && row.snags) || [];
-      if (!changesNew) p.changes = (row && row.changes) || [];
-      const { error } = await client('staff').from('projects')
-        .upsert({ id: p.id, client_username: p.login.username, data: toData(p, draftShown), updated_at: new Date().toISOString() });
-      if (error) throw fail(error, 'Could not save the project');
+      const rows = () => client('staff').from('projects'), mine = p.updates || [];
+      for (let tries = 0; ; tries++) {
+        const { data: row, error: e0 } = await rows().select('snags:data->snags, changes:data->changes, updates:data->updates, updated_at').eq('id', p.id).maybeSingle();
+        if (e0) throw fail(e0, 'Could not save the project');
+        // the snags shown to the client are written by the site page (shareSnags): keep them as they are now
+        p.snags = (row && row.snags) || [];
+        if (!changesNew) p.changes = (row && row.changes) || [];
+        // site updates come from both pages; updatesWere = the keys of those this page read
+        if (row && p.updatesWere) p.updates = mergeUpdates(mine, p.updatesWere, row.updates || []);
+        const now = { client_username: p.login.username, data: toData(p, draftShown), updated_at: new Date().toISOString() };
+        const { data: done, error } = await (row ? rows().update(now).eq('id', p.id).eq('updated_at', row.updated_at) : rows().insert({ id: p.id, ...now })).select('id');
+        if (error) throw fail(error, 'Could not save the project');
+        if (done.length) return;
+        if (tries > 3) throw new Error('Could not save the project. Please try again.'); // the row changed each time it was read
+      }
     },
     // the studio's private side of each project (all vendor payments, rooms, the unsent BOQ), put back on the projects
     // for the staff page. Files: studio-library/private/<project id>.json, which only staff can read
@@ -321,6 +352,17 @@
       if (error) throw fail(error, 'Could not load projects');
       return data.map(r => ({ id: r.id, project: r.project || {}, snags: r.snags || [] }));
     },
+    // site updates are the client's to see, so they are kept in the project's row, with the photos in site-photos/<project id>/
+    async siteUpdates(id) {
+      const { data, error } = await client('staff').from('projects').select('stages:data->stages, updates:data->updates').eq('id', id).maybeSingle();
+      if (error) throw fail(error, 'Could not load the site updates');
+      if (!data) throw new Error('This project is no longer there');
+      return { stages: data.stages || [], updates: data.updates || [] };
+    },
+    // fn gets the list there now and returns the new one; the client sees it at once. Returns the list as saved
+    async changeUpdates(id, day, fn) {
+      return (await patchRow(id, 'Could not save the site update', data => ({ ...data, updates: fn(data.updates || []), project: { ...data.project, updated: day } }))).updates;
+    },
     async roomNames(id) { // from the project's Rooms tab, to suggest while typing
       const { data } = await window.UASDB.studioFile(privFile(id));
       return ((data && data.rooms) || []).map(r => r.name).filter(Boolean);
@@ -329,7 +371,7 @@
     snagPhotoFor: (id, photo) => `${PHOTO}${id}/snags/${photo.split('/').pop()}`, // where the client's copy of a photo is kept
     // makes what the client sees match list, whose photos are the studio's own ("sp:studio-library/site/…"); returns the list as saved
     async shareSnags(id, list) {
-      const box = client('staff').storage.from(BUCKET), rows = () => client('staff').from('projects');
+      const box = client('staff').storage.from(BUCKET);
       const { data: there, error } = await box.list(`${id}/snags`, { limit: 1000 });
       if (error) throw fail(error, 'Could not update what the client sees');
       const have = new Set(there.map(f => f.name)), need = new Set();
@@ -341,14 +383,7 @@
         if (e1 && !/exist|duplicate/i.test(e1.message || '')) throw fail(e1, 'Could not share a photo with the client');
       }
       const shared = list.map(s => ({ ...s, photos: s.photos.map(p => window.UASDB.snagPhotoFor(id, p)) }));
-      for (let tries = 0; ; tries++) { // only over the row that was read, so a Save on the staff page is never undone
-        const { data: row, error: e2 } = await rows().select('data, updated_at').eq('id', id).maybeSingle();
-        if (e2 || !row) throw fail(e2, 'This project is no longer there');
-        const { data: done, error: e3 } = await rows().update({ data: { ...row.data, snags: shared }, updated_at: new Date().toISOString() }).eq('id', id).eq('updated_at', row.updated_at).select('id');
-        if (e3) throw fail(e3, 'Could not update what the client sees');
-        if (done.length) break;
-        if (tries > 3) throw new Error('Could not update what the client sees');
-      }
+      await patchRow(id, 'Could not update what the client sees', data => ({ ...data, snags: shared }));
       const extra = [...have].filter(f => !need.has(f));
       if (extra.length) { const { error: e4 } = await box.remove(extra.map(f => `${id}/snags/${f}`)); if (e4) throw fail(e4, 'Could not remove a photo the client should no longer see'); }
       return shared;

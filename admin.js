@@ -232,6 +232,7 @@
     paySeg = 'contract';
     pickOff = new WeakSet(); pickOpen = false; // every BOQ item ticked for downloads
     cur.removed = { drawings: [], photos: [] }; // stored files to delete once the project is saved without them
+    cur.updatesWere = cur.updates.map(DB.updateKey); // the site page can post updates too: see saveProject
     cur.savedInv = invFiles(cur); // invoices on the server, to clear away those no longer used after a Save
     roomOpen = new Set(cur.rooms.slice(0, 1).map(r => r.id));
     buyOpen = new Set(); workOpen = new Set(); buySeg = 'all'; // the purchases, changes and work orders load when their tab is opened
@@ -1994,7 +1995,7 @@
   let draftPhotos = [];
   function tabUpdates() {
     const stages = cur.stages.map(s => s.name).filter(Boolean);
-    const list = [...cur.updates].map((u, i) => ({ u, i })).sort((a, b) => (b.u.date || '').localeCompare(a.u.date || ''));
+    const list = [...cur.updates].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     $('edPanel').innerHTML = `
       <h2>Site updates</h2>
       <p class="ad-hint">Post what happened on site, with photos. The client sees the newest first.</p>
@@ -2010,7 +2011,7 @@
           <div class="full"><button class="ad-btn" type="submit"><i class="fa-solid fa-paper-plane"></i> Post update</button></div>
         </div>
       </form>
-      ${list.length ? list.map(({ u, i }) => `
+      ${list.length ? list.map(u => `
         <article class="ad-upd">
           <div class="up-date">${fmtDate(u.date)}</div>
           <div>
@@ -2018,7 +2019,7 @@
             <p class="up-note">${esc(u.note)}</p>
             ${(u.photos || []).length ? `<div class="up-photos">${u.photos.map(src => `<a href="${esc(PH(src))}" target="_blank" rel="noopener"><img src="${esc(PH(src))}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
           </div>
-          <div><button class="ad-icon del" data-delupd="${i}" type="button" aria-label="Delete update"><i class="fa-solid fa-trash"></i></button></div>
+          <div><button class="ad-icon del" data-delupd="${esc(DB.updateKey(u))}" type="button" aria-label="Delete update"><i class="fa-solid fa-trash"></i></button></div>
         </article>`).join('') : '<p class="pt-empty">No updates yet.</p>'}`;
     drawDraft();
   }
@@ -2265,7 +2266,7 @@
     }
     else if (d.vmove) restructure(() => { const [i, s] = d.vmove.split(':').map(Number); swap(cur.vendorPays, i, i + s); });
     else if (d.delvendor) { if (confirm('Delete this vendor payment?')) restructure(() => cur.vendorPays.splice(+d.delvendor, 1)); }
-    else if (d.delupd) { if (confirm('Delete this site update?')) restructure(() => cur.removed.photos.push(...(cur.updates.splice(+d.delupd, 1)[0].photos || []))); }
+    else if (d.delupd) { if (confirm('Delete this site update?')) restructure(() => { const i = cur.updates.findIndex(u => DB.updateKey(u) === d.delupd); if (i >= 0) cur.removed.photos.push(...(cur.updates.splice(i, 1)[0].photos || [])); }); }
     else if (d.deldw) {
       const dw = cur.drawings[+d.deldw];
       if (confirm(`Delete the drawing “${dw.name || dw.fname}”? The client won't see it any more once you Save.`)) restructure(() => { if (dw.file) cur.removed.drawings.push(dw.file); cur.drawings.splice(+d.deldw, 1); });
@@ -2396,11 +2397,11 @@
     e.preventDefault();
     const f = e.target;
     if (!f.note.value.trim()) { f.note.focus(); return; }
-    const upd = { date: f.date.value || todayISO, stage: f.stage.value, note: f.note.value.trim(), photos: [] };
+    const upd = { id: newId(), date: f.date.value || todayISO, stage: f.stage.value, note: f.note.value.trim(), photos: [] };
     const n = draftPhotos.length;
     if (n) toast(`Uploading ${n} photo${n === 1 ? '' : 's'}…`);
     if (!(await busy(async () => { for (const src of draftPhotos) upd.photos.push(await DB.uploadPhoto(cur.id, src)); }))) return;
-    cur.updates.push(upd);
+    cur.updates.unshift(upd); // the newest of a day first
     draftPhotos = [];
     setDirty(true);
     renderEditor();
@@ -2455,6 +2456,11 @@
       cur.removed.drawings.push(...await DB.placeInvoices(cur));
       const rec = { ...cur, boqDraft: boqSame(cur.boqDraft, cur.boq) ? null : cur.boqDraft }; // keep unsent BOQ changes for next time
       try { await DB.saveProject(rec, draftShown(rec), cur.worksDirty && !worksBad); } finally { cur.privVer = rec.privVer; }
+      const shown = cur.updates.map(DB.updateKey).join();
+      cur.updates = rec.updates; cur.updatesWere = cur.updates.map(DB.updateKey);
+      const posted = cur.updatesWere.join() !== shown; // the site page changed them since this project was opened here
+      const inUse = new Set(cur.updates.flatMap(u => u.photos || []));
+      cur.removed.photos = cur.removed.photos.filter(s => !inUse.has(s));
       if (worksBad) throw new Error(`The project is saved, but its changes and work orders are not. ${worksBad.message}`);
       cur.worksDirty = false;
       if (cur.buyDirty) {
@@ -2475,6 +2481,7 @@
       await reload();
       if (prev && !same(prev, u) && !projectsOn(prev).length) { await DB.manage('delete', { username: prev }); await reload(); }
       setDirty(false);
+      if (posted && tab === 'updates' && !draftPhotos.length && !$('updForm').note.value.trim()) renderEditor();
       toast(pass ? `Saved. Client login: ${u} · password: ${pass}. Note it down; it can't be shown again later.`
         : sending ? 'Sent. The client sees the revised BOQ and is asked to approve the changes.'
         : !boqSame(cur.boqDraft, cur.boq) ? 'Saved. The BOQ changes are kept but not sent to the client yet: use “Send revision to client” on the BOQ tab.'
