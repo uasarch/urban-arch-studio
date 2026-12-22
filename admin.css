@@ -203,7 +203,6 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 .ad-enq.is-new { border-color: var(--ink); }
 .ad-enq .ad-enq-contact a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .ad-enq .ad-enq-msg { color: var(--text); white-space: pre-wrap; margin-top: 10px; max-width: 72ch; }
-#enqView .ad-back { margin-bottom: 16px; }
 @media (max-width: 760px) { .ad-enq { grid-template-columns: 1fr; } .ad-enq .ad-actions { justify-content: flex-start; } }
 .ad-enq a.ad-btn { text-decoration: none; }
 .ad-enq-filters .filter.active span { color: inherit; opacity: .7; }
@@ -258,7 +257,6 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 .ad-cad-foot label { color: var(--muted); font-size: .9rem; }
 
 /* Materials screen and Purchases tab */
-#matView .ad-back { margin-bottom: 16px; }
 .ad-mat-find { max-width: 620px; margin-bottom: 20px; }
 .ad-mat { grid-template-columns: 72px 1fr 170px 150px 180px; }
 .ad-mat a.ad-btn { text-decoration: none; }
@@ -330,14 +328,61 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-wo-table td.calc { padding-right: 4px; }
 .ad-wo-table select.w-unit { width: 98px; }
 
-/* home screen: vendor payments due */
-.ad-vdue { margin-bottom: 10px; padding: 12px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+/* top bar once logged in: the studio's menu in place of the website's */
+.ad-nav-site, .ad-nav-studio { display: contents; }
+.ad-nav-site[hidden], .ad-nav-studio[hidden] { display: none; }
+.ad-staff-in .nav-links { gap: 1.8rem; }
+.ad-nav-studio button { display: inline-flex; align-items: center; gap: 8px; padding: 4px 0; border: 0; background: none; color: var(--ink); font-family: var(--head); font-size: .95rem; font-weight: 500; line-height: inherit; white-space: nowrap; cursor: pointer; position: relative; }
+.ad-nav-studio a { white-space: nowrap; }
+.ad-nav-studio button::after { content: ""; position: absolute; left: 0; bottom: -2px; height: 2px; width: 0; background: var(--ink); transition: width .25s; }
+.ad-nav-studio button:hover::after, .ad-nav-studio button[aria-current]::after { width: 100%; }
+.ad-nav-studio .ad-nav-out { margin-left: .6rem; color: var(--muted); }
+.ad-nav-studio .ad-nav-out:hover { color: var(--ink); }
+@media (max-width: 1240px) { /* seven entries need more room than the website's six, so the fold-out menu starts earlier */
+  .ad-staff-in .nav-toggle { display: flex; position: relative; }
+  .ad-staff-in .nav:has(.ad-count:not([hidden])) .nav-toggle::after { content: ""; position: absolute; top: 0; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
+  .ad-staff-in .nav-links { position: fixed; top: var(--nav-h); left: 0; right: 0; flex-direction: column; align-items: flex-start; gap: 1.3rem; padding: 24px 40px 32px; background: var(--surface); border-bottom: 1px solid var(--line); transform: translateY(-130%); transition: transform .35s ease; z-index: -1; }
+  .ad-staff-in .nav-links.open { transform: none; }
+  .ad-nav-studio .ad-nav-out { margin-left: 0; }
+}
+@media (max-width: 760px) { .ad-staff-in .nav-links { padding: 24px 16px 32px; } }
+
+/* home screen: project cards open on a click; download menus */
+.ad-card { position: relative; transition: border-color .2s; }
+.ad-card:hover { border-color: var(--ink); }
+.ad-card-open { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ad-card-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+.ad-card-open:focus-visible { outline: none; }
+.ad-card-open:focus-visible::after { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ad-card .ad-actions .ad-btn { position: relative; z-index: 1; }
+.ad-card .ad-num.late, .ad-card .ad-num.late b { color: var(--bad-text); }
+.ad-card .ad-num small { color: var(--muted); }
+.ad-menu { position: relative; }
+.ad-menu > summary { list-style: none; }
+.ad-menu > summary::-webkit-details-marker { display: none; }
+.ad-menu-arrow { font-size: .7rem; transition: transform .15s; }
+.ad-menu[open] .ad-menu-arrow { transform: rotate(180deg); }
+.ad-menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 25; min-width: 170px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: 0 12px 30px -12px rgba(0,0,0,.5); }
+.ad-menu-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; background: none; color: var(--ink); font-family: var(--head); font-size: .88rem; text-align: left; white-space: nowrap; cursor: pointer; }
+.ad-menu-list button:hover { background: var(--line); }
+
+/* home screen: payments and purchases due */
 #vendorDue:not(:empty) { margin-bottom: 28px; }
-.ad-vdue > summary { list-style: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; cursor: pointer; }
-.ad-vdue > summary::-webkit-details-marker { display: none; }
-.ad-vdue h2 { font-size: 1.15rem; margin: 0 6px 0 0; }
-.ad-vdue-arrow { font-size: .8rem; color: var(--muted); transition: transform .15s; }
-.ad-vdue[open] > summary .ad-vdue-arrow { transform: rotate(90deg); }
+.ad-due-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.ad-due-tile { display: grid; gap: 8px; padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s; }
+.ad-due-tile:hover, .ad-due-tile[aria-expanded="true"] { border-color: var(--ink); }
+.ad-due-name { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; font-family: var(--head); font-size: 1.05rem; font-weight: 500; }
+.ad-due-name i { font-size: .75rem; color: var(--muted); transition: transform .15s; }
+.ad-due-tile[aria-expanded="true"] .ad-due-name i { transform: rotate(180deg); }
+.ad-due-big { font-size: .88rem; color: var(--muted); }
+.ad-due-big b { margin-right: 6px; font-family: var(--head); font-weight: 500; font-size: 1.6rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ad-due-big.late { color: var(--bad-text); }
+.ad-due-big i { color: var(--bad); }
+.ad-due-next { font-size: .88rem; color: var(--muted); }
+.ad-due-next b { margin-left: 4px; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ad-vdue { margin-top: 12px; padding: 12px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.ad-vdue[hidden] { display: none; }
+@media (max-width: 760px) { .ad-menu-list { right: auto; left: 0; } }
 .ad-vdue .ad-hint { margin: 10px 0 8px; }
 .ad-vdue .ad-table td { padding-top: 6px; padding-bottom: 6px; }
 .ad-vdue-when { white-space: nowrap; }
@@ -345,7 +390,6 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-vdue-more summary { cursor: pointer; margin-top: 10px; }
 
 /* Website reach */
-#reachView .ad-back { margin-bottom: 16px; }
 .ad-reach-sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 24px 0 36px; }
 .ad-reach-sums dt { font-size: .9rem; color: var(--muted); }
 .ad-reach-sums dd { margin: 0; font-family: var(--head); font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.25; color: var(--ink); }

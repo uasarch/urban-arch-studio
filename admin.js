@@ -73,22 +73,35 @@
     const contract = every.reduce((t, i) => t + (+i[1] || 0) * (+i[3] || 0), 0);
     const gstPct = Math.max(0, +((pr.project || {}).gst) || 0), gst = contract * gstPct / 100, total = contract + gst; // payments are shares of the total with GST
     const done = every.reduce((t, i) => t + (+i[1] || 0) * (+i[3] || 0) * (+i[4] || 0) / 100, 0);
-    const today = new Date(todayISO + 'T00:00:00');
-    const soon = p => !p.paid && p.due && (new Date(p.due + 'T00:00:00') - today) / 86400000 <= 30;
-    const fee = Math.max(0, +((pr.project || {}).designFee) || 0), feeGst = fee * Math.max(0, +((pr.project || {}).designGst) || 0) / 100;
     // the BOQ value the instalments follow: the studio's latest BOQ while the client hasn't approved it (a tentative
     // schedule), the approved one after (final); see portalBoq.payState in portal-report.js.
     // Without a BOQ the instalments are typed amounts (amt), and the payments' total is their sum
     const payContract = window.portalBoq.payContract(pr);
-    const payBase = payContract > 0 ? payContract : (pr.payments || []).reduce((s, p) => s + Math.max(0, +p.amt || 0), 0), payGst = payBase * gstPct / 100;
-    const due = (pr.payments || []).filter(soon).reduce((s, p) => s + (payBase + (p.noGst ? 0 : payGst)) * (+p.pct || 0) / 100, 0)
-      + (pr.designPays || []).filter(soon).reduce((s, p) => s + (fee + (p.noGst ? 0 : feeGst)) * (+p.pct || 0) / 100, 0);
-    return { contract, gstPct, gst, total, payContract, payBase, progress: contract ? done / contract * 100 : 0, due };
+    const payBase = payContract > 0 ? payContract : (pr.payments || []).reduce((s, p) => s + Math.max(0, +p.amt || 0), 0);
+    return { contract, gstPct, gst, total, payContract, payBase, progress: contract ? done / contract * 100 : 0 };
   };
 
   /* ---------- Views ---------- */
   const views = ['loginView', 'listView', 'editView', 'enqView', 'noteView', 'matView', 'reachView'];
-  const showView = v => { views.forEach(id => { $(id).hidden = id !== v; }); window.scrollTo(0, 0); };
+  const showView = v => {
+    views.forEach(id => { $(id).hidden = id !== v; });
+    const inside = !!v && v !== 'loginView'; // logged in: the studio's menu takes the place of the website's
+    $('siteNav').hidden = inside; $('studioNav').hidden = !inside; document.body.classList.toggle('ad-staff-in', inside);
+    document.querySelectorAll('#studioNav [data-for]').forEach(b => {
+      if (b.dataset.for.split(' ').includes(v)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    document.querySelector('.nav-links').classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false');
+    window.scrollTo(0, 0);
+  };
+  const toList = () => { setDirty(false); cur = null; renderList(); showView('listView'); };
+  const mayLeave = () => !dirty || confirm('Leave without saving? Your changes to this project will be lost.');
+  // the menu, before the button's own action: not while a job is running, and out of an open project first
+  $('studioNav').addEventListener('click', e => {
+    if (!e.target.closest('button')) return;
+    if (working || (!$('editView').hidden && !mayLeave())) { e.stopPropagation(); return; }
+    if (!$('editView').hidden) toList();
+  }, true);
+  $('openList').addEventListener('click', toList);
 
   /* the home screen's lists of payments due, from every project: money to come in from clients (contract instalments
      and design fee stages) and money to pay vendors. Unpaid ones with a due date, soonest first (overdue on top),
@@ -117,7 +130,7 @@
   });
   function duePanel(key, title, intro, whoHead, all, none = 'unpaid payment') {
     all = all.filter(x => !x.paid && (x.total > 0 || x.keep));
-    if (!all.length) return '';
+    if (!all.length) return null;
     const dated = all.filter(x => x.due).sort((a, b) => a.due.localeCompare(b.due)), undated = all.length - dated.length;
     const sum = f => rupees(dated.filter(f).reduce((s, x) => s + x.total, 0));
     const when = d => { const n = dayDiff(d); return n < 0 ? `<span class="chip bad"><i class="fa-solid fa-circle-exclamation"></i>${-n} day${n === -1 ? '' : 's'} overdue</span>`
@@ -129,32 +142,39 @@
         <td>${esc(x.pr.project.title || 'Untitled project')}</td>
         <td class="n"><b>${rupees(x.total)}</b></td>
         <td><button class="ad-btn ghost small" data-due="${esc(x.pr.id)}:${x.seg}" type="button">Open</button></td></tr>`;
-    const late = dated.filter(x => dayDiff(x.due) < 0).length;
+    const isLate = x => dayDiff(x.due) < 0, late = dated.filter(isLate).length, on = dueKey === key;
     const next = sum(x => { const n = dayDiff(x.due); return n >= 0 && n <= 30; });
-    return `<details class="ad-vdue" data-duekey="${key}"${dueOpen().includes(key) ? ' open' : ''}>
-      <summary><i class="fa-solid fa-chevron-right ad-vdue-arrow" aria-hidden="true"></i><h2>${title}</h2>
-        ${late ? `<span class="chip bad"><i class="fa-solid fa-circle-exclamation"></i>${late} overdue · ${sum(x => dayDiff(x.due) < 0)}</span>` : ''}
-        <span class="chip idle"><i class="fa-regular fa-calendar"></i>Next 30 days · ${next}</span></summary>
-      <p class="ad-hint">${intro}${undated ? ` ${undated} ${none}${undated === 1 ? ' has' : 's have'} no date yet.` : ''}</p>
+    return {
+      tile: `<button type="button" class="ad-due-tile" data-duekey="${key}" aria-expanded="${on}" aria-controls="dueList">
+        <span class="ad-due-name">${title} <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+        <span class="ad-due-big${late ? ' late' : ''}"><b>${sum(isLate)}</b> ${late ? `<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> ${late} overdue` : 'overdue'}</span>
+        <span class="ad-due-next">Next 30 days <b>${next}</b></span></button>`,
+      list: !on ? '' : `<p class="ad-hint">${intro}${undated ? ` ${undated} ${none}${undated === 1 ? ' has' : 's have'} no date yet.` : ''}</p>
       ${dated.length ? `<div class="ad-table-wrap"><table class="ad-table">
         <thead><tr><th>Due date</th><th>${whoHead}</th><th>For</th><th>Project</th><th class="n">Amount with GST</th><th></th></tr></thead>
         <tbody>${dated.slice(0, 8).map(row).join('')}</tbody></table></div>
-        ${dated.length > 8 ? `<details class="ad-vdue-more"><summary>Show ${dated.length - 8} more</summary><div class="ad-table-wrap"><table class="ad-table"><tbody>${dated.slice(8).map(row).join('')}</tbody></table></div></details>` : ''}` : ''}
-    </details>`;
+        ${dated.length > 8 ? `<details class="ad-vdue-more"><summary>Show ${dated.length - 8} more</summary><div class="ad-table-wrap"><table class="ad-table"><tbody>${dated.slice(8).map(row).join('')}</tbody></table></div></details>` : ''}` : ''}`
+    };
   }
-  // which of the panels are open, kept in this browser; closed at first
-  const dueOpen = () => { try { return JSON.parse(localStorage.getItem('uas-due-open') || '[]'); } catch (x) { return []; } };
-  $('vendorDue').addEventListener('toggle', e => {
-    const k = e.target.dataset && e.target.dataset.duekey;
-    if (!k) return;
-    const s = new Set(dueOpen()); if (e.target.open) s.add(k); else s.delete(k);
-    try { localStorage.setItem('uas-due-open', JSON.stringify([...s])); } catch (x) { /* private mode */ }
-  }, true);
+  // which panel's list is showing (one at a time), kept in this browser; none at first
+  let dueKey = '';
+  try { dueKey = localStorage.getItem('uas-due-list') || ''; } catch (x) { /* private mode */ }
   function renderVendorDue() {
-    $('vendorDue').innerHTML = duePanel('client', 'Client payments due', 'Payments still to come in from clients in every project (BOQ instalments and design fee), soonest first.', 'Client', data.projects.flatMap(clientDues))
-      + duePanel('vendor', 'Vendor payments due', 'Unpaid payments to vendors in every project, soonest first.', 'Vendor', data.projects.flatMap(vendorDues))
-      + (allBuys ? duePanel('buy', 'Purchases due', 'Purchases not yet received in every project: the date to order by, or the delivery date once ordered, soonest first.', 'Vendor', data.projects.flatMap(buyDues), 'purchase') : '');
+    const panels = [duePanel('client', 'Client payments due', 'Payments still to come in from clients in every project (BOQ instalments and design fee), soonest first.', 'Client', data.projects.flatMap(clientDues)),
+      duePanel('vendor', 'Vendor payments due', 'Unpaid payments to vendors in every project, soonest first.', 'Vendor', data.projects.flatMap(vendorDues)),
+      allBuys && duePanel('buy', 'Purchases due', 'Purchases not yet received in every project: the date to order by, or the delivery date once ordered, soonest first.', 'Vendor', data.projects.flatMap(buyDues), 'purchase')].filter(Boolean);
+    const list = panels.map(p => p.list).join('');
+    $('vendorDue').innerHTML = panels.length ? `<div class="ad-due-tiles">${panels.map(p => p.tile).join('')}</div><div class="ad-vdue" id="dueList"${list ? '' : ' hidden'}>${list}</div>` : '';
   }
+  $('vendorDue').addEventListener('click', e => {
+    const t = e.target.closest('[data-duekey]');
+    if (!t) return;
+    const k = t.dataset.duekey;
+    dueKey = dueKey === k ? '' : k;
+    try { localStorage.setItem('uas-due-list', dueKey); } catch (x) { /* private mode */ }
+    renderVendorDue();
+    document.querySelector(`[data-duekey="${k}"]`).focus({ preventScroll: true });
+  });
   $('vendorDue').addEventListener('click', e => {
     const b = e.target.closest('[data-due]');
     if (!b) return;
@@ -168,24 +188,29 @@
   function renderList() {
     renderVendorDue();
     $('projectList').innerHTML = data.projects.length ? data.projects.map(pr => {
-      const t = totals(pr);
+      const t = totals(pr), dues = clientDues(pr).filter(x => !x.paid && x.due), add = f => dues.filter(x => f(dayDiff(x.due))).reduce((s, x) => s + x.total, 0);
+      const late = add(n => n < 0), next = add(n => n >= 0 && n <= 30);
       return `
       <article class="ad-card">
         <div>
-          <h3>${esc(pr.project.title || 'Untitled project')}${pr.sample ? ' <span class="chip idle"><i class="fa-solid fa-flask"></i>Sample</span>' : ''}</h3>
+          <h3><button type="button" class="ad-card-open" data-edit="${esc(pr.id)}">${esc(pr.project.title || 'Untitled project')}</button>${pr.sample ? ' <span class="chip idle"><i class="fa-solid fa-flask"></i>Sample</span>' : ''}</h3>
           <p>${esc([TYPES[pr.project.type] && TYPES[pr.project.type].label, pr.project.client, pr.project.location].filter(Boolean).join(' · ') || 'No client details yet')}</p>
           ${boqChips(pr)}
-          <p>Client login: <code>${esc(pr.login.username)}</code>${projectsOn(pr.login.username).length > 1 ? ` · ${projectsOn(pr.login.username).length} projects on this login` : ''}${pr.project.updated ? ` · Updated ${fmtDate(pr.project.updated)}` : ''}</p>
+          ${pr.project.updated ? `<p>Updated ${fmtDate(pr.project.updated)}</p>` : ''}
           ${toldAt(pr.id) ? `<p>Client last notified: ${esc(toldAt(pr.id))}</p>` : ''}
           ${lastLogin(pr) ? `<p>Client last logged in: ${esc(window.portalBoq.when(lastLogin(pr)))}</p>` : ''}
         </div>
         <div class="ad-num">Progress<b>${Math.round(t.progress)}%</b><div class="meter thin"><span style="width:${t.progress}%"></span></div></div>
-        <div class="ad-num">Due in 30 days<b>${rupees(t.due)}</b></div>
+        ${late > 0 ? `<div class="ad-num late">Overdue<b>${rupees(late)}</b>${next > 0 ? `<small>Next 30 days ${rupees(next)}</small>` : ''}</div>` : `<div class="ad-num">Next 30 days<b>${rupees(next)}</b></div>`}
         <div class="ad-actions">
-          <button class="ad-btn ghost small" data-pdf="${esc(pr.id)}" type="button" title="This project as a PDF report"><i class="fa-regular fa-file-pdf"></i> PDF</button>
-          <button class="ad-btn ghost small" data-xls="${esc(pr.id)}" type="button" title="This project as an Excel file"><i class="fa-regular fa-file-excel"></i> Excel</button>
           <button class="ad-btn ghost small" data-view="${esc(pr.id)}" type="button"><i class="fa-solid fa-eye"></i> View as client</button>
-          <button class="ad-btn small" data-edit="${esc(pr.id)}" type="button"><i class="fa-solid fa-pen"></i> Edit</button>
+          <details class="ad-menu">
+            <summary class="ad-btn ghost small" aria-label="Download this project" title="Download this project"><i class="fa-solid fa-ellipsis"></i></summary>
+            <div class="ad-menu-list">
+              <button data-pdf="${esc(pr.id)}" type="button"><i class="fa-regular fa-file-pdf"></i> PDF report</button>
+              <button data-xls="${esc(pr.id)}" type="button"><i class="fa-regular fa-file-excel"></i> Excel file</button>
+            </div>
+          </details>
         </div>
       </article>`;
     }).join('') : '<p class="pt-empty">No projects yet. Click “New project” to add one.</p>';
@@ -1870,7 +1895,6 @@
       </article>`).join('') || `<p class="pt-empty">${mats.length ? 'No material matches.' : 'No materials yet. Add the ones the studio uses often, such as tiles, laminates, hardware and lights.'}</p>`;
   }
   $('openMats').addEventListener('click', () => busy(async () => { await loadMats(); $('matSearch').value = ''; $('matCat').innerHTML = ''; drawMats(); showView('matView'); loadVens(); }));
-  $('matBack').addEventListener('click', () => { renderList(); showView('listView'); });
   $('matSearch').addEventListener('input', drawMats);
   $('matCat').addEventListener('change', drawMats);
   const matSay = msg => { $('matError').textContent = msg; $('matError').hidden = !msg; }; // the page's own messages sit behind an open dialog
@@ -2572,8 +2596,7 @@
 
   $('edTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; renderEditor(); } });
   $('backToList').addEventListener('click', () => {
-    if (dirty && !confirm('Leave without saving? Your changes to this project will be lost.')) return;
-    setDirty(false); cur = null; renderList(); showView('listView');
+    if (mayLeave()) toList();
   });
 
   /* ---------- Project list actions ---------- */
@@ -2584,6 +2607,13 @@
     if (b.dataset.view) viewAsClient(b.dataset.view);
     const one = data.projects.find(p => p.id === (b.dataset.pdf || b.dataset.xls));
     if (one) download(b.dataset.pdf ? 'pdf' : 'excel', one);
+  });
+  // download menus: a choice, a click elsewhere or Esc closes them
+  const closeMenus = keep => document.querySelectorAll('.ad-menu[open]').forEach(m => { if (m !== keep) m.open = false; });
+  document.addEventListener('click', e => closeMenus(e.target.closest('.ad-menu-list button') ? null : e.target.closest('.ad-menu')));
+  document.addEventListener('keydown', e => {
+    const m = e.key === 'Escape' && document.querySelector('.ad-menu[open]');
+    if (m) { m.open = false; m.querySelector('summary').focus(); }
   });
   $('dlPdf').addEventListener('click', () => {
     if (!data.projects.length) return toast('No projects to download yet.');
@@ -2668,7 +2698,6 @@
   }
   $('openEnq').addEventListener('click', () => busy(async () => { await loadEnq(); renderEnq(); showView('enqView'); }));
   $('enqRefresh').addEventListener('click', () => busy(async () => { await loadEnq(); renderEnq(); toast('Enquiries refreshed.'); }));
-  $('enqBack').addEventListener('click', () => { renderList(); showView('listView'); });
   $('enqFilters').addEventListener('click', e => { const b = e.target.closest('[data-enqshow]'); if (b) { enqShow = b.dataset.enqshow; renderEnq(); } });
   $('enqList').addEventListener('click', e => {
     const set = e.target.closest('[data-enqset]'), del = e.target.closest('[data-enqdel]');
@@ -2752,7 +2781,6 @@
   });
   $('openReach').addEventListener('click', () => loadReach(reachDays));
   $('reachRefresh').addEventListener('click', () => loadReach(reachDays));
-  $('reachBack').addEventListener('click', () => { renderList(); showView('listView'); });
   $('reachDays').addEventListener('click', e => { const b = e.target.closest('[data-reach]'); if (b) loadReach(+b.dataset.reach); });
   ['pointerover', 'click'].forEach(t => $('reachBody').addEventListener(t, e => { const d = e.target.closest('[data-day]'); if (d) reachDay(+d.dataset.day); }));
   $('reachBody').addEventListener('keydown', e => {
@@ -2797,7 +2825,6 @@
   const firstLogins = () => loadLogins().then(() => { if (!$('listView').hidden) renderList(); }).catch(() => {});
   $('openNotes').addEventListener('click', () => busy(openNotes));
   $('noteRefresh').addEventListener('click', () => busy(async () => { await openNotes(); toast('Notifications refreshed.'); }));
-  $('noteBack').addEventListener('click', () => { renderList(); showView('listView'); });
   // look for new logins every minute while the project list is on screen
   setInterval(() => {
     if (document.hidden || $('listView').hidden || working || logins.off) return;

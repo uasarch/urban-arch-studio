@@ -13,7 +13,7 @@
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=39">
   <link rel="stylesheet" href="portal.css?v=17">
-  <link rel="stylesheet" href="admin.css?v=31">
+  <link rel="stylesheet" href="admin.css?v=32">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body class="portal-page admin-page">
@@ -25,12 +25,24 @@
     <button class="theme-toggle" type="button" aria-label="Switch to dark mode"><i class="fa-solid fa-moon"></i></button>
     <button class="nav-toggle" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
     <nav class="nav-links">
-      <a href="index.html">Home</a>
-      <a href="projects.html">Projects</a>
-      <a href="about.html">About</a>
-      <a href="urban-voices/">Urban Voices</a>
-      <a href="contact.html">Contact Us</a>
-      <a href="portal.html">Client Login</a>
+      <div class="ad-nav-site" id="siteNav">
+        <a href="index.html">Home</a>
+        <a href="projects.html">Projects</a>
+        <a href="about.html">About</a>
+        <a href="urban-voices/">Urban Voices</a>
+        <a href="contact.html">Contact Us</a>
+        <a href="portal.html">Client Login</a>
+      </div>
+      <!-- after log in: the studio's own menu, on every screen -->
+      <div class="ad-nav-studio" id="studioNav" hidden>
+        <button type="button" id="openList" data-for="listView editView">Projects</button>
+        <button type="button" id="openEnq" data-for="enqView">Enquiries <span class="ad-count" id="enqCount" hidden></span></button>
+        <button type="button" id="openNotes" data-for="noteView">Notifications <span class="ad-count" id="noteCount" hidden></span></button>
+        <button type="button" id="openMats" data-for="matView">Materials</button>
+        <a href="site.html" target="_blank">Site page</a>
+        <button type="button" id="openReach" data-for="reachView">Website reach</button>
+        <button type="button" class="ad-nav-out" id="logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log out</button>
+      </div>
     </nav>
   </header>
 
@@ -66,15 +78,14 @@
             <h1>Client projects</h1>
           </div>
           <div class="ad-actions">
-            <button class="ad-btn ghost" id="openNotes" type="button"><i class="fa-regular fa-bell"></i> Notifications <span class="ad-count" id="noteCount" hidden></span></button>
-            <button class="ad-btn ghost" id="openEnq" type="button"><i class="fa-regular fa-envelope"></i> Enquiries <span class="ad-count" id="enqCount" hidden></span></button>
-            <button class="ad-btn ghost" id="openReach" type="button"><i class="fa-solid fa-chart-column"></i> Website reach</button>
-            <button class="ad-btn ghost" id="openMats" type="button"><i class="fa-solid fa-swatchbook"></i> Materials</button>
-            <a class="ad-btn ghost" href="site.html" target="_blank"><i class="fa-solid fa-list-check"></i> Site page</a>
-            <button class="ad-btn ghost" id="dlPdf" type="button" title="All projects as one PDF report"><i class="fa-regular fa-file-pdf"></i> PDF</button>
-            <button class="ad-btn ghost" id="dlExcel" type="button" title="All projects in one Excel file"><i class="fa-regular fa-file-excel"></i> Excel</button>
+            <details class="ad-menu">
+              <summary class="ad-btn ghost" title="All projects in one file"><i class="fa-solid fa-download"></i> Download <i class="fa-solid fa-chevron-down ad-menu-arrow" aria-hidden="true"></i></summary>
+              <div class="ad-menu-list">
+                <button id="dlPdf" type="button"><i class="fa-regular fa-file-pdf"></i> PDF report</button>
+                <button id="dlExcel" type="button"><i class="fa-regular fa-file-excel"></i> Excel file</button>
+              </div>
+            </details>
             <button class="ad-btn" id="newProject" type="button"><i class="fa-solid fa-plus"></i> New project</button>
-            <button class="ad-btn ghost" id="logout" type="button"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log out</button>
           </div>
         </div>
         <div id="vendorDue"></div>
@@ -85,7 +96,6 @@
     <!-- Website enquiries (contact page forms) -->
     <section class="ad-wrap" id="enqView" hidden>
       <div class="container">
-        <button class="ad-back" id="enqBack" type="button"><i class="fa-solid fa-arrow-left"></i> All projects</button>
         <div class="ad-top">
           <div>
             <p class="eyebrow">Studio admin</p>
@@ -103,7 +113,6 @@
     <!-- Website reach: visitor numbers from Google Analytics -->
     <section class="ad-wrap" id="reachView" hidden>
       <div class="container">
-        <button class="ad-back" id="reachBack" type="button"><i class="fa-solid fa-arrow-left"></i> All projects</button>
         <div class="ad-top">
           <div>
             <p class="eyebrow">Studio admin</p>
@@ -122,7 +131,6 @@
     <!-- Notifications: client logins -->
     <section class="ad-wrap" id="noteView" hidden>
       <div class="container">
-        <button class="ad-back" id="noteBack" type="button"><i class="fa-solid fa-arrow-left"></i> All projects</button>
         <div class="ad-top">
           <div>
             <p class="eyebrow">Studio admin</p>
@@ -140,7 +148,6 @@
     <!-- Materials: the studio's library -->
     <section class="ad-wrap" id="matView" hidden>
       <div class="container">
-        <button class="ad-back" id="matBack" type="button"><i class="fa-solid fa-arrow-left"></i> All projects</button>
         <div class="ad-top">
           <div>
             <p class="eyebrow">Studio admin</p>
@@ -291,6 +298,6 @@
   <script src="data/portal-demo.js?v=4"></script>
   <script src="cad-rooms.js?v=1"></script>
   <script src="script.js?v=38"></script>
-  <script src="admin.js?v=60"></script>
+  <script src="admin.js?v=61"></script>
 </body>
 </html>
