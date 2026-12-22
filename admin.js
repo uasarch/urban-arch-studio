@@ -82,7 +82,7 @@
   };
 
   /* ---------- Views ---------- */
-  const views = ['loginView', 'listView', 'editView', 'enqView', 'noteView', 'matView', 'reachView'];
+  const views = ['loginView', 'listView', 'editView', 'enqView', 'noteView', 'matView', 'reachView', 'todoView'];
   const showView = v => {
     views.forEach(id => { $(id).hidden = id !== v; });
     const inside = !!v && v !== 'loginView'; // logged in: the studio's menu takes the place of the website's
@@ -2850,6 +2850,143 @@
     loadLogins().then(() => { if ((logins.list[0] || {}).id !== top && !$('listView').hidden) renderList(); }).catch(() => {});
   }, 60000);
 
+  /* ---------- To do: the studio's own tasks, in studio-library/todo.json, which only staff can read ---------- */
+  // task: { id, text, pid (a project's id, or ''), who, due, added, done (the date it was ticked, or null) }
+  const TODO = 'todo.json';
+  let todos = [], todoSeg = 'open', todoEdit = null, todoNew = newId();
+  let todoBy = 'date'; // how the list is grouped, kept in this browser
+  try { todoBy = ['date', 'pid', 'who'].find(k => k === localStorage.getItem('uas-todo-by')) || 'date'; } catch (x) { /* private mode */ }
+  const showTodoCount = () => { // in the menu: tasks due today or late
+    const n = todos.filter(t => !t.done && isDate(t.due) && dayDiff(t.due) <= 0).length, c = $('todoCount');
+    c.hidden = !n; c.textContent = n; c.title = `${n} due today or late`;
+  };
+  async function loadTodos() { const f = await DB.studioFile(TODO); todos = (f.data && f.data.items) || []; showTodoCount(); }
+  // every change goes on top of the list as it is on the server now, so two people can use it at the same time.
+  // One at a time: a change made while another is being saved waits for it
+  let todoTurn = Promise.resolve();
+  const changeTodos = fn => (todoTurn = todoTurn.then(async () => {
+    while (working) await new Promise(r => setTimeout(r, 80));
+    return busy(() => putTodos(fn));
+  }));
+  const putTodos = async fn => {
+    for (let k = 0; ; k++) {
+      const f = await DB.studioFile(TODO), list = fn((f.data && f.data.items) || []);
+      try { await DB.saveStudioFile(TODO, { items: list }, f.ver); todos = list; break; } catch (x) { if (!x.conflict || k > 2) throw x; }
+    }
+    showTodoCount();
+  };
+  const changeTodo = (id, v) => changeTodos(list => {
+    if (!list.some(t => t.id === id)) throw new Error('This task was deleted in another window. Open To do again to refresh the list.');
+    return list.map(t => (t.id === id ? { ...t, ...v } : t));
+  });
+  const projName = id => { const p = data.projects.find(x => x.id === id); return p ? p.project.title || 'Untitled project' : 'Deleted project'; };
+  const projOpts = (on, first) => `${first}${[...new Set([...data.projects.map(p => p.id), ...(on && on !== 'all' && on !== 'none' ? [on] : [])])].map(id => `<option value="${esc(id)}"${id === on ? ' selected' : ''}>${esc(projName(id))}</option>`).join('')}`;
+  const todoFields = (t, btns) => `
+    <label class="ad-buy-f what"><span>Task</span><input class="ad-in" name="text" value="${esc(t.text || '')}" maxlength="300" placeholder="e.g. Send tile samples to the client" autocomplete="off"></label>
+    <label class="ad-buy-f proj"><span>Project</span><select class="ad-in" name="pid">${projOpts(t.pid, '<option value="">No project</option>')}</select></label>
+    <label class="ad-buy-f"><span>Who</span><input class="ad-in" name="who" value="${esc(t.who || '')}" maxlength="60" list="todoWho" placeholder="Optional" autocomplete="off"></label>
+    <label class="ad-buy-f"><span>Due date</span><input class="ad-in" name="due" type="date" value="${esc(t.due || '')}"></label>
+    <div class="ad-todo-btns">${btns}</div>`;
+  const todoRead = f => ({ text: f.elements.text.value.trim(), pid: f.elements.pid.value, who: f.elements.who.value.trim(), due: isDate(f.elements.due.value) ? f.elements.due.value : null });
+  const todoAddForm = pid => { $('todoForm').innerHTML = todoFields({ pid }, '<button class="ad-btn small" type="submit"><i class="fa-solid fa-plus"></i> Add</button>'); };
+  const todoWhen = t => {
+    if (t.done) return `<span class="chip good"><i class="fa-solid fa-circle-check"></i>Done ${fmtDate(t.done)}</span>`;
+    if (!isDate(t.due)) return '';
+    const n = dayDiff(t.due);
+    return n < 0 ? `<span class="chip bad"><i class="fa-solid fa-circle-exclamation"></i>${-n} day${n === -1 ? '' : 's'} late</span>` : n === 0 ? '<span class="chip warn"><i class="fa-solid fa-clock"></i>Due today</span>'
+      : `<span class="chip ${n <= 7 ? 'warn' : 'idle'}"><i class="fa-regular fa-calendar"></i>${n === 1 ? 'Tomorrow' : fmtDate(t.due)}</span>`;
+  };
+  // the list in groups: [[heading, tasks]], without the empty ones. L is in date order already, so each group is too
+  function todoGroups(L) {
+    const by = (key, name, none) => {
+      const m = new Map();
+      L.forEach(t => { const k = key(t); if (!m.has(k)) m.set(k, [name(t), []]); m.get(k)[1].push(t); });
+      const rest = m.get(''); m.delete('');
+      return [...[...m.values()].sort((a, b) => a[0].localeCompare(b[0])), ...(rest ? [[none, rest[1]]] : [])];
+    };
+    if (todoBy === 'pid') return by(t => t.pid || '', t => projName(t.pid), 'No project');
+    if (todoBy === 'who') return by(t => (t.who || '').toLowerCase().replace(/\s+/g, ' '), t => t.who, 'No name yet');
+    if (todoSeg === 'done') return L.length ? [['', L]] : [];
+    const n = t => (isDate(t.due) ? dayDiff(t.due) : null), pick = f => L.filter(t => n(t) !== null && f(n(t)));
+    return [['Late', pick(d => d < 0)], ['Today', pick(d => d === 0)], ['Next 7 days', pick(d => d > 0 && d <= 7)], ['Later', pick(d => d > 7)], ['No date', L.filter(t => n(t) === null)]].filter(g => g[1].length);
+  }
+  function drawTodos() {
+    const open = document.querySelector('[data-todoform]'), typed = open && open.dataset.todoform === todoEdit ? todoRead(open) : {}; // an edit under way is kept
+    const was = $('todoFilter').value || 'all', used = new Set(todos.map(t => t.pid).filter(Boolean));
+    if (was !== 'all' && was !== 'none') used.add(was);
+    $('todoFilter').innerHTML = `<option value="all">All projects</option><option value="none">No project</option>${[...used].map(id => `<option value="${esc(id)}">${esc(projName(id))}</option>`).join('')}`;
+    $('todoFilter').value = was;
+    const L = todos.filter(t => was === 'all' || (was === 'none' ? !t.pid : t.pid === was)), on = L.filter(t => !t.done), off = L.filter(t => t.done);
+    on.sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')); off.sort((a, b) => b.done.localeCompare(a.done)); // no date: last
+    $('todoSeg').innerHTML = [['open', 'To do', on], ['done', 'Done', off]].map(([k, t, l]) => `<button type="button" role="tab" data-todoseg="${k}" aria-selected="${todoSeg === k}">${t} (${l.length})</button>`).join('');
+    $('todoBy').innerHTML = [['date', 'Date'], ['pid', 'Project'], ['who', 'Person']].map(([k, t]) => `<button type="button" data-todoby="${k}" aria-pressed="${todoBy === k}">${t}</button>`).join('');
+    $('todoWho').innerHTML = [...new Set(todos.map(t => t.who).filter(Boolean))].sort().map(w => `<option value="${esc(w)}">`).join('');
+    const row = t => (t.id === todoEdit
+      ? `<form class="ad-todo-form ad-todo-edit" data-todoform="${esc(t.id)}" novalidate>${todoFields({ ...t, ...typed }, '<button class="ad-btn small" type="submit">Save</button><button class="ad-btn ghost small" type="button" data-todocancel>Cancel</button>')}</form>`
+      : `<div class="ad-todo${t.done ? ' done' : ''}">
+        <label class="ad-todo-tick"><input type="checkbox" data-tododone="${esc(t.id)}"${t.done ? ' checked' : ''} aria-label="Done: ${esc(t.text)}"></label>
+        <div class="ad-todo-text"><b>${esc(t.text)}</b><small>${esc([todoBy !== 'pid' && t.pid && projName(t.pid), todoBy !== 'who' && t.who].filter(Boolean).join(' · '))}</small></div>
+        <div class="ad-todo-when">${todoWhen(t)}</div>
+        <div class="ad-row-btns"><button class="ad-icon" type="button" data-todoedit="${esc(t.id)}" aria-label="Edit ${esc(t.text)}"><i class="fa-solid fa-pen"></i></button><button class="ad-icon del" type="button" data-tododel="${esc(t.id)}" aria-label="Delete ${esc(t.text)}"><i class="fa-solid fa-trash"></i></button></div>
+      </div>`);
+    $('todoList').innerHTML = todoGroups(todoSeg === 'open' ? on : off).map(([name, l]) => `<section class="ad-todo-group">${name ? `<h2>${todoBy === 'date' && name === 'Late' ? '<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>' : ''}${esc(name)} <small>${l.length}</small></h2>` : ''}${l.map(row).join('')}</section>`).join('')
+      || `<p class="pt-empty">${todoSeg === 'done' ? 'Nothing ticked off yet.' : L.length ? 'All done.' : 'No tasks yet. Add the first one above.'}</p>`;
+  }
+  $('openTodo').addEventListener('click', () => busy(async () => { await loadTodos(); todoSeg = 'open'; todoEdit = null; $('todoFilter').innerHTML = ''; todoAddForm(''); drawTodos(); showView('todoView'); }));
+  $('todoFilter').addEventListener('change', e => {
+    const v = e.target.value; todoEdit = null; drawTodos();
+    $('todoForm').elements.pid.value = v === 'all' || v === 'none' ? '' : v; // a new task is likely for the project on show
+  });
+  $('todoBy').addEventListener('click', e => {
+    const b = e.target.closest('[data-todoby]');
+    if (!b) return;
+    todoBy = b.dataset.todoby;
+    try { localStorage.setItem('uas-todo-by', todoBy); } catch (x) { /* private mode */ }
+    drawTodos(); document.querySelector(`[data-todoby="${todoBy}"]`).focus();
+  });
+  $('todoSeg').addEventListener('click', e => {
+    const b = e.target.closest('[data-todoseg]');
+    if (b) { todoSeg = b.dataset.todoseg; todoEdit = null; drawTodos(); document.querySelector(`[data-todoseg="${todoSeg}"]`).focus(); }
+  });
+  $('todoForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = todoRead(e.target), id = todoNew; // the same id if it has to be sent again, so it can't be added twice
+    if (!v.text) { toast('Write the task first.'); e.target.elements.text.focus(); return; }
+    e.target.inert = true;
+    const ok = await changeTodos(list => [...list.filter(t => t.id !== id), { id, ...v, added: todayISO, done: null }]);
+    $('todoForm').inert = false;
+    if (!ok) return;
+    todoNew = newId(); todoSeg = 'open';
+    const f = $('todoFilter').value;
+    if (f !== 'all' && f !== (v.pid || 'none')) $('todoFilter').value = 'all'; // so the new task is on show
+    todoAddForm(v.pid); drawTodos(); $('todoForm').elements.text.focus();
+  });
+  $('todoList').addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = todoRead(e.target);
+    if (!v.text) { toast('Write the task first.'); e.target.elements.text.focus(); return; }
+    const f = e.target, id = todoEdit;
+    f.inert = true;
+    if (await changeTodo(id, v)) { if (todoEdit === id) todoEdit = null; drawTodos(); toast('Task saved.'); }
+    f.inert = false;
+  });
+  $('todoList').addEventListener('change', async e => {
+    const id = e.target.dataset.tododone, on = e.target.checked;
+    if (!id) return;
+    if (await changeTodo(id, { done: on ? todayISO : null })) toast(on ? 'Done. You can find it under “Done”.' : 'Back on the to do list.');
+    drawTodos(); // if it could not be saved, the tick goes back
+  });
+  $('todoList').addEventListener('click', async e => {
+    const b = e.target.closest('button'), d = b && b.dataset;
+    if (!b) return;
+    if (d.todoedit) { todoEdit = d.todoedit; drawTodos(); document.querySelector('[data-todoform]').elements.text.focus(); }
+    else if (d.todocancel !== undefined) { todoEdit = null; drawTodos(); }
+    else if (d.tododel) {
+      const t = todos.find(x => x.id === d.tododel);
+      if (t && confirm(`Delete “${t.text}”?`) && await changeTodos(list => list.filter(x => x.id !== t.id))) { drawTodos(); toast('Task deleted.'); }
+    }
+  });
+
   /* ---------- Staff log in ---------- */
   $('loginForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -2863,7 +3000,7 @@
       await DB.login('staff', u, p);
       if (!(await DB.isStaff('staff'))) { await DB.logout('staff'); return oops('This login isn\'t a studio staff login.'); }
       await reload(); await splitRows();
-      err.hidden = true; renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadAllBuys().catch(() => {}); loadTold().catch(() => {}); fromClientView();
+      err.hidden = true; renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadAllBuys().catch(() => {}); loadTold().catch(() => {}); loadTodos().catch(() => {}); fromClientView();
     } catch (x) {
       await DB.logout('staff');
       oops(x.code === 'email_not_confirmed' || /not confirmed/i.test(x.message)
@@ -2880,13 +3017,13 @@
   });
   $('logout').addEventListener('click', async () => {
     if (DB) await DB.logout('staff');
-    data = { clients: [], projects: [] }; enq = { off: false, list: [] }; showEnqCount(); logins = { off: false, list: [] }; showNoteCount();
+    data = { clients: [], projects: [] }; enq = { off: false, list: [] }; showEnqCount(); logins = { off: false, list: [] }; showNoteCount(); todos = []; showTodoCount();
     $('loginForm').reset(); showView('loginView');
   });
 
   // "Back to studio portal" in the client's view: open the project it was showing
   function fromClientView() {
-    const section = { '#enquiries': 'openEnq', '#notifications': 'openNotes', '#materials': 'openMats', '#reach': 'openReach' }[location.hash]; // from the site page's menu
+    const section = { '#todo': 'openTodo', '#enquiries': 'openEnq', '#notifications': 'openNotes', '#materials': 'openMats', '#reach': 'openReach' }[location.hash]; // from the site page's menu
     if (section) { history.replaceState(null, '', location.pathname + location.search); $(section).click(); return; }
     const m = location.hash.match(/^#project=(.+)$/);
     if (!m) return;
@@ -2899,7 +3036,7 @@
   showView(null);
   (async () => {
     try {
-      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); await splitRows(); renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadAllBuys().catch(() => {}); loadTold().catch(() => {}); fromClientView(); return; }
+      if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); await splitRows(); renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadAllBuys().catch(() => {}); loadTold().catch(() => {}); loadTodos().catch(() => {}); fromClientView(); return; }
     } catch (e) { /* not logged in, or offline: show the login */ }
     showView('loginView');
   })();

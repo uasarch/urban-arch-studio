@@ -330,6 +330,38 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-wo-table td.calc { padding-right: 4px; }
 .ad-wo-table select.w-unit { width: 98px; }
 
+/* the To do screen */
+.ad-todo-form { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+#todoForm { padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.ad-todo-form .ad-in { min-height: 44px; }
+.ad-todo-btns { display: flex; gap: 8px; }
+.ad-todo-btns .ad-btn { min-height: 44px; }
+.ad-todo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 26px 0 8px; }
+.ad-todo-bar .ad-seg { margin: 0; }
+.ad-todo-bar .ad-in { width: auto; max-width: 100%; min-height: 44px; }
+.ad-todo-view { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.ad-todo-view > span { font-size: .85rem; color: var(--muted); }
+.ad-seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.ad-todo-group { margin-top: 26px; }
+.ad-todo-group h2 { display: flex; align-items: center; gap: 8px; margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 1.05rem; font-weight: 500; overflow-wrap: anywhere; }
+.ad-todo-group h2 small { color: var(--muted); font-size: .85rem; font-weight: 400; }
+.ad-todo-group h2 i { color: var(--bad); font-size: .9rem; }
+.ad-todo { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ad-todo-tick { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.ad-todo-tick input { width: 20px; height: 20px; accent-color: var(--ink); cursor: pointer; }
+.ad-todo-text b { display: block; font-weight: 500; overflow-wrap: anywhere; }
+.ad-todo-text small { color: var(--muted); font-size: .85rem; }
+.ad-todo.done b { color: var(--muted); text-decoration: line-through; }
+.ad-todo .ad-icon { width: 40px; height: 40px; }
+.ad-todo-edit { padding: 16px 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 1000px) { .ad-todo-form { grid-template-columns: 1fr 1fr; } .ad-todo-form .what, .ad-todo-form .proj, .ad-todo-btns { grid-column: 1 / -1; } }
+@media (max-width: 600px) {
+  .ad-todo { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .ad-todo-when { grid-column: 2; grid-row: 2; }
+  .ad-todo .ad-row-btns { grid-column: 3; grid-row: 1; }
+  .ad-todo-bar .ad-in, .ad-todo-view { width: 100%; }
+}
+
 /* top bar once logged in: the studio's menu in place of the website's */
 .ad-nav-site, .ad-nav-studio { display: contents; }
 .ad-nav-site[hidden], .ad-nav-studio[hidden] { display: none; }
@@ -340,7 +372,7 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-nav-studio button:hover::after, .ad-nav-studio [aria-current]::after { width: 100%; }
 .ad-nav-studio .ad-nav-out { margin-left: .6rem; color: var(--muted); }
 .ad-nav-studio .ad-nav-out:hover { color: var(--ink); }
-@media (max-width: 1240px) { /* seven entries need more room than the website's six, so the fold-out menu starts earlier */
+@media (max-width: 1330px) { /* eight entries need more room than the website's six, so the fold-out menu starts earlier */
   .ad-staff-in .nav-toggle { display: flex; position: relative; }
   .ad-staff-in .nav:has(.ad-count:not([hidden])) .nav-toggle::after { content: ""; position: absolute; top: 0; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
   .ad-staff-in .nav-links { position: fixed; top: var(--nav-h); left: 0; right: 0; flex-direction: column; align-items: flex-start; gap: 1.3rem; padding: 24px 40px 32px; background: var(--surface); border-bottom: 1px solid var(--line); transform: translateY(-130%); transition: transform .35s ease; z-index: -1; }

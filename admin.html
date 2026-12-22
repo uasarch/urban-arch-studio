@@ -13,7 +13,7 @@
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=39">
   <link rel="stylesheet" href="portal.css?v=17">
-  <link rel="stylesheet" href="admin.css?v=34">
+  <link rel="stylesheet" href="admin.css?v=35">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body class="portal-page admin-page">
@@ -36,6 +36,7 @@
       <!-- after log in: the studio's own menu, on every screen -->
       <div class="ad-nav-studio" id="studioNav" hidden>
         <button type="button" id="openList" data-for="listView editView">Projects</button>
+        <button type="button" id="openTodo" data-for="todoView">To do <span class="ad-count" id="todoCount" hidden></span></button>
         <button type="button" id="openEnq" data-for="enqView">Enquiries <span class="ad-count" id="enqCount" hidden></span></button>
         <button type="button" id="openNotes" data-for="noteView">Notifications <span class="ad-count" id="noteCount" hidden></span></button>
         <button type="button" id="openMats" data-for="matView">Materials</button>
@@ -163,6 +164,30 @@
           <select class="ad-in" id="matCat" aria-label="Type of material"></select>
         </div>
         <div class="ad-list" id="matList"></div>
+      </div>
+    </section>
+
+    <!-- To do: the studio's own tasks -->
+    <section class="ad-wrap" id="todoView" hidden>
+      <div class="container">
+        <div class="ad-top">
+          <div>
+            <p class="eyebrow">Studio admin</p>
+            <h1>To do</h1>
+          </div>
+        </div>
+        <p class="ad-hint">The studio’s own tasks, for a project or in general. They are saved as you go. Clients never see them.</p>
+        <form class="ad-todo-form" id="todoForm" novalidate></form>
+        <div class="ad-todo-bar">
+          <div class="ad-seg" id="todoSeg" role="tablist" aria-label="Which tasks"></div>
+          <div class="ad-todo-view">
+            <span id="todoByName">Group by</span>
+            <div class="ad-seg" id="todoBy" role="group" aria-labelledby="todoByName"></div>
+            <select class="ad-in" id="todoFilter" aria-label="Show tasks of"></select>
+          </div>
+        </div>
+        <div id="todoList"></div>
+        <datalist id="todoWho"></datalist>
       </div>
     </section>
 
@@ -298,6 +323,6 @@
   <script src="data/portal-demo.js?v=4"></script>
   <script src="cad-rooms.js?v=1"></script>
   <script src="script.js?v=38"></script>
-  <script src="admin.js?v=64"></script>
+  <script src="admin.js?v=65"></script>
 </body>
 </html>
