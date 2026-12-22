@@ -87,7 +87,7 @@
   };
 
   /* ---------- Views ---------- */
-  const views = ['loginView', 'listView', 'editView', 'enqView', 'noteView', 'matView'];
+  const views = ['loginView', 'listView', 'editView', 'enqView', 'noteView', 'matView', 'reachView'];
   const showView = v => { views.forEach(id => { $(id).hidden = id !== v; }); window.scrollTo(0, 0); };
 
   /* the home screen's lists of payments due, from every project: money to come in from clients (contract instalments
@@ -2681,6 +2681,83 @@
       if (!x || !confirm(`Delete the enquiry from ${x.name}? This can't be undone.`)) return;
       busy(async () => { await DB.deleteEnquiry(x.id); enq.list = enq.list.filter(q => q !== x); showEnqCount(); renderEnq(); toast('Enquiry deleted.'); });
     }
+  });
+
+  /* ---------- Website reach: visitor numbers from Google Analytics (supabase/website-reach.ts) ---------- */
+  let reach = {}, reachDays = 28;
+  const REACH_PAGES = { '/': 'Home page', '/projects.html': 'Projects', '/about.html': 'About', '/contact.html': 'Contact', '/urban-voices/': 'Urban Voices' };
+  const REACH_FROM = {
+    'Direct': 'Typed the address, or opened a saved link', 'Organic Search': 'Search (Google, Bing)', 'Organic Social': 'Social media (Instagram, LinkedIn)',
+    'Referral': 'A link on another website', 'Organic Maps': 'Maps', 'Email': 'A link in an email', 'Organic Video': 'Video sites', 'AI Assistant': 'AI assistants', 'Unassigned': 'Not known'
+  };
+  const REACH_ACTS = [['generate_lead', 'Project enquiries sent'], ['job_application', 'Job applications sent'], ['whatsapp_click', 'Clicks on WhatsApp'], ['phone_click', 'Clicks on a phone number'], ['email_click', 'Clicks on the email address']];
+  const count = n => (+n || 0).toLocaleString('en-IN');
+  const many = (n, one) => `${count(n)} ${one}${+n === 1 ? '' : 's'}`;
+  const shortDay = s => new Date(s + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  function reachTable(title, head, unit, rows) { // rows: [name, number, link]
+    return `<section class="ad-reach-part"><h2>${title}</h2>${rows.length ? `
+      <table class="ad-table"><thead><tr><th>${head}</th><th class="n">${unit}</th></tr></thead><tbody>${rows.map(([name, n, link]) =>
+        `<tr><td>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(name)}</a>` : esc(name)}</td><td class="calc">${count(n)}</td></tr>`).join('')}</tbody></table>`
+      : '<p class="ad-hint">Nothing in this period yet.</p>'}</section>`;
+  }
+  function renderReach() {
+    $('reachDays').innerHTML = [7, 28, 90].map(d => `<button type="button" class="filter${d === reachDays ? ' active' : ''}" aria-pressed="${d === reachDays}" data-reach="${d}">Last ${d} days</button>`).join('');
+    const r = reach;
+    if (r.off || r.problem) {
+      $('reachBody').innerHTML = `<p class="pt-empty">${r.off ? 'Website reach isn\'t switched on yet, or the internet connection dropped. To switch it on, follow the steps at the top of <code>supabase/website-reach.ts</code>, then click Refresh.' : esc(r.problem)}</p>`;
+      return;
+    }
+    const tile = (label, k) => {
+      const n = r.now[k], was = r.before && r.before[k];
+      const pct = was ? Math.round((n - was) / was * 100) : null;
+      return `<div><dt>${label}</dt><dd>${count(n)}</dd>${pct === null ? '' : `<dd class="ad-reach-was">${pct ? `${Math.abs(pct)}% ${pct > 0 ? 'more' : 'fewer'} than` : 'Same as'} the ${r.days} days before</dd>`}</div>`;
+    };
+    const max = Math.max(1, ...r.daily.map(d => d.visitors)), last = r.daily[r.daily.length - 1];
+    $('reachBody').innerHTML = `
+      <p class="ad-hint">${esc(fmtDate(r.from))} to ${esc(fmtDate(r.to))}${r.from === r.began ? '. Counting began on ' + esc(fmtDate(r.began)) : ''}. Google can take a day or two to finish counting the latest visits. Your own visits to the website are counted too.</p>
+      <dl class="ad-reach-sums">${tile('Visitors', 'visitors')}${tile('Visits', 'visits')}${tile('Pages viewed', 'views')}</dl>
+      <section class="ad-reach-part">
+        <h2>Visitors each day</h2>
+        <p class="ad-reach-tip" id="reachTip" aria-live="polite"></p>
+        <div class="ad-reach-chart" id="reachChart" tabindex="0" role="group" aria-label="Visitors each day, highest ${count(max)}. Use the left and right arrow keys to read each day.">
+          <span class="ad-reach-max" aria-hidden="true">${count(max)}</span>
+          ${r.daily.map((d, i) => `<span class="ad-reach-day" data-day="${i}"><i style="height:${(d.visitors / max * 100).toFixed(2)}%"></i></span>`).join('')}
+        </div>
+        <div class="ad-reach-ends"><span>${esc(shortDay(r.from))}</span><span>${r.from === last.date ? '' : esc(shortDay(last.date))}</span></div>
+        <details class="ad-vdue-more"><summary>Show as a table</summary><table class="ad-table"><thead><tr><th>Day</th><th class="n">Visitors</th><th class="n">Pages viewed</th></tr></thead><tbody>${[...r.daily].reverse().map(d => `<tr><td>${esc(fmtDate(d.date))}</td><td class="calc">${count(d.visitors)}</td><td class="calc">${count(d.views)}</td></tr>`).join('')}</tbody></table></details>
+      </section>
+      <div class="ad-reach-grid">
+        ${reachTable('Most viewed pages', 'Page', 'Views', r.pages.map(p => [REACH_PAGES[p.path] || p.title.split(' | ')[0] || p.path, p.views, /^\/(?!\/)/.test(p.path) ? 'https://urbanarchstudio.in' + p.path : '']))}
+        ${reachTable('How people found the website', 'Came from', 'Visits', r.sources.map(s => [REACH_FROM[s.name] || s.name, s.visits]))}
+        ${reachTable('Where visitors are', 'City', 'Visitors', r.cities.map(c => {
+          const known = x => x && x !== '(not set)';
+          return [[c.city, c.country].filter(known).join(', ') || 'Not known', c.visitors];
+        }))}
+        ${reachTable('Getting in touch', 'What they did', 'Times', REACH_ACTS.map(([k, l]) => [l, r.actions[k]]))}
+      </div>`;
+    reachDay(r.daily.length - 1);
+  }
+  let reachAt = 0;
+  function reachDay(i) { // the day whose numbers are written above the chart
+    const d = reach.daily[i];
+    if (!d) return;
+    reachAt = i;
+    $('reachTip').innerHTML = `<b>${esc(fmtDate(d.date))}</b> ${many(d.visitors, 'visitor')}, ${many(d.views, 'page')} viewed`;
+    $('reachChart').querySelectorAll('.ad-reach-day').forEach((el, n) => el.classList.toggle('on', n === i));
+  }
+  const loadReach = days => busy(async () => {
+    const next = DB ? await DB.reach(days) : { off: true };
+    reach = next; reachDays = days; renderReach();
+    if ($('reachView').hidden) showView('reachView');
+  });
+  $('openReach').addEventListener('click', () => loadReach(reachDays));
+  $('reachRefresh').addEventListener('click', () => loadReach(reachDays));
+  $('reachBack').addEventListener('click', () => { renderList(); showView('listView'); });
+  $('reachDays').addEventListener('click', e => { const b = e.target.closest('[data-reach]'); if (b) loadReach(+b.dataset.reach); });
+  ['pointerover', 'click'].forEach(t => $('reachBody').addEventListener(t, e => { const d = e.target.closest('[data-day]'); if (d) reachDay(+d.dataset.day); }));
+  $('reachBody').addEventListener('keydown', e => {
+    if (e.target.id !== 'reachChart' || !/^Arrow(Left|Right)$/.test(e.key)) return;
+    e.preventDefault(); reachDay(reachAt + (e.key === 'ArrowLeft' ? -1 : 1));
   });
 
   /* ---------- Notifications: client logins (supabase/client-logins.sql) ---------- */

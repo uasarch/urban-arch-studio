@@ -256,6 +256,15 @@
       try { const j = await error.context.json(); msg = (j && j.error) || ''; } catch (e) { /* no answer from the function */ }
       throw new Error(msg || 'The email service isn\'t reachable. Check the internet connection, or that the notify-client function is deployed in Supabase.');
     },
+    // the website's visitor numbers from Google Analytics (runs on the server, see supabase/website-reach.ts).
+    // off = the function isn't there, or can't be reached
+    async reach(days) {
+      const { data, error } = await client('staff').functions.invoke('website-reach', { body: { days } });
+      if (!error) return data;
+      let msg = '';
+      try { const j = await error.context.json(); msg = (j && j.error) || ''; } catch (e) { /* no answer from the function */ }
+      return msg ? { problem: msg } : { off: true };
+    },
     // upload one photo (a data: URL from the admin page); returns what to store in the update
     async uploadPhoto(projectId, dataUrl) {
       const path = `${projectId}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.jpg`;

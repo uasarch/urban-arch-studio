@@ -343,3 +343,26 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-vdue-when { white-space: nowrap; }
 .ad-vdue-when .chip { margin-left: 6px; vertical-align: middle; }
 .ad-vdue-more summary { cursor: pointer; margin-top: 10px; }
+
+/* Website reach */
+#reachView .ad-back { margin-bottom: 16px; }
+.ad-reach-sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 24px 0 36px; }
+.ad-reach-sums dt { font-size: .9rem; color: var(--muted); }
+.ad-reach-sums dd { margin: 0; font-family: var(--head); font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.25; color: var(--ink); }
+.ad-reach-sums .ad-reach-was { font-family: var(--body); font-size: .85rem; line-height: 1.4; color: var(--muted); }
+.ad-reach-part { min-width: 0; }
+.ad-reach-part h2 { font-size: 1.15rem; margin-bottom: 8px; }
+.ad-reach-part td { overflow-wrap: anywhere; }
+.ad-reach-part td a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.ad-reach-tip { min-height: 1.5em; font-size: .9rem; color: var(--muted); }
+.ad-reach-tip b { font-weight: 500; color: var(--ink); margin-right: 6px; }
+.ad-reach-chart { position: relative; display: flex; height: 200px; margin-top: 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--muted); }
+.ad-reach-chart:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.ad-reach-max { position: absolute; bottom: 100%; right: 0; padding-bottom: 4px; font-size: .8rem; color: var(--muted); }
+.ad-reach-day { flex: 1; min-width: 0; padding: 0 1px; display: flex; align-items: flex-end; justify-content: center; }
+.ad-reach-day i { display: block; width: 100%; max-width: 24px; background: var(--muted); border-radius: 4px 4px 0 0; }
+.ad-reach-day.on { background: var(--tint); }
+.ad-reach-day.on i { background: var(--ink); }
+.ad-reach-ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: .8rem; color: var(--muted); }
+.ad-reach-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 48px; margin-top: 40px; }
+@media (max-width: 760px) { .ad-reach-grid { grid-template-columns: 1fr; } .ad-reach-sums { gap: 14px; } .ad-reach-day { padding: 0 .5px; } }

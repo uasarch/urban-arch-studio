@@ -13,7 +13,7 @@
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=39">
   <link rel="stylesheet" href="portal.css?v=17">
-  <link rel="stylesheet" href="admin.css?v=30">
+  <link rel="stylesheet" href="admin.css?v=31">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body class="portal-page admin-page">
@@ -68,6 +68,7 @@
           <div class="ad-actions">
             <button class="ad-btn ghost" id="openNotes" type="button"><i class="fa-regular fa-bell"></i> Notifications <span class="ad-count" id="noteCount" hidden></span></button>
             <button class="ad-btn ghost" id="openEnq" type="button"><i class="fa-regular fa-envelope"></i> Enquiries <span class="ad-count" id="enqCount" hidden></span></button>
+            <button class="ad-btn ghost" id="openReach" type="button"><i class="fa-solid fa-chart-column"></i> Website reach</button>
             <button class="ad-btn ghost" id="openMats" type="button"><i class="fa-solid fa-swatchbook"></i> Materials</button>
             <a class="ad-btn ghost" href="site.html" target="_blank"><i class="fa-solid fa-list-check"></i> Site page</a>
             <button class="ad-btn ghost" id="dlPdf" type="button" title="All projects as one PDF report"><i class="fa-regular fa-file-pdf"></i> PDF</button>
@@ -96,6 +97,25 @@
         </div>
         <div class="ad-enq-filters" id="enqFilters" role="tablist" aria-label="Show enquiries"></div>
         <div class="ad-list" id="enqList"></div>
+      </div>
+    </section>
+
+    <!-- Website reach: visitor numbers from Google Analytics -->
+    <section class="ad-wrap" id="reachView" hidden>
+      <div class="container">
+        <button class="ad-back" id="reachBack" type="button"><i class="fa-solid fa-arrow-left"></i> All projects</button>
+        <div class="ad-top">
+          <div>
+            <p class="eyebrow">Studio admin</p>
+            <h1>Website reach</h1>
+          </div>
+          <div class="ad-actions">
+            <a class="ad-btn ghost" href="https://analytics.google.com/" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Google Analytics</a>
+            <button class="ad-btn ghost" id="reachRefresh" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button>
+          </div>
+        </div>
+        <div class="ad-enq-filters" id="reachDays" role="group" aria-label="Period"></div>
+        <div id="reachBody"></div>
       </div>
     </section>
 
@@ -266,11 +286,11 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=14"></script>
+  <script src="portal-db.js?v=15"></script>
   <script src="portal-report.js?v=26"></script>
   <script src="data/portal-demo.js?v=4"></script>
   <script src="cad-rooms.js?v=1"></script>
   <script src="script.js?v=38"></script>
-  <script src="admin.js?v=59"></script>
+  <script src="admin.js?v=60"></script>
 </body>
 </html>
