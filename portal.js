@@ -265,8 +265,27 @@
     </table></div>`;
     const paidOf = rows => rows.filter(p => p.status === 'paid').reduce((s, p) => s + p.amount, 0), sumOf = rows => rows.reduce((s, p) => s + p.amount, 0);
     const subSum = rows => `<p class="pay-sub-sum">Paid <b>${rupees(paidOf(rows))}</b> of ${rupees(sumOf(rows))} · Balance <b>${rupees(sumOf(rows) - paidOf(rows))}</b></p>`;
+    // the boxes and the bar over a schedule: its value, paid so far, balance. The contract and the design fee both use it
+    const payBoxes = (label, total, paid, due) => {
+      const up = Math.max(0, total - paid - due), w = n => `${(n / total * 100).toFixed(2)}%`;
+      return `<div class="kpi"><span class="kpi-label">${label}</span><span class="kpi-value small">${rupees(total)}</span></div>
+      <div class="kpi"><span class="kpi-label">Paid so far</span><span class="kpi-value small">${rupees(paid)}</span></div>
+      <div class="kpi"><span class="kpi-label">Balance</span><span class="kpi-value small">${rupees(total - paid)}</span></div>
+      <div class="pay-bar">
+        <div class="seg" role="img" aria-label="Paid ${rupees(paid)}, due now ${rupees(due)}, later ${rupees(up)}">
+          ${paid ? `<span class="s-paid" style="width:${w(paid)}"></span>` : ''}${due ? `<span class="s-due" style="width:${w(due)}"></span>` : ''}${up ? `<span class="s-up" style="width:${w(up)}"></span>` : ''}
+        </div>
+        <div class="seg-legend">
+          <span><i style="background:var(--ink)"></i>Paid ${lakh(paid)}</span>
+          <span><i style="background:var(--bad)"></i>Due now ${lakh(due)}</span>
+          <span><i style="background:var(--plan)"></i>Later ${lakh(up)}</span>
+        </div>
+      </div>`;
+    };
+    // the whole fee with GST, less the GST of the stages marked as having none
+    const feeTotal = fee + fee * feeGstPct / 100 * (1 - design.filter(p => p.noGst).reduce((s, p) => s + (+p.pct || 0), 0) / 100);
     $('designPay').innerHTML = design.length ? `<h3 class="pay-h">Design fee</h3>
-      <p class="pay-note">${rupees(fee)}${feeGstPct ? ` plus ${feeGstPct}% GST` : ''}, paid in stages.</p>${payTable(design, 'Stage', feeGstPct ? `GST ${feeGstPct}%` : 'GST', true)}${subSum(design)}` : '';
+      <div class="pay-sum">${payBoxes(`Design fee${feeGstPct ? ' with GST' : ''}`, feeTotal, paidOf(design), sumOf(design.filter(p => p.status === 'overdue' || p.status === 'due')))}</div>${payTable(design, 'Stage', feeGstPct ? `GST ${feeGstPct}%` : 'GST', true)}` : '';
     $('vendorPay').innerHTML = vendors.length ? `<h3 class="pay-h">Payments to vendors</h3>
       <p class="pay-note">Paid directly to these vendors, apart from the contract.</p>${payTable(vendors, 'Vendor', 'GST', false)}${subSum(vendors)}` : '';
     const anyPay = pays.length || design.length || vendors.length;
@@ -278,26 +297,12 @@
       $('payTable').innerHTML = '';
       return;
     }
-    const up = Math.max(0, payTotal - paid - cDueAmt);
     const sumPct = pays.reduce((s, p) => s + (+p.pct || 0), 0);
-    const w = n => `${(n / payTotal * 100).toFixed(2)}%`;
     const schedNote = payState.state === 'tentative'
       ? `<p class="pay-sched tentative"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span><b>Tentative schedule.</b> It is worked out from the studio’s ${srcBoq ? '<a href="#boqTent">tentative BOQ</a> in the Bill of quantities section' : '<a href="#boq">BOQ above</a>'}, so the amounts can still change. It becomes final once you approve the BOQ.</span></p>`
       : payState.state === 'final' ? `<p class="pay-sched final"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span><b>Final schedule,</b> as per the BOQ you approved on ${esc(window.portalBoq.when(payState.at))} (version ${esc(payState.version)}).</span></p>` : '';
     $('paySum').innerHTML = `${schedNote}
-      <div class="kpi"><span class="kpi-label">Contract value${gstPct ? ' with GST' : ''}</span><span class="kpi-value small">${rupees(payTotal)}</span></div>
-      <div class="kpi"><span class="kpi-label">Paid so far</span><span class="kpi-value small">${rupees(paid)}</span></div>
-      <div class="kpi"><span class="kpi-label">Balance</span><span class="kpi-value small">${rupees(payTotal - paid)}</span></div>
-      <div class="pay-bar">
-        <div class="seg" role="img" aria-label="Paid ${rupees(paid)}, due now ${rupees(cDueAmt)}, later ${rupees(up)}">
-          ${paid ? `<span class="s-paid" style="width:${w(paid)}"></span>` : ''}${cDueAmt ? `<span class="s-due" style="width:${w(cDueAmt)}"></span>` : ''}${up ? `<span class="s-up" style="width:${w(up)}"></span>` : ''}
-        </div>
-        <div class="seg-legend">
-          <span><i style="background:var(--ink)"></i>Paid ${lakh(paid)}</span>
-          <span><i style="background:var(--bad)"></i>Due now ${lakh(cDueAmt)}</span>
-          <span><i style="background:var(--plan)"></i>Later ${lakh(up)}</span>
-        </div>
-      </div>`;
+      ${payBoxes(`Contract value${gstPct ? ' with GST' : ''}`, payTotal, paid, cDueAmt)}`;
     $('payTable').innerHTML = `
       <thead><tr><th>Milestone</th><th class="n">Share</th><th class="n">Amount</th><th class="n">GST${gstPct ? ` ${gstPct}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Status</th>${hasInv(pays) ? '<th>Invoice</th>' : ''}</tr></thead>
       <tbody>${pays.map((p, k) => `
