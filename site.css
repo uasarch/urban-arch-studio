@@ -20,6 +20,42 @@
 .st-row small, .st-check-head small { color: var(--muted); font-size: .88rem; }
 .st-row > i { color: var(--muted); }
 .st-pic { flex: none; width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: var(--tint); display: grid; place-items: center; color: var(--muted); }
+/* first screen: summary boxes and project cards */
+#listView { max-width: var(--max); padding-bottom: 60px; }
+.st-boxes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.st-boxes .ad-due-tile { align-content: start; }
+.st-boxes .ad-due-big.late b { color: inherit; }
+#boxList { padding: 4px 20px; }
+#boxList .st-row:last-child { border-bottom: 0; }
+.st-none { padding: 14px 0; color: var(--muted); }
+.st-failed { margin-top: 12px; font-size: .9rem; color: var(--bad-text); }
+.st-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; margin-top: 24px; }
+.st-card { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s; }
+.st-card:hover { border-color: var(--ink); }
+.st-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.st-card b { font-family: var(--head); font-size: 1.1rem; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+.st-card small { font-size: .88rem; color: var(--muted); }
+.st-card .st-chips { margin-top: 4px; }
+.st-card > i { color: var(--muted); }
+@media (max-width: 760px) { /* three small boxes in a row, so the projects stay in reach */
+  .st-boxes { gap: 8px; }
+  .st-boxes .ad-due-tile { gap: 4px; padding: 12px; }
+  .st-boxes .ad-due-name { margin: 0; font-size: .85rem; }
+  .st-boxes .ad-due-name i, .st-box-in { display: none; }
+  #boxList { padding: 4px 14px; }
+}
+
+/* an open project: one pane at a time on a phone, both side by side on a wide screen */
+.st-pane-head, .st-pane:not(.on) { display: none; }
+@media (min-width: 1000px) {
+  #projView { max-width: var(--max); padding-bottom: 60px; }
+  #projView #tabs, #projView .st-foot { display: none; }
+  #panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; align-items: start; margin-top: 28px; }
+  .st-pane, .st-pane:not(.on) { display: block; min-width: 0; }
+  .st-pane-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .st-pane-head h2 { font-size: 1.25rem; }
+}
+
 .st-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .st-check { border-bottom: 1px solid var(--line); }

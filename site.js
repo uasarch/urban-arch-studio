@@ -26,7 +26,13 @@
   };
 
   const toast = msg => { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, Math.max(2600, msg.length * 55)); };
-  const showView = v => { ['loginView', 'listView', 'projView'].forEach(id => { $(id).hidden = id !== v; }); window.scrollTo(0, 0); };
+  const showView = v => {
+    ['loginView', 'listView', 'projView'].forEach(id => { $(id).hidden = id !== v; });
+    const inside = v !== 'loginView'; // logged in: the studio's menu
+    $('siteNav').hidden = inside; $('studioNav').hidden = !inside; document.body.classList.toggle('ad-staff-in', inside);
+    document.querySelector('.nav-links').classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false');
+    window.scrollTo(0, 0);
+  };
 
   let projects = [];
   let P = null; // the open project: see openProject
@@ -88,11 +94,65 @@
   }
 
   /* ---------- Projects ---------- */
+  let files = {}; // project id: its snags and checklists, for the first screen; null = could not be loaded
+  let filesRun = 0, box = ''; // box = the summary box whose list is showing
   async function loadProjects() {
     projects = await DB.siteProjects();
-    $('projectList').innerHTML = projects.map(p => `
-      <button class="st-row" type="button" data-open="${esc(p.id)}"><span class="st-row-main"><b>${esc(p.project.title || 'Untitled project')}</b><small>${esc([p.project.client, p.project.location].filter(Boolean).join(' · '))}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>`).join('')
+    const run = ++filesRun, got = {};
+    drawHome();
+    return { files: Promise.all(projects.map(async p => {
+      try { got[p.id] = (await DB.studioFile(`site/${p.id}.json`)).data || blank(); } catch (x) { console.warn(p.id, x); got[p.id] = null; }
+    })).then(() => { if (run === filesRun) { files = got; drawHome(); } }) }; // all at once, so the cards change places only once
+  }
+  const inDays = n => { const d = new Date(today() + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const isLate = s => !s.fixed && !!s.due && s.due < today();
+  const BOXES = [['late', 'Late snags', isLate], ['open', 'Open snags', s => !s.fixed], ['week', 'Fix in 7 days', s => !s.fixed && !!s.due && s.due >= today() && s.due <= inDays(7)]];
+  const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+  function drawHome() {
+    const known = projects.filter(p => files[p.id]), failed = projects.filter(p => files[p.id] === null);
+    const rows = f => known.flatMap(p => files[p.id].snags.filter(f).map(s => ({ p, s })));
+    const tiles = BOXES.map(([k, name, f]) => {
+      const r = rows(f), n = r.length, bad = k === 'late' && n > 0;
+      return `<button type="button" class="ad-due-tile" data-box="${k}" aria-expanded="${box === k}" aria-controls="boxList">
+        <span class="ad-due-name">${name} <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+        <span class="ad-due-big${bad ? ' late' : ''}"><b>${n}</b> <span class="st-box-in">${n ? `in ${plural(new Set(r.map(x => x.p.id)).size, 'project')}` : ''}</span></span></button>`;
+    }).join('');
+    const shown = BOXES.find(b => b[0] === box);
+    const list = shown ? rows(shown[2]).sort((a, b) => bySnag(a.s, b.s)) : [];
+    $('summary').innerHTML = !known.length && !failed.length ? '' : `<div class="ad-due-tiles st-boxes">${tiles}</div>
+      <div class="ad-vdue" id="boxList"${shown ? '' : ' hidden'}>${!shown ? '' : list.map(({ p, s }) => `
+        <button class="st-row" type="button" data-go="${esc(p.id)}" data-snagid="${esc(s.id)}"><span class="st-row-main"><b>${esc(s.title)}</b>
+          <small>${esc([p.project.title || 'Untitled project', s.room, s.who || 'No one chosen to fix it'].filter(Boolean).join(' · '))}</small>
+          <span class="st-chips">${dueChip(s)}</span></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>`).join('') || '<p class="st-none">Nothing here.</p>'}</div>
+      ${failed.length ? `<p class="st-failed" role="status">The snags of ${esc(failed.map(p => p.project.title || 'Untitled project').join(', '))} could not be loaded, so they are not counted here. Refresh the page to try again.</p>` : ''}`;
+    const lateIn = p => files[p.id] ? files[p.id].snags.filter(isLate).length : 0;
+    $('projectList').innerHTML = [...projects].sort((a, b) => lateIn(b) - lateIn(a)).map(p => `
+      <button class="st-card" type="button" data-open="${esc(p.id)}"><span class="st-row-main"><b>${esc(p.project.title || 'Untitled project')}</b><small>${esc([p.project.client, p.project.location].filter(Boolean).join(' · '))}</small>
+        <span class="st-chips">${homeChips(files[p.id], lateIn(p))}</span></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>`).join('')
       || '<p class="pt-empty">No projects yet. Add one on the staff page first.</p>';
+  }
+  function homeChips(f, late) {
+    if (f === undefined) return '<small>Loading snags…</small>';
+    if (f === null) return '<small>Snags could not be loaded</small>';
+    const open = f.snags.filter(s => !s.fixed).length, items = f.checks.flatMap(c => c.items), done = items.filter(i => i.done).length;
+    return [late ? chip('bad', 'fa-circle-exclamation', `${late} late`) : '',
+      open ? chip('idle', 'fa-circle', plural(open, 'open snag')) : f.snags.length ? chip('good', 'fa-circle-check', 'All snags fixed') : '',
+      items.length ? chip(done === items.length ? 'good' : 'idle', done === items.length ? 'fa-circle-check' : 'fa-list-check', `Checklists ${done} of ${items.length}`) : ''].join('')
+      || '<small>No snags or checklists yet</small>';
+  }
+  $('summary').addEventListener('click', async e => {
+    const t = e.target.closest('[data-box]'), g = e.target.closest('[data-go]');
+    if (t) { const k = t.dataset.box; box = box === k ? '' : k; drawHome(); refocus(`[data-box="${k}"]`); }
+    else if (g && await openProject(g.dataset.go)) {
+      const s = P.now.snags.find(x => x.id === g.dataset.snagid);
+      if (s) editSnag(s); else toast('This snag has been deleted.');
+    }
+  });
+  // the counts beside Enquiries and Notifications in the menu
+  function menuCounts() {
+    const put = (id, n) => { $(id).hidden = !n; $(id).textContent = n; };
+    DB.enquiries().then(r => put('enqCount', r.list.filter(x => x.status === 'new').length)).catch(() => {});
+    DB.logins().then(r => put('noteCount', r.list.filter(x => !x.seen_at).length)).catch(() => {});
   }
   let opening = false;
   async function openProject(id) {
@@ -131,7 +191,9 @@
       b.textContent = b.dataset.tab === 'snags' ? `Snags (${openN} open)` : `Checklists (${P.now.checks.length})`;
     });
     $('addBtn').innerHTML = `<i class="fa-solid fa-plus" aria-hidden="true"></i> ${tab === 'snags' ? 'Add snag' : 'Add checklist'}`;
-    $('panel').innerHTML = tab === 'snags' ? snagsHtml(openN) : checksHtml();
+    // a phone shows the pane of the chosen tab; a wide screen shows both, side by side
+    const pane = (k, name, add, html) => `<section class="st-pane${tab === k ? ' on' : ''}"><div class="st-pane-head"><h2>${name}</h2><button class="ad-btn small" type="button" data-add="${k}"><i class="fa-solid fa-plus" aria-hidden="true"></i> ${add}</button></div>${html}</section>`;
+    $('panel').innerHTML = pane('snags', 'Snags', 'Add snag', snagsHtml(openN)) + pane('checks', 'Checklists', 'Add checklist', checksHtml());
     drawLists();
   }
   const dueChip = s => s.fixed ? chip('good', 'fa-circle-check', `Fixed ${fmtDate(s.fixed)}`)
@@ -182,7 +244,8 @@
     const b = e.target.closest('button');
     if (!b) return;
     const d = b.dataset;
-    if (d.seg) { seg = d.seg; draw(); refocus(`[data-seg="${seg}"]`); }
+    if (d.add) { tab = d.add; addNew(); }
+    else if (d.seg) { seg = d.seg; draw(); refocus(`[data-seg="${seg}"]`); }
     else if (d.snag) editSnag(P.now.snags.find(s => s.id === d.snag));
     else if (d.toggle) { if (!openChecks.delete(d.toggle)) openChecks.add(d.toggle); editing = null; draw(); refocus(`[data-toggle="${d.toggle}"]`); }
     else if (d.edit) { editing = editing === d.edit ? null : d.edit; draw(); refocus(`[data-edit="${d.edit}"]`); }
@@ -308,22 +371,29 @@
 
   /* ---------- Page buttons and log in ---------- */
   $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; editing = null; draw(); } });
-  $('addBtn').addEventListener('click', () => {
+  function addNew() {
     if (tab === 'snags') return editSnag(null);
     checkForm.reset(); $('ownName').hidden = true; checkBox.showModal();
-  });
+  }
+  $('addBtn').addEventListener('click', addNew);
   $('saveState').addEventListener('click', e => { if (e.target.id === 'retry') retry(); });
   const toList = async () => {
+    files[P.id] = P.base; // what is saved, until the files are read again
     try { await loadProjects(); } catch (x) { toast(x.message); return; }
     P = null; history.replaceState(null, '', location.pathname); showView('listView');
   };
   $('back').addEventListener('click', () => { if (!waiting(P) || confirm('Some changes are not saved yet and will be lost. Leave this project?')) toList(); });
   $('projectList').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openProject(b.dataset.open); });
-  $('logout').addEventListener('click', async () => { await DB.logout('staff'); projects = []; $('loginForm').reset(); showView('loginView'); });
+  $('logout').addEventListener('click', async () => {
+    if (waiting(P) && !confirm('Some changes are not saved yet and will be lost. Log out?')) return;
+    await DB.logout('staff'); projects = []; files = {}; filesRun++; box = ''; $('summary').innerHTML = $('projectList').innerHTML = ''; P = null; $('loginForm').reset(); showView('loginView'); });
   async function start() {
-    await loadProjects();
+    const loading = await loadProjects();
+    menuCounts();
     const id = new URLSearchParams(location.search).get('project');
-    if (!(id && await openProject(id))) showView('listView');
+    if (id && await openProject(id)) return;
+    await Promise.race([loading.files, new Promise(f => setTimeout(f, 2500))]); // a moment for the counts, so the cards don't move once they are on screen
+    showView('listView');
   }
   $('loginForm').addEventListener('submit', async e => {
     e.preventDefault();

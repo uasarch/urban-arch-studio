@@ -2868,6 +2868,8 @@
 
   // "Back to studio portal" in the client's view: open the project it was showing
   function fromClientView() {
+    const section = { '#enquiries': 'openEnq', '#notifications': 'openNotes', '#materials': 'openMats', '#reach': 'openReach' }[location.hash]; // from the site page's menu
+    if (section) { history.replaceState(null, '', location.pathname + location.search); $(section).click(); return; }
     const m = location.hash.match(/^#project=(.+)$/);
     if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);
