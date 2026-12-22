@@ -2851,8 +2851,10 @@
   }, 60000);
 
   /* ---------- To do: the studio's own tasks, in studio-library/todo.json, which only staff can read ---------- */
-  // task: { id, text, pid (a project's id, or ''), who, due, added, done (the date it was ticked, or null) }
+  // task: { id, text, pid (a project's id, or ''), who, due, pri (a key of PRI; none: normal), added, done (the date it was ticked, or null) }
   const TODO = 'todo.json';
+  const PRI = { urgent: ['Urgent', 'fa-fire'], normal: ['Normal', 'fa-minus'], free: ['Have time', 'fa-mug-hot'] };
+  const priOf = t => (PRI[t.pri] ? t.pri : 'normal'), priOpts = on => Object.entries(PRI).map(([k, [name]]) => `<option value="${k}"${k === on ? ' selected' : ''}>${name}</option>`).join('');
   let todos = [], todoSeg = 'open', todoEdit = null, todoNew = newId();
   let todoBy = 'date'; // how the list is grouped, kept in this browser
   try { todoBy = ['date', 'pid', 'who'].find(k => k === localStorage.getItem('uas-todo-by')) || 'date'; } catch (x) { /* private mode */ }
@@ -2886,8 +2888,9 @@
     <label class="ad-buy-f proj"><span>Project</span><select class="ad-in" name="pid">${projOpts(t.pid, '<option value="">No project</option>')}</select></label>
     <label class="ad-buy-f"><span>Who</span><input class="ad-in" name="who" value="${esc(t.who || '')}" maxlength="60" list="todoWho" placeholder="Optional" autocomplete="off"></label>
     <label class="ad-buy-f"><span>Due date</span><input class="ad-in" name="due" type="date" value="${esc(t.due || '')}"></label>
+    <label class="ad-buy-f"><span>Marking</span><select class="ad-in" name="pri">${priOpts(priOf(t))}</select></label>
     <div class="ad-todo-btns">${btns}</div>`;
-  const todoRead = f => ({ text: f.elements.text.value.trim(), pid: f.elements.pid.value, who: f.elements.who.value.trim(), due: isDate(f.elements.due.value) ? f.elements.due.value : null });
+  const todoRead = f => ({ text: f.elements.text.value.trim(), pid: f.elements.pid.value, who: f.elements.who.value.trim(), due: isDate(f.elements.due.value) ? f.elements.due.value : null, pri: f.elements.pri.value });
   const todoAddForm = pid => { $('todoForm').innerHTML = todoFields({ pid }, '<button class="ad-btn small" type="submit"><i class="fa-solid fa-plus"></i> Add</button>'); };
   const todoWhen = t => {
     if (t.done) return `<span class="chip good"><i class="fa-solid fa-circle-check"></i>Done ${fmtDate(t.done)}</span>`;
@@ -2896,7 +2899,7 @@
     return n < 0 ? `<span class="chip bad"><i class="fa-solid fa-circle-exclamation"></i>${-n} day${n === -1 ? '' : 's'} late</span>` : n === 0 ? '<span class="chip warn"><i class="fa-solid fa-clock"></i>Due today</span>'
       : `<span class="chip ${n <= 7 ? 'warn' : 'idle'}"><i class="fa-regular fa-calendar"></i>${n === 1 ? 'Tomorrow' : fmtDate(t.due)}</span>`;
   };
-  // the list in groups: [[heading, tasks]], without the empty ones. L is in date order already, so each group is too
+  // the list in groups: [[heading, tasks]], without the empty ones. L is in order already (urgent first, then by date), so each group is too
   function todoGroups(L) {
     const by = (key, name, none) => {
       const m = new Map();
@@ -2917,7 +2920,8 @@
     $('todoFilter').innerHTML = `<option value="all">All projects</option><option value="none">No project</option>${[...used].map(id => `<option value="${esc(id)}">${esc(projName(id))}</option>`).join('')}`;
     $('todoFilter').value = was;
     const L = todos.filter(t => was === 'all' || (was === 'none' ? !t.pid : t.pid === was)), on = L.filter(t => !t.done), off = L.filter(t => t.done);
-    on.sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')); off.sort((a, b) => b.done.localeCompare(a.done)); // no date: last
+    const rank = t => ['urgent', 'normal', 'free'].indexOf(priOf(t)), hot = t => (rank(t) ? 1 : 0); // urgent ones first, then by date
+    on.sort((a, b) => hot(a) - hot(b) || (a.due || '9999').localeCompare(b.due || '9999') || rank(a) - rank(b)); off.sort((a, b) => b.done.localeCompare(a.done)); // no date: last
     $('todoSeg').innerHTML = [['open', 'To do', on], ['done', 'Done', off]].map(([k, t, l]) => `<button type="button" role="tab" data-todoseg="${k}" aria-selected="${todoSeg === k}">${t} (${l.length})</button>`).join('');
     $('todoBy').innerHTML = [['date', 'Date'], ['pid', 'Project'], ['who', 'Person']].map(([k, t]) => `<button type="button" data-todoby="${k}" aria-pressed="${todoBy === k}">${t}</button>`).join('');
     $('todoWho').innerHTML = [...new Set(todos.map(t => t.who).filter(Boolean))].sort().map(w => `<option value="${esc(w)}">`).join('');
@@ -2926,7 +2930,7 @@
       : `<div class="ad-todo${t.done ? ' done' : ''}">
         <label class="ad-todo-tick"><input type="checkbox" data-tododone="${esc(t.id)}"${t.done ? ' checked' : ''} aria-label="Done: ${esc(t.text)}"></label>
         <div class="ad-todo-text"><b>${esc(t.text)}</b><small>${esc([todoBy !== 'pid' && t.pid && projName(t.pid), todoBy !== 'who' && t.who].filter(Boolean).join(' · '))}</small></div>
-        <div class="ad-todo-when">${todoWhen(t)}</div>
+        <div class="ad-todo-when">${t.done ? '' : `<span class="ad-todo-pri ${priOf(t)}"><i class="fa-solid ${PRI[priOf(t)][1]}" aria-hidden="true"></i><select data-todopri="${esc(t.id)}" aria-label="Marking of ${esc(t.text)}">${priOpts(priOf(t))}</select></span>`}<span>${todoWhen(t)}</span></div>
         <div class="ad-row-btns"><button class="ad-icon" type="button" data-todoedit="${esc(t.id)}" aria-label="Edit ${esc(t.text)}"><i class="fa-solid fa-pen"></i></button><button class="ad-icon del" type="button" data-tododel="${esc(t.id)}" aria-label="Delete ${esc(t.text)}"><i class="fa-solid fa-trash"></i></button></div>
       </div>`);
     $('todoList').innerHTML = todoGroups(todoSeg === 'open' ? on : off).map(([name, l]) => `<section class="ad-todo-group">${name ? `<h2>${todoBy === 'date' && name === 'Late' ? '<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>' : ''}${esc(name)} <small>${l.length}</small></h2>` : ''}${l.map(row).join('')}</section>`).join('')
@@ -2971,6 +2975,12 @@
     f.inert = false;
   });
   $('todoList').addEventListener('change', async e => {
+    const pid = e.target.dataset.todopri;
+    if (pid) {
+      const v = e.target.value;
+      if (await changeTodo(pid, { pri: v })) toast(`Marked as “${PRI[v][0]}”.`);
+      drawTodos(); document.querySelector(`[data-todopri="${pid}"]`)?.focus({ preventScroll: true }); return;
+    }
     const id = e.target.dataset.tododone, on = e.target.checked;
     if (!id) return;
     if (await changeTodo(id, { done: on ? todayISO : null })) toast(on ? 'Done. You can find it under “Done”.' : 'Back on the to do list.');
