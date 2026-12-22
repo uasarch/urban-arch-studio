@@ -2851,9 +2851,9 @@
   }, 60000);
 
   /* ---------- To do: the studio's own tasks, in studio-library/todo.json, which only staff can read ---------- */
-  // task: { id, text, pid (a project's id, or ''), who, due, pri (a key of PRI; none: normal), added, done (the date it was ticked, or null) }
+  // task: { id, text, pid (a project's id, or ''), who, due, pri (a key of PRI; none: normal, shown as Soon), added, done (the date it was ticked, or null) }
   const TODO = 'todo.json';
-  const PRI = { urgent: ['Urgent', 'fa-fire'], normal: ['Normal', 'fa-minus'], free: ['Have time', 'fa-mug-hot'] };
+  const PRI = { urgent: ['Urgent', 'fa-fire'], normal: ['Soon', 'fa-hourglass-half'], free: ['Can wait', 'fa-mug-hot'] };
   const priOf = t => (PRI[t.pri] ? t.pri : 'normal'), priOpts = on => Object.entries(PRI).map(([k, [name]]) => `<option value="${k}"${k === on ? ' selected' : ''}>${name}</option>`).join('');
   let todos = [], todoSeg = 'open', todoEdit = null, todoNew = newId();
   let todoBy = 'date'; // how the list is grouped, kept in this browser
