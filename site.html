@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="styles.css?v=39">
   <link rel="stylesheet" href="portal.css?v=17">
   <link rel="stylesheet" href="admin.css?v=33">
-  <link rel="stylesheet" href="site.css?v=3">
+  <link rel="stylesheet" href="site.css?v=4">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body class="portal-page site-page">
@@ -102,6 +102,24 @@
     </form>
   </dialog>
 
+  <!-- Send a vendor their open snags -->
+  <dialog class="ad-items" id="sendDialog" aria-labelledby="sendTitle">
+    <div class="ad-items-head"><h2 id="sendTitle">Send snags to a vendor</h2><button class="ad-icon" data-close type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="st-form">
+      <label class="ad-buy-f"><span>Vendor</span><select class="ad-in" id="sendWho"></select></label>
+      <label class="ad-buy-f"><span>WhatsApp number</span><input class="ad-in" id="sendPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 98200 00000"></label>
+      <p class="st-note" id="sendNone" hidden></p>
+      <ul class="st-send-list" id="sendList"></ul>
+      <p class="st-note">They get only these snags, with the photos and the project’s name. Private things, such as other vendors’ snags and payments, are not in it.</p>
+      <div class="ad-cad-foot st-send-acts">
+        <p class="st-note" id="sendState" role="status"></p>
+        <button class="ad-btn" id="sendShare" type="button"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Share PDF</button>
+        <button class="ad-btn ghost" id="sendSave" type="button"><i class="fa-solid fa-download" aria-hidden="true"></i> Download PDF</button>
+        <button class="ad-btn ghost" id="sendChat" type="button"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Open WhatsApp chat</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Add a checklist -->
   <dialog class="ad-items" id="checkDialog" aria-labelledby="checkTitle">
     <div class="ad-items-head"><h2 id="checkTitle">Add a checklist</h2><button class="ad-icon" data-close type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
@@ -134,8 +152,9 @@
   <div class="ad-toast" id="toast" role="status" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=16"></script>
+  <script src="portal-db.js?v=17"></script>
   <script src="script.js?v=38"></script>
-  <script src="site.js?v=3"></script>
+  <script src="snag-pdf.js?v=1"></script>
+  <script src="site.js?v=4"></script>
 </body>
 </html>

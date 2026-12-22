@@ -1,6 +1,6 @@
 /* Site page: the snag list, checklists and site updates of each project, for studio staff on a phone. Same login as the staff page.
    Snags and checklists: every change saves by itself. With no signal, changes wait on the page and are sent when the connection returns.
-   Storage: see "The site page" in portal-db.js. A project's file: { snags: [...], checks: [...] }
+   Storage: see "The site page" in portal-db.js. A project's file: { snags: [...], checks: [...], phones: { vendor's name: number typed here } }
    snag:  { id, no, title, room, who, due, raised, fixed, show, photos: ["sp:..."] }   fixed = the date, or null
    check: { id, name, room, items: [{ id, t, done }] }                                 done  = the date, or null
    Site updates go straight to the client, so they are sent only by the Post button; until then the form stays open. */
@@ -163,7 +163,7 @@
     try {
       const file = `site/${id}.json`, [f, up] = await Promise.all([DB.studioFile(file), DB.siteUpdates(id)]), base = f.data || blank();
       await DB.signLibrary([...photosIn(base), ...updPhotos(up.updates)]);
-      P = { id, file, title: pr.project.title || 'Untitled project', base, now: clone(base), ver: f.ver, todo: [], sending: false, error: '', rooms: [], updates: up.updates, stages: up.stages,
+      P = { id, file, title: pr.project.title || 'Untitled project', base, now: clone(base), ver: f.ver, todo: [], sending: false, error: '', rooms: [], vendors: [], updates: up.updates, stages: up.stages,
         shown: JSON.stringify(pr.snags.map(s => tidy(s, s.photos || []))) };
     } catch (x) { toast(`The project could not be opened. ${x.message}`); return false; }
     finally { opening = false; }
@@ -173,6 +173,7 @@
     draw(); drawState(); showView('projView');
     const p = P;
     DB.roomNames(id).then(r => { p.rooms = r; if (P === p) drawLists(); }).catch(() => {}); // only suggestions
+    DB.siteVendors(id).then(v => { p.vendors = v; if (P === p) drawLists(); }).catch(() => {});
     if (waiting(P)) send(P); // what the client sees fell behind last time
     return true;
   }
@@ -182,7 +183,7 @@
   const options = list => [...new Set(list.filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('');
   const drawLists = () => {
     $('rooms').innerHTML = options([...P.rooms, ...P.now.snags.map(s => s.room), ...P.now.checks.map(c => c.room)]);
-    $('people').innerHTML = options(P.now.snags.map(s => s.who));
+    $('people').innerHTML = options([...P.now.snags.map(s => s.who), ...P.vendors.map(v => v.name)]);
   };
   const doneIn = c => c.items.filter(i => i.done).length;
   function draw() {
@@ -208,7 +209,8 @@
     if (!all.length) return '<p class="pt-empty">No snags yet. Add one when you see something that has to be fixed.</p>';
     const segs = [['open', `Open (${openN})`], ['fixed', `Fixed (${all.length - openN})`], ['all', `All (${all.length})`]];
     const list = all.filter(s => seg === 'all' || (seg === 'fixed') === !!s.fixed).sort(bySnag);
-    return `<div class="ad-seg" role="tablist" aria-label="Show snags">${segs.map(([k, t]) => `<button type="button" role="tab" data-seg="${k}" aria-selected="${k === seg}">${t}</button>`).join('')}</div>
+    return `<div class="st-snag-bar"><div class="ad-seg" role="tablist" aria-label="Show snags">${segs.map(([k, t]) => `<button type="button" role="tab" data-seg="${k}" aria-selected="${k === seg}">${t}</button>`).join('')}</div>
+        ${openN ? '<button class="ad-btn ghost small" type="button" data-sendlist><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Send to vendor</button>' : ''}</div>
       <div class="st-list">${list.map(s => `
         <button class="st-row" type="button" data-snag="${esc(s.id)}">
           ${s.photos[0] && DB.photoUrl(s.photos[0]) ? `<img class="st-pic" src="${esc(DB.photoUrl(s.photos[0]))}" alt="" loading="lazy">` : '<span class="st-pic"><i class="fa-regular fa-image" aria-hidden="true"></i></span>'}
@@ -257,6 +259,7 @@
     if (d.add) { tab = d.add; addNew(); }
     else if (d.seg) { seg = d.seg; draw(); refocus(`[data-seg="${seg}"]`); }
     else if (d.snag) editSnag(P.now.snags.find(s => s.id === d.snag));
+    else if ('sendlist' in d) openSend();
     else if (d.upd) editUpdate(P.updates.find(u => DB.updateKey(u) === d.upd));
     else if (d.toggle) { if (!openChecks.delete(d.toggle)) openChecks.add(d.toggle); editing = null; draw(); refocus(`[data-toggle="${d.toggle}"]`); }
     else if (d.edit) { editing = editing === d.edit ? null : d.edit; draw(); refocus(`[data-edit="${d.edit}"]`); }
@@ -379,6 +382,58 @@
     const { id, no } = snag;
     if (!confirm(`Delete snag ${no} and its photos?`)) return;
     snagBox.close(); change(d => { d.snags = d.snags.filter(x => x.id !== id); });
+  });
+
+  /* ---------- A vendor's open snags, as a PDF (snag-pdf.js) and a WhatsApp message ---------- */
+  const sendBox = $('sendDialog'), whoKey = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const waNum = ph => { let d = String(ph || '').replace(/\D/g, '').replace(/^0+/, ''); if (d.length === 10) d = '91' + d; return d.length >= 11 ? d : ''; };
+  let sendRun = 0, sendFile = null; // the PDF is made as soon as a vendor is chosen: a phone allows sharing only right after a tap
+  const sendRows = () => P.now.snags.filter(s => !s.fixed && whoKey(s.who) === $('sendWho').value).sort(bySnag);
+  const sendName = () => $('sendWho').selectedOptions[0].dataset.name;
+  function openSend() {
+    const by = new Map(), open = P.now.snags.filter(s => !s.fixed), none = open.filter(s => !whoKey(s.who)).length;
+    open.forEach(s => { const k = whoKey(s.who); if (k) by.set(k, { name: s.who.trim(), n: (by.get(k) || { n: 0 }).n + 1 }); });
+    if (!by.size) return toast('First open a snag and fill in “Who will fix it”.');
+    $('sendWho').innerHTML = [...by].sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, v]) => `<option value="${esc(k)}" data-name="${esc(v.name)}">${esc(v.name)} (${plural(v.n, 'snag')})</option>`).join('');
+    $('sendNone').hidden = !none; $('sendNone').textContent = `${plural(none, 'open snag')} ${none === 1 ? 'has' : 'have'} no one chosen to fix ${none === 1 ? 'it' : 'them'}, so no vendor gets ${none === 1 ? 'it' : 'them'}.`;
+    sendBox.showModal(); makeSend();
+  }
+  async function makeSend() {
+    const run = ++sendRun, rows = sendRows(), key = $('sendWho').value, who = sendName(), v = P.vendors.find(x => whoKey(x.name) === key);
+    const say = (msg, bad) => { $('sendState').textContent = msg; $('sendState').classList.toggle('bad', !!bad); };
+    $('sendList').innerHTML = rows.map(s => `<li><b>${s.no}. ${esc(s.title)}</b><small>${esc([s.room, s.due && `${isLate(s) ? 'Late, was due' : 'Fix by'} ${fmtDate(s.due)}`, s.photos.length && plural(s.photos.length, 'photo')].filter(Boolean).join(' · '))}</small></li>`).join('');
+    $('sendPhone').value = (P.now.phones || {})[key] || (v && v.phone) || '';
+    sendFile = null; $('sendShare').disabled = $('sendSave').disabled = true; say('Making the PDF…');
+    try {
+      const pr = projects.find(x => x.id === P.id), name = `Snags - ${P.title} - ${who} - ${today()}`.replace(/[\\/:*?"<>|\n]+/g, ' ').replace(/\s+/g, ' ') + '.pdf';
+      const r = await window.snagPdf({ project: P.title, place: pr && pr.project.location, who, date: fmtDate(today()), name, snags: rows.map(s => ({ no: s.no, title: s.title, room: s.room, due: fmtDate(s.due), late: isLate(s), photos: s.photos.map(x => DB.photoUrl(x)) })) });
+      if (run !== sendRun) return; // another vendor was chosen meanwhile
+      sendFile = r.file;
+      const can = !!(navigator.canShare && navigator.canShare({ files: [sendFile] })) && matchMedia('(pointer: coarse)').matches;
+      $('sendShare').hidden = !can; $('sendSave').classList.toggle('ghost', can);
+      $('sendShare').disabled = $('sendSave').disabled = false;
+      say(r.missing ? `${plural(r.missing, 'photo')} could not be loaded, so ${r.missing === 1 ? 'it is' : 'they are'} not in the PDF. Refresh the page and try again before you send it.`
+        : can ? 'The PDF is ready. Tap Share PDF, then choose WhatsApp and the vendor.' : 'The PDF is ready. Download it, open the chat, and attach it there.', !!r.missing);
+    } catch (x) { console.warn(x); if (run === sendRun) say('The PDF could not be made. Refresh the page and try again. The WhatsApp message below still works.', true); }
+  }
+  $('sendWho').addEventListener('change', makeSend);
+  sendBox.querySelector('[data-close]').addEventListener('click', () => sendBox.close());
+  sendBox.addEventListener('close', () => { sendRun++; sendFile = null; });
+  $('sendShare').addEventListener('click', async () => {
+    try { await navigator.share({ files: [sendFile] }); } // the file alone: with a text beside it, some phones send only the text
+    catch (x) { if (x.name !== 'AbortError') { console.warn(x); $('sendState').textContent = 'The phone could not share it. Download the PDF and attach it in WhatsApp.'; } }
+  });
+  $('sendSave').addEventListener('click', () => {
+    const a = document.createElement('a'), url = URL.createObjectURL(sendFile);
+    a.href = url; a.download = sendFile.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  });
+  $('sendChat').addEventListener('click', () => {
+    const typed = $('sendPhone').value.trim(), num = waNum(typed), key = $('sendWho').value, rows = sendRows(), some = rows.slice(0, 25);
+    if (typed && !num) { $('sendState').textContent = 'That number looks too short. Type all 10 digits.'; $('sendState').classList.add('bad'); $('sendPhone').focus(); return; }
+    const msg = `Hello ${sendName()},\n\nPlease fix these at ${P.title}:\n\n${some.map(s => `${s.no}. ${s.title}${s.room ? ` (${s.room})` : ''}${s.due ? `, ${isLate(s) ? 'was due' : 'by'} ${fmtDate(s.due)}` : ''}`).join('\n')}${rows.length > 25 ? `\nand ${rows.length - 25} more, in the PDF` : ''}\n\nPlease send a photo here when each one is done.\n\nUrban Arch Studio`;
+    window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener'); // no number: WhatsApp asks whom to send it to
+    const v = P.vendors.find(x => whoKey(x.name) === key), known = (P.now.phones || {})[key] || (v && v.phone) || '';
+    if (num && num !== waNum(known)) change(d => { d.phones = { ...d.phones, [key]: typed }; }); // kept for next time
   });
 
   /* ---------- Site updates ----------

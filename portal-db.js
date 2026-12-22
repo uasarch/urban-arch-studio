@@ -367,6 +367,18 @@
       const { data } = await window.UASDB.studioFile(privFile(id));
       return ((data && data.rooms) || []).map(r => r.name).filter(Boolean);
     },
+    // the vendors the studio has used, for the site page: from the material library and this project's purchases, work orders
+    // and vendor payments. [{ name, phone }], one per name; a list that can't be read is left out
+    async siteVendors(id) {
+      const read = (f, pick) => window.UASDB.studioFile(f).then(r => pick(r.data || {}) || []).catch(() => []), out = new Map();
+      const got = await Promise.all([read(`works/${id}.json`, d => d.orders), read(`purchases/${id}.json`, d => d.items), read('materials.json', d => d.items), read(privFile(id), d => d.vendorPays)]);
+      got.forEach(l => [...l].reverse().forEach(x => { // the newest first
+        const name = String(x.vendor || '').trim().replace(/\s+/g, ' '), k = name.toLowerCase(), v = out.get(k) || { name, phone: '' };
+        if (!name) return;
+        v.phone = v.phone || String(x.phone || '').trim(); out.set(k, v);
+      }));
+      return [...out.values()].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+    },
     uploadSnagPhoto: (id, dataUrl) => window.UASDB.uploadPhoto(`studio-library/site/${id}`, dataUrl),
     snagPhotoFor: (id, photo) => `${PHOTO}${id}/snags/${photo.split('/').pop()}`, // where the client's copy of a photo is kept
     // makes what the client sees match list, whose photos are the studio's own ("sp:studio-library/site/…"); returns the list as saved
