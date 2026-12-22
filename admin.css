@@ -318,6 +318,8 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-wk-note.muted { color: var(--muted); }
 .ad-table select.w-unit { width: 108px; }
 /* work order items: ten columns, narrow enough to show the amount without scrolling sideways */
+.ad-wo-gst { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: .9rem; cursor: pointer; }
+.ad-wo-gst input { width: 18px; height: 18px; accent-color: var(--ink); }
 .ad-wo-table th { white-space: normal; letter-spacing: .06em; line-height: 1.3; vertical-align: bottom; padding: 8px 4px; }
 .ad-wo-table td { padding: 5px 4px; }
 .ad-wo-table input, .ad-wo-table select { padding: .45rem .45rem; }

@@ -1455,7 +1455,7 @@
     let added = 0, updated = 0, kept = 0;
     buyChange(() => {
       o.items.filter(x => on.has(x.id)).forEach(x => {
-        const v = { name: x.name.trim(), room: x.spec || '', vendor: o.vendor, phone: o.phone, qty: +x.qty || 0, unit: x.unit || 'nos', rate: +x.rate || 0, ru: x.ru || '', gst: +o.gst || 0, pack: x.pack || '', per: +x.per || 0, pu: x.pu || '', woNo: orderNo(o) };
+        const v = { name: x.name.trim(), room: x.spec || '', vendor: o.vendor, phone: o.phone, qty: +x.qty || 0, unit: x.unit || 'nos', rate: +x.rate || 0, ru: x.ru || '', gst: orderSums(o).pct, pack: x.pack || '', per: +x.per || 0, pu: x.pu || '', woNo: orderNo(o) };
         const b = P.find(y => y.wo === o.id && y.wid === x.id);
         if (b) { Object.assign(b, v); updated++; } else { P.push(newBuy({ ...v, wo: o.id, wid: x.id, need: isDate(o.start) ? o.start : null })); added++; }
       });
@@ -1508,7 +1508,8 @@
   //   cost = before GST; null: not worked out yet, 0: no extra cost. boq says how it got into the BOQ: { bid } = a line of
   //   its own, whose amount is then the cost; { own, sentAfter } = the studio changed the BOQ by hand, and sentAfter is
   //   the client's last approved version when that was sent. The client approves the cost with the BOQ (portalBoq.changeState).
-  // order: { id, no, rev, state, date, issued, vendor, phone, address, gstin, work, site, start, finish, gst, items, stages, terms, note, paysAdded }
+  // order: { id, no, rev, state, date, issued, vendor, phone, address, gstin, work, site, start, finish, gst, noGst, items, transport, labour, stages, terms, note, paysAdded }
+  //   transport and labour = optional lump sums before GST, on top of the items. noGst = GST is switched off for the whole order.
   //   state = draft, issued, done or cancelled; only a draft can be edited. items: { id, name, spec, qty, unit, rate, ru, pack, per, pu, bid, bq }
   const workFile = id => `works/${id}.json`;
   const CHANGE_BY = ['Client', 'Studio', 'Site condition', 'Vendor'];
@@ -1654,7 +1655,7 @@
   // under the pieces-or-area box: what it counts
   const woAltText = x => (!(+x.per > 0) ? 'Enter what each one is' : byPack(x) ? `${puOf(x)} in all` : `${plural(packOf(x))} in all`);
   const stageSum = o => o.stages.reduce((s, p) => s + (+p.pct || 0), 0);
-  const orderFoot = o => { const t = orderSums(o); return `${t.gst ? `<div class="ad-sum"><span>Total before GST</span><b>${rupees(t.base)}</b></div><div class="ad-sum"><span>GST ${+o.gst}%</span><b>${rupees(t.gst)}</b></div>` : ''}<div class="ad-sum ad-grand"><span>Order total</span><b>${rupees(t.total)}</b></div>`; };
+  const orderFoot = o => { const t = orderSums(o); return `${t.extras.length ? [['Items', t.items], ...t.extras].map(([k, v]) => `<div class="ad-sum"><span>${k}</span><b>${rupees(v)}</b></div>`).join('') : ''}${t.gst ? `<div class="ad-sum"><span>Total before GST</span><b>${rupees(t.base)}</b></div><div class="ad-sum"><span>GST ${t.pct}%</span><b>${rupees(t.gst)}</b></div>` : ''}<div class="ad-sum ad-grand"><span>Order total</span><b>${rupees(t.total)}</b></div>`; };
   const stageNote = o => (!o.stages.length || Math.abs(stageSum(o) - 100) < 0.01 ? '' : `The stages add up to ${round2(stageSum(o))}%. They should add up to 100%.`);
   function orderRow(o, i) {
     const t = orderSums(o), name = orderNo(o), off = o.state !== 'draft', wa = waNum(o.phone);
@@ -1682,7 +1683,8 @@
             ${wkField('wo', i, 'work', 'Work', o.work, 'placeholder="e.g. Modular kitchen"')}
             ${wkField('wo', i, 'start', 'Start', o.start, 'type="date"')}
             ${wkField('wo', i, 'finish', 'Finish by', o.finish, 'type="date"')}
-            ${wkField('wo', i, 'gst', 'GST %', o.gst || '', `${numAt} max="100" placeholder="0"`)}
+            <div>${wkField('wo', i, 'gst', 'GST %', t.pct || '', `${numAt} max="100" placeholder="${t.pct ? 0 : 'No GST'}"${t.pct ? '' : ' disabled'}`)}
+              <label class="ad-wo-gst"><input type="checkbox" data-wo="${i}:gstOn"${t.pct ? ' checked' : ''}> Charge GST on this order</label></div>
           </div>
           <h3>Items</h3>
           ${o.items.length ? `<div class="ad-table-wrap"><table class="ad-table ad-wo-table">
@@ -1699,6 +1701,10 @@
               <td class="calc" data-wiamt="${i}:${k}">${rupees(lineAmt(x))}</td>
               <td><button class="ad-icon del" data-widel="${i}:${k}" type="button" aria-label="Delete ${esc(x.name || 'item')}"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div>` : '<p class="pt-empty">No items yet.</p>'}
           <div class="ad-btn-row">${btn('data-wolib', 'fa-swatchbook', 'Add from the library')}${btn('data-wofrom', 'fa-list', 'Add from the BOQ')}${btn('data-woitem', 'fa-plus', 'Add another item')}</div>
+          <div class="ad-buy-form ad-wo-extra">
+            ${wkField('wo', i, 'transport', 'Transport cost (₹), if any', o.transport || '', `${numAt} placeholder="0"`)}
+            ${wkField('wo', i, 'labour', 'Labour cost (₹), if any', o.labour || '', `${numAt} placeholder="0"`)}
+          </div>
           <div data-wofoot="${i}">${orderFoot(o)}</div>
           <h3>Payment stages</h3>
           ${o.stages.length ? `<div class="ad-table-wrap"><table class="ad-table">
@@ -1764,6 +1770,11 @@
       return;
     }
     const o = cur.works.orders[+i];
+    if (a === 'gstOn') { // GST for the whole order: off keeps the rate for when it is ticked again
+      o.noGst = !el.checked;
+      if (el.checked && !(+o.gst > 0)) o.gst = 18;
+      renderEditor(); document.querySelector(`[data-wo="${i}:gstOn"]`).focus(); return;
+    }
     if (key === 'wo') o[a] = v; else (key === 'wi' ? o.items : o.stages)[+a][b] = v;
     const t = orderSums(o);
     set('woname', `${orderNo(o)} · ${esc(o.vendor || 'No vendor yet')}`); set('wosub', orderSub(o)); set('woamt', rupees(t.total)); set('wofoot', orderFoot(o)); set('wsnote', stageNote(o));
@@ -1782,7 +1793,7 @@
      Run again after a revision, it redoes the linked payments that are not paid yet (no paid date, no invoice),
      keeping their due date and client setting; paid ones stay as they are. */
   function woPays(o) {
-    const L = cur.vendorPays, base = orderSums(o).base, st = o.stages.length ? o.stages : [{ name: '', pct: 100 }];
+    const L = cur.vendorPays, { base, pct } = orderSums(o), st = o.stages.length ? o.stages : [{ name: '', pct: 100 }];
     const pre = `WO-${String(o.no).padStart(2, '0')}`, wkNo = v => (/^WO-\d+/.exec(v.work || '') || [])[0];
     const mine = v => v.wo ? v.wo === o.id : !!o.paysAdded && v.vendor === o.vendor && wkNo(v) === pre;
     const locked = v => !!(v.paid || (v.inv && v.inv.file));
@@ -1791,7 +1802,7 @@
     const old = {}; let at = -1;
     for (let i = L.length - 1; i >= 0; i--) if (mine(L[i]) && !locked(L[i])) { const [v] = L.splice(i, 1); if (v.ws != null) old[v.ws] = v; at = i; }
     const add = st.map((p, k) => paidStage(p, k) ? null : { vendor: o.vendor, work: [orderNo(o), o.work, p.name].filter(Boolean).join(', '),
-      amount: round2(base * (+p.pct || 0) / 100), gst: +o.gst || 0, due: (old[k] || {}).due || null, paid: null, show: !!(old[k] || {}).show, wo: o.id, ws: k }).filter(Boolean);
+      amount: round2(base * (+p.pct || 0) / 100), gst: pct, due: (old[k] || {}).due || null, paid: null, show: !!(old[k] || {}).show, wo: o.id, ws: k }).filter(Boolean);
     L.splice(at < 0 ? L.length : at, 0, ...add);
     const again = !!o.paysAdded; o.paysAdded = true; o.paysRev = +o.rev || 0;
     return `${add.length} payment${add.length === 1 ? '' : 's'} ${again ? 'updated' : 'added'} on the Payments tab, under Payments to vendors${again ? '' : ', hidden from the client'}.${kept.length ? ` ${kept.length} already paid ${kept.length === 1 ? 'stays' : 'stay'} as ${kept.length === 1 ? 'it was' : 'they were'}.` : ''} Enter the due dates there, then Save.`;
