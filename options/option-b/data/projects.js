@@ -2477,6 +2477,47 @@ window.PROJECTS = [
       "../../thumbs/assets/uploads/2025/09/7-10.jpg",
       "../../thumbs/assets/uploads/2025/09/9-6.jpg"
     ],
+    "stages": {
+      "w": 1600,
+      "h": 1135,
+      "items": [
+        {
+          "name": "Empty room",
+          "date": "Jan 2021",
+          "src": "../../project-photos/the-curve-dental-solutions/stages/1-2021-01-empty-room.jpg?v=0a08333b"
+        },
+        {
+          "name": "Floor pipes",
+          "date": "Mar 2021",
+          "src": "../../project-photos/the-curve-dental-solutions/stages/2-2021-03-floor-pipes.jpg?v=995bc58c"
+        },
+        {
+          "name": "Floor tiles",
+          "date": "Mar 2021",
+          "src": "../../project-photos/the-curve-dental-solutions/stages/3-2021-03-floor-tiles.jpg?v=7cb015ba"
+        },
+        {
+          "name": "Metal frame",
+          "date": "Apr 2021",
+          "src": "../../project-photos/the-curve-dental-solutions/stages/4-2021-04-metal-frame.jpg?v=08ccc3d1"
+        },
+        {
+          "name": "Woodwork",
+          "date": "Apr 2021",
+          "src": "../../project-photos/the-curve-dental-solutions/stages/5-2021-04-woodwork.jpg?v=949a688e"
+        },
+        {
+          "name": "Glass partitions",
+          "date": "Jun 2021",
+          "src": "../../project-photos/the-curve-dental-solutions/stages/6-2021-06-glass-partitions.jpg?v=856d3781"
+        },
+        {
+          "name": "Finished",
+          "date": "Aug 2021",
+          "src": "../../project-photos/the-curve-dental-solutions/stages/7-2021-08-finished.jpg?v=3bf10d2a"
+        }
+      ]
+    },
     "folder": "the-curve-dental-solutions"
   },
   {
