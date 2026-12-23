@@ -521,6 +521,29 @@ window.PROJECTS = [
       "../../thumbs/project-photos/reve-your-serene-abode/22.JPG?v=56a85f40",
       "../../thumbs/project-photos/reve-your-serene-abode/23.JPG?v=52b42125"
     ],
+    "beforeAfter": [
+      {
+        "name": "Pool side",
+        "before": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-before.jpg?v=2c3cd6b3",
+        "after": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-after.jpg?v=22674a8d",
+        "w": 1800,
+        "h": 1104
+      },
+      {
+        "name": "Entrance",
+        "before": "../../project-photos/reve-your-serene-abode/before-after/2-entrance-before.jpg?v=a6aa32dc",
+        "after": "../../project-photos/reve-your-serene-abode/before-after/2-entrance-after.jpg?v=09856871",
+        "w": 1800,
+        "h": 1151
+      },
+      {
+        "name": "Family lounge",
+        "before": "../../project-photos/reve-your-serene-abode/before-after/3-family-lounge-before.jpg?v=cdfb1e97",
+        "after": "../../project-photos/reve-your-serene-abode/before-after/3-family-lounge-after.jpg?v=9ba1c1d9",
+        "w": 1233,
+        "h": 898
+      }
+    ],
     "folder": "reve-your-serene-abode"
   },
   {
