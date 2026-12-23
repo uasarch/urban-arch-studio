@@ -1655,24 +1655,24 @@ window.PROJECTS = [
     "beforeAfter": [
       {
         "name": "Living room",
-        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/1-living-room-before.jpg?v=22c2331c",
-        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/1-living-room-after.jpg?v=418a93cc",
-        "w": 4,
-        "h": 3
+        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/1-living-room-before.jpg?v=447a10a1",
+        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/1-living-room-after.jpg?v=b2595271",
+        "w": 1800,
+        "h": 1459
       },
       {
         "name": "Bedroom",
-        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/2-bedroom-before.jpg?v=bd29bf08",
-        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/2-bedroom-after.jpg?v=222d5935",
-        "w": 4,
-        "h": 3
+        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/2-bedroom-before.jpg?v=b02afa98",
+        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/2-bedroom-after.jpg?v=da20b8ce",
+        "w": 1300,
+        "h": 1336
       },
       {
         "name": "Kitchen",
-        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/3-kitchen-before.jpg?v=dd781793",
-        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/3-kitchen-after.jpg?v=0ce2b6b8",
-        "w": 4,
-        "h": 3
+        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/3-kitchen-before.jpg?v=b2f6b92a",
+        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/3-kitchen-after.jpg?v=cb304fd3",
+        "w": 1300,
+        "h": 1335
       }
     ],
     "folder": "3bhk-residence-mulund-west"

@@ -287,10 +287,22 @@ def pairs_in(folder, problems):
         link = lambda f: (f"{PREFIX}/{quote(folder.name)}/{PAIRS}/{quote(f.name)}"
                           f"?v={hashlib.sha1(f.read_bytes()).hexdigest()[:8]}")
         size = photo_sizes([link(pair["after"])])
-        w, h = (int(n) for n in size[0].split("x")) if size else (4, 3)
+        w, h = (int(n) for n in size[0].split("x")) if size else jpeg_size(pair["after"]) or (4, 3)
         name = re.sub(r"[\s_-]+", " ", re.sub(r"^\d+[\s_-]*", "", key)).strip().capitalize() or "Before and after"
         out.append({"name": name, "before": link(pair["before"]), "after": link(pair["after"]), "w": w, "h": h})
     return out
+
+
+def jpeg_size(path):
+    """(width, height) read from a JPEG's own header, for GitHub's automatic run, which has no Pillow.
+    None if it isn't a JPEG."""
+    b = path.read_bytes()
+    i = 2
+    while b[:2] == b"\xff\xd8" and i + 9 < len(b) and b[i] == 0xFF:
+        if 0xC0 <= b[i + 1] <= 0xCF and b[i + 1] not in (0xC4, 0xC8, 0xCC):
+            return int.from_bytes(b[i + 7:i + 9], "big"), int.from_bytes(b[i + 5:i + 7], "big")
+        i += 2 + int.from_bytes(b[i + 2:i + 4], "big")
+    return None
 
 
 def photo_sizes(images):
