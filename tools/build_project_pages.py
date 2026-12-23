@@ -53,6 +53,8 @@ def load_projects():
         p["id"] = pid
         # paths in projects.js are written for options/option-b/; make them site-root paths
         p["images"] = [re.sub(r"^(\.\./)+", "", u) for u in p.get("images", [])]
+        for x in p.get("beforeAfter", []):
+            x["before"], x["after"] = (re.sub(r"^(\.\./)+", "", x[k]) for k in ("before", "after"))
         p["thumbs"] = [re.sub(r"^(\.\./)+", "", u) for u in p.get("thumbs", [])]
     return projects
 
@@ -169,6 +171,22 @@ def alt_text(p, n):
     return f"{p['title']}{where}: photo {n + 1}"
 
 
+def before_after(p):
+    """The before / after sliders (the same HTML as before-after.js writes on the Projects page)."""
+    figs = "\n".join(
+        f'          <figure class="ba-fig{" ba-wide" if x["w"] > x["h"] * 1.15 else ""}">'
+        f'<div class="ba" style="aspect-ratio:{x["w"]}/{x["h"]}">'
+        f'<img src="{esc(x["after"])}" alt="{esc(x["name"])} after, {esc(p["title"])}">'
+        f'<img class="ba-b" src="{esc(x["before"])}" alt="{esc(x["name"])} before, {esc(p["title"])}">'
+        f'<span class="ba-tag b">Before</span><span class="ba-tag a">After</span>'
+        f'<span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span>'
+        f'<input class="ba-range" type="range" min="0" max="100" value="50"'
+        f' aria-label="{esc(x["name"])}: how much of the before photo shows"></div>'
+        f'<figcaption>{esc(x["name"])}</figcaption></figure>' for x in p["beforeAfter"])
+    return (f'        <section class="ba-set" id="before-after"><h2 class="ba-title">Before and after</h2>'
+            f'<div class="ba-grid">\n{figs}\n        </div></section>')
+
+
 def abs_url(path):
     return f"{SITE}/{path}"
 
@@ -207,6 +225,11 @@ def render(p, prev_p, next_p, chrome_parts):
     for pos in sorted(texts, key=int):  # a text slide for place 5 is the 5th slide, as on the Projects page
         figures.insert(min(int(pos) - 1, len(figures)),
                        f'        <figure class="pp-text"><div class="slide-text">{text_html(texts[pos])}</div></figure>')
+    ba_css = ba_js = ""
+    if p.get("beforeAfter"):  # after the cover photo
+        figures.insert(1, before_after(p))
+        ba_css = '\n  <link rel="stylesheet" href="before-after.css?v=1">'
+        ba_js = '\n  <script src="before-after.js?v=1"></script>'
     photos = "\n".join(figures)
     ld = [{
         "@context": "https://schema.org", "@type": "CreativeWork", "name": p["title"],
@@ -249,7 +272,7 @@ def render(p, prev_p, next_p, chrome_parts):
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>try{{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}}catch(e){{}}</script>
   <link rel="stylesheet" {css_attr}>
-  <link rel="stylesheet" href="project-page.css?v=3">
+  <link rel="stylesheet" href="project-page.css?v=3">{ba_css}
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
   <script src="/analytics.js?v=4"></script>
   <script src="/whatsapp.js?v=2" defer></script>
@@ -281,7 +304,7 @@ def render(p, prev_p, next_p, chrome_parts):
 
   {footer}
 
-  <script {js_attr}></script>
+  <script {js_attr}></script>{ba_js}
 </body>
 </html>
 """

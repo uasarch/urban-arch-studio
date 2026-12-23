@@ -3,6 +3,8 @@
 Each folder in project-photos/ is one project:
   project-photos/<folder>/info.txt         the project's text (title, location, year, ...)
   project-photos/<folder>/01.jpg, 02.jpg   its photos, shown in file-name order; 01 is the cover
+  project-photos/<folder>/before-after/    pairs for the before / after slider (optional), named after
+                                           the room: 1-living-room-before.jpg + 1-living-room-after.jpg
 
 * A new folder (with an info.txt) adds a new project; deleting a folder removes that project.
 * A project whose folder has no photos keeps the photos it already had on the site.
@@ -37,6 +39,7 @@ MAX_BYTES = 1_200_000          # anything larger than this is re-saved
 THUMBS = ROOT / "thumbs"
 THUMB_SIDE = 960               # pixels on the longest side
 THUMB_QUALITY = 78
+PAIRS = "before-after"         # the folder in a project with the before / after pairs
 
 # info.txt label -> field in projects.js, in the order they are written
 FIELDS = [
@@ -224,14 +227,14 @@ def shrink_photos():
         print("Pillow is not installed, so big photos were not shrunk (python -m pip install pillow).")
         return []
     done = []
-    for f in sorted(PHOTOS.glob("*/*")):
+    for f in sorted([*PHOTOS.glob("*/*"), *PHOTOS.glob(f"*/{PAIRS}/*")]):
         if not f.is_file() or f.suffix.lower() not in IMAGE_TYPES:
             continue
         with Image.open(f) as im:
             big = max(im.size) > MAX_SIDE or f.stat().st_size > MAX_BYTES or f.suffix.lower() == ".png"
             if not big:
                 continue
-            backup = ORIGINALS / f.parent.name / f.name
+            backup = ORIGINALS / f.relative_to(PHOTOS)
             backup.parent.mkdir(parents=True, exist_ok=True)
             if not backup.exists():
                 shutil.copy2(f, backup)
@@ -251,7 +254,7 @@ def shrink_photos():
             im.save(out, "JPEG", quality=82, optimize=True, progressive=True)
         if out != f:
             f.unlink()
-        done.append((f"{f.parent.name}/{f.name}", before, out.stat().st_size))
+        done.append((f.relative_to(PHOTOS).as_posix(), before, out.stat().st_size))
     return done
 
 
@@ -261,6 +264,33 @@ def photos_in(folder):
     # link and browsers fetch it instead of showing the copy they saved earlier
     return [f"{PREFIX}/{quote(folder.name)}/{quote(f.name)}?v={hashlib.sha1(f.read_bytes()).hexdigest()[:8]}"
             for f in sorted(files, key=lambda f: natural_key(f.name))]
+
+
+def pairs_in(folder, problems):
+    """The before / after pairs: [{name, before, after, w, h}], in file-name order. The name is the file
+    name without its number; the size is that of the after photo, and the before photo is fitted to it."""
+    d = folder / PAIRS
+    found = {}
+    for f in sorted(d.iterdir(), key=lambda f: natural_key(f.name)) if d.is_dir() else []:
+        if not f.is_file() or f.suffix.lower() not in IMAGE_TYPES:
+            continue
+        m = re.fullmatch(r"(.*?)[\s_-]*(before|after)", f.stem, re.I)
+        if m:
+            found.setdefault(m.group(1).lower(), {})[m.group(2).lower()] = f
+        else:
+            problems.append(f"{folder.name}/{PAIRS}/{f.name}: the name should end in 'before' or 'after', ignored")
+    out = []
+    for key, pair in found.items():
+        if len(pair) < 2:
+            problems.append(f"{folder.name}/{PAIRS}: '{key}' has only one photo of the pair, ignored")
+            continue
+        link = lambda f: (f"{PREFIX}/{quote(folder.name)}/{PAIRS}/{quote(f.name)}"
+                          f"?v={hashlib.sha1(f.read_bytes()).hexdigest()[:8]}")
+        size = photo_sizes([link(pair["after"])])
+        w, h = (int(n) for n in size[0].split("x")) if size else (4, 3)
+        name = re.sub(r"[\s_-]+", " ", re.sub(r"^\d+[\s_-]*", "", key)).strip().capitalize() or "Before and after"
+        out.append({"name": name, "before": link(pair["before"]), "after": link(pair["after"]), "w": w, "h": h})
+    return out
 
 
 def photo_sizes(images):
@@ -423,6 +453,9 @@ def update():
             ordered["thumbs"] = thumbs
         elif p.get("thumbs") and len(p["thumbs"]) == len(p["images"]):
             ordered["thumbs"] = p["thumbs"]
+        pairs = pairs_in(d, problems)
+        if pairs:
+            ordered["beforeAfter"] = pairs
         ordered["folder"] = name
         result.append(ordered)
         if not before:
