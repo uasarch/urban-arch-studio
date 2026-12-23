@@ -53,6 +53,8 @@ def load_projects():
         p["id"] = pid
         # paths in projects.js are written for options/option-b/; make them site-root paths
         p["images"] = [re.sub(r"^(\.\./)+", "", u) for u in p.get("images", [])]
+        for x in p.get("stages", {}).get("items", []):
+            x["src"] = re.sub(r"^(\.\./)+", "", x["src"])
         for x in p.get("beforeAfter", []):
             x["before"], x["after"] = (re.sub(r"^(\.\./)+", "", x[k]) for k in ("before", "after"))
         p["thumbs"] = [re.sub(r"^(\.\./)+", "", u) for u in p.get("thumbs", [])]
@@ -187,6 +189,24 @@ def before_after(p):
             f'<div class="ba-grid">\n{figs}\n        </div></section>')
 
 
+def stages(p):
+    """The stages of the work seen from one spot (the same HTML as before-after.js writes on the Projects page)."""
+    s = p["stages"]
+    n = len(s["items"])
+    imgs = "".join(f'<img{" class=" + chr(34) + "on" + chr(34) if i == 0 else ""} src="{esc(x["src"])}"'
+                   f' alt="{esc(x["name"])}, {esc(x["date"])}, {esc(p["title"])}" loading="lazy">'
+                   for i, x in enumerate(s["items"]))
+    steps = "".join(f'<li><button type="button" class="st-step{" on" if i == 0 else ""}"'
+                    f'{" aria-current=" + chr(34) + "step" + chr(34) if i == 0 else ""}>'
+                    f'<b>{esc(x["name"])}</b><span>{esc(x["date"])}</span></button></li>'
+                    for i, x in enumerate(s["items"]))
+    first = s["items"][0]
+    return (f'        <section class="ba-set st-set" id="stages"><h2 class="ba-title">How it was built</h2>'
+            f'<div class="st"><div class="st-view" style="aspect-ratio:{s["w"]}/{s["h"]}">{imgs}'
+            f'<span class="ba-tag b st-now">{esc(first["name"])}, {esc(first["date"])}</span></div>'
+            f'<ol class="st-steps" style="--n:{n}">{steps}</ol></div></section>')
+
+
 def abs_url(path):
     return f"{SITE}/{path}"
 
@@ -226,10 +246,11 @@ def render(p, prev_p, next_p, chrome_parts):
         figures.insert(min(int(pos) - 1, len(figures)),
                        f'        <figure class="pp-text"><div class="slide-text">{text_html(texts[pos])}</div></figure>')
     ba_css = ba_js = ""
-    if p.get("beforeAfter"):  # after the cover photo
-        figures.insert(1, before_after(p))
-        ba_css = '\n  <link rel="stylesheet" href="before-after.css?v=1">'
-        ba_js = '\n  <script src="before-after.js?v=1"></script>'
+    extras = [f(p) for key, f in (("stages", stages), ("beforeAfter", before_after)) if p.get(key)]
+    if extras:  # after the cover photo
+        figures[1:1] = extras
+        ba_css = '\n  <link rel="stylesheet" href="before-after.css?v=2">'
+        ba_js = '\n  <script src="before-after.js?v=2"></script>'
     photos = "\n".join(figures)
     ld = [{
         "@context": "https://schema.org", "@type": "CreativeWork", "name": p["title"],

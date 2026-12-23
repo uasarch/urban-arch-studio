@@ -530,20 +530,59 @@ window.PROJECTS = [
         "h": 1104
       },
       {
-        "name": "Entrance",
-        "before": "../../project-photos/reve-your-serene-abode/before-after/2-entrance-before.jpg?v=a6aa32dc",
-        "after": "../../project-photos/reve-your-serene-abode/before-after/2-entrance-after.jpg?v=09856871",
-        "w": 1800,
-        "h": 1151
-      },
-      {
         "name": "Family lounge",
-        "before": "../../project-photos/reve-your-serene-abode/before-after/3-family-lounge-before.jpg?v=cdfb1e97",
-        "after": "../../project-photos/reve-your-serene-abode/before-after/3-family-lounge-after.jpg?v=9ba1c1d9",
+        "before": "../../project-photos/reve-your-serene-abode/before-after/2-family-lounge-before.jpg?v=cdfb1e97",
+        "after": "../../project-photos/reve-your-serene-abode/before-after/2-family-lounge-after.jpg?v=9ba1c1d9",
         "w": 1233,
         "h": 898
       }
     ],
+    "stages": {
+      "w": 1600,
+      "h": 1024,
+      "items": [
+        {
+          "name": "Empty land",
+          "date": "Mar 2021",
+          "src": "../../project-photos/reve-your-serene-abode/stages/1-2021-03-empty-land.jpg?v=68b8c266"
+        },
+        {
+          "name": "Foundation",
+          "date": "Dec 2021",
+          "src": "../../project-photos/reve-your-serene-abode/stages/2-2021-12-foundation.jpg?v=9f5c136c"
+        },
+        {
+          "name": "Ground slab",
+          "date": "Feb 2022",
+          "src": "../../project-photos/reve-your-serene-abode/stages/3-2022-02-ground-slab.jpg?v=57fff1d5"
+        },
+        {
+          "name": "Ground floor",
+          "date": "Apr 2022",
+          "src": "../../project-photos/reve-your-serene-abode/stages/4-2022-04-ground-floor.jpg?v=c2b4e3cc"
+        },
+        {
+          "name": "Structure",
+          "date": "Nov 2022",
+          "src": "../../project-photos/reve-your-serene-abode/stages/5-2022-11-structure.jpg?v=2a7af85d"
+        },
+        {
+          "name": "Plaster",
+          "date": "Apr 2023",
+          "src": "../../project-photos/reve-your-serene-abode/stages/6-2023-04-plaster.jpg?v=d10331b7"
+        },
+        {
+          "name": "Landscaping",
+          "date": "Mar 2025",
+          "src": "../../project-photos/reve-your-serene-abode/stages/7-2025-03-landscaping.jpg?v=34db9462"
+        },
+        {
+          "name": "Finished",
+          "date": "Sep 2025",
+          "src": "../../project-photos/reve-your-serene-abode/stages/8-2025-09-finished.jpg?v=f7b88bad"
+        }
+      ]
+    },
     "folder": "reve-your-serene-abode"
   },
   {

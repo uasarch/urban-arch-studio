@@ -5,6 +5,8 @@ Each folder in project-photos/ is one project:
   project-photos/<folder>/01.jpg, 02.jpg   its photos, shown in file-name order; 01 is the cover
   project-photos/<folder>/before-after/    pairs for the before / after slider (optional), named after
                                            the room: 1-living-room-before.jpg + 1-living-room-after.jpg
+  project-photos/<folder>/stages/          one view as it was built (optional), in order, named
+                                           number-year-month-stage: 1-2021-03-empty-land.jpg
 
 * A new folder (with an info.txt) adds a new project; deleting a folder removes that project.
 * A project whose folder has no photos keeps the photos it already had on the site.
@@ -40,6 +42,7 @@ THUMBS = ROOT / "thumbs"
 THUMB_SIDE = 960               # pixels on the longest side
 THUMB_QUALITY = 78
 PAIRS = "before-after"         # the folder in a project with the before / after pairs
+STAGES = "stages"              # the folder in a project with one view at each stage of the work
 
 # info.txt label -> field in projects.js, in the order they are written
 FIELDS = [
@@ -293,6 +296,32 @@ def pairs_in(folder, problems):
     return out
 
 
+def stages_in(folder, problems):
+    """One view at each stage of the work: {w, h, items: [{name, date, src}]}, in file-name order.
+    The size is that of the last photo, and the others are fitted to it."""
+    d = folder / STAGES
+    items, last = [], None
+    for f in sorted(d.iterdir(), key=lambda f: natural_key(f.name)) if d.is_dir() else []:
+        if not f.is_file() or f.suffix.lower() not in IMAGE_TYPES:
+            continue
+        m = re.fullmatch(r"\d+[\s_-]+(\d{4})-(0[1-9]|1[0-2])[\s_-]+(.+)", f.stem)
+        if not m:
+            problems.append(f"{folder.name}/{STAGES}/{f.name}: the name should be like '1-2021-03-empty-land', ignored")
+            continue
+        month = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()[int(m.group(2)) - 1]
+        items.append({"name": re.sub(r"[\s_-]+", " ", m.group(3)).strip().capitalize(), "date": f"{month} {m.group(1)}",
+                      "src": f"{PREFIX}/{quote(folder.name)}/{STAGES}/{quote(f.name)}"
+                             f"?v={hashlib.sha1(f.read_bytes()).hexdigest()[:8]}"})
+        last = f
+    if len(items) < 2:
+        if items:
+            problems.append(f"{folder.name}/{STAGES}: needs at least two photos, ignored")
+        return None
+    size = photo_sizes([items[-1]["src"]])
+    w, h = (int(n) for n in size[0].split("x")) if size else jpeg_size(last) or (4, 3)
+    return {"w": w, "h": h, "items": items}
+
+
 def jpeg_size(path):
     """(width, height) read from a JPEG's own header, for GitHub's automatic run, which has no Pillow.
     None if it isn't a JPEG."""
@@ -468,6 +497,9 @@ def update():
         pairs = pairs_in(d, problems)
         if pairs:
             ordered["beforeAfter"] = pairs
+        stages = stages_in(d, problems)
+        if stages:
+            ordered["stages"] = stages
         ordered["folder"] = name
         result.append(ordered)
         if not before:
