@@ -272,7 +272,7 @@ window.PROJECTS = [
     "sector": "Residential",
     "client": "Private",
     "type": "Bungalow",
-    "year": "2020",
+    "year": "2020 - 2021",
     "area": "4,150 Sq.Ft.",
     "location": "Birsa Nagar, Ranchi",
     "region": "Ranchi",
