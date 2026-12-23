@@ -1775,6 +1775,15 @@ window.PROJECTS = [
       "../../thumbs/project-photos/2bhk-residence-lalpur/04.jpg?v=4df22619",
       "../../thumbs/project-photos/2bhk-residence-lalpur/05.jpg?v=8d4be76e"
     ],
+    "beforeAfter": [
+      {
+        "name": "Living room",
+        "before": "../../project-photos/2bhk-residence-lalpur/before-after/1-living-room-before.jpg?v=4b09dd65",
+        "after": "../../project-photos/2bhk-residence-lalpur/before-after/1-living-room-after.jpg?v=ec1545ff",
+        "w": 1386,
+        "h": 796
+      }
+    ],
     "folder": "2bhk-residence-lalpur"
   },
   {
@@ -1850,6 +1859,22 @@ window.PROJECTS = [
       "../../thumbs/project-photos/guest-house-borivali-east/05.jpg?v=9e83ae8b",
       "../../thumbs/project-photos/guest-house-borivali-east/06.jpg?v=11cbce48",
       "../../thumbs/project-photos/guest-house-borivali-east/07.jpg?v=c37aa9d3"
+    ],
+    "beforeAfter": [
+      {
+        "name": "Bedroom",
+        "before": "../../project-photos/guest-house-borivali-east/before-after/1-bedroom-before.jpg?v=aea663d3",
+        "after": "../../project-photos/guest-house-borivali-east/before-after/1-bedroom-after.jpg?v=7eb6c902",
+        "w": 1600,
+        "h": 901
+      },
+      {
+        "name": "Living room",
+        "before": "../../project-photos/guest-house-borivali-east/before-after/2-living-room-before.jpg?v=0cb48593",
+        "after": "../../project-photos/guest-house-borivali-east/before-after/2-living-room-after.jpg?v=2c2c9e85",
+        "w": 1600,
+        "h": 901
+      }
     ],
     "folder": "guest-house-borivali-east"
   },
@@ -2241,6 +2266,15 @@ window.PROJECTS = [
       "../../thumbs/project-photos/bedroom-hinoo/01.jpg?v=0e3d6624",
       "../../thumbs/project-photos/bedroom-hinoo/02.jpg?v=5481d9a2",
       "../../thumbs/project-photos/bedroom-hinoo/03.jpg?v=ecf824e6"
+    ],
+    "beforeAfter": [
+      {
+        "name": "Bedroom",
+        "before": "../../project-photos/bedroom-hinoo/before-after/1-bedroom-before.jpg?v=ec9d68a3",
+        "after": "../../project-photos/bedroom-hinoo/before-after/1-bedroom-after.jpg?v=fd83d3d0",
+        "w": 1600,
+        "h": 901
+      }
     ],
     "folder": "bedroom-hinoo"
   },
