@@ -2851,7 +2851,7 @@
   }, 60000);
 
   /* ---------- To do: the studio's own tasks, in studio-library/todo.json, which only staff can read ---------- */
-  // task: { id, text, pid (a project's id, or ''), who, due, pri (a key of PRI; none: normal, shown as Soon), added, done (the date it was ticked, or null) }
+  // task: { id, text, pid (a project's id, 'other:' and a name for a project that is not on the portal, or ''), who, due, pri (a key of PRI; none: normal, shown as Soon), added, done (the date it was ticked, or null) }
   const TODO = 'todo.json';
   const PRI = { urgent: ['Urgent', 'fa-fire'], normal: ['Soon', 'fa-hourglass-half'], free: ['Can wait', 'fa-mug-hot'] };
   const priOf = t => (PRI[t.pri] ? t.pri : 'normal'), priOpts = on => Object.entries(PRI).map(([k, [name]]) => `<option value="${k}"${k === on ? ' selected' : ''}>${name}</option>`).join('');
@@ -2862,7 +2862,16 @@
     const n = todos.filter(t => !t.done && isDate(t.due) && dayDiff(t.due) <= 0).length, c = $('todoCount');
     c.hidden = !n; c.textContent = n; c.title = `${n} due today or late`;
   };
-  async function loadTodos() { const f = await DB.studioFile(TODO); todos = (f.data && f.data.items) || []; showTodoCount(); }
+  // projects that are not on the portal: only their name is kept, in the task itself
+  const OTHER = 'other:', NEW = '+', isOther = id => String(id || '').startsWith(OTHER), sameName = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const onPortal = name => data.projects.find(p => sameName(p.project.title) === sameName(name));
+  // once a project of that name is on the portal, its tasks belong to it
+  const linkTodos = list => list.map(t => { const p = isOther(t.pid) && onPortal(t.pid.slice(OTHER.length)); return p ? { ...t, pid: p.id } : t; });
+  const otherPid = name => { // a name already in use, on the portal or in the list, is not added a second time
+    const p = onPortal(name), t = todos.find(x => isOther(x.pid) && sameName(x.pid.slice(OTHER.length)) === sameName(name));
+    return p ? p.id : t ? t.pid : OTHER + name.replace(/\s+/g, ' ');
+  };
+  async function loadTodos() { const f = await DB.studioFile(TODO); todos = linkTodos((f.data && f.data.items) || []); showTodoCount(); }
   // every change goes on top of the list as it is on the server now, so two people can use it at the same time.
   // One at a time: a change made while another is being saved waits for it
   let todoTurn = Promise.resolve();
@@ -2872,7 +2881,7 @@
   }));
   const putTodos = async fn => {
     for (let k = 0; ; k++) {
-      const f = await DB.studioFile(TODO), list = fn((f.data && f.data.items) || []);
+      const f = await DB.studioFile(TODO), list = fn(linkTodos((f.data && f.data.items) || []));
       try { await DB.saveStudioFile(TODO, { items: list }, f.ver); todos = list; break; } catch (x) { if (!x.conflict || k > 2) throw x; }
     }
     showTodoCount();
@@ -2881,16 +2890,29 @@
     if (!list.some(t => t.id === id)) throw new Error('This task was deleted in another window. Open To do again to refresh the list.');
     return list.map(t => (t.id === id ? { ...t, ...v } : t));
   });
-  const projName = id => { const p = data.projects.find(x => x.id === id); return p ? p.project.title || 'Untitled project' : 'Deleted project'; };
-  const projOpts = (on, first) => `${first}${[...new Set([...data.projects.map(p => p.id), ...(on && on !== 'all' && on !== 'none' ? [on] : [])])].map(id => `<option value="${esc(id)}"${id === on ? ' selected' : ''}>${esc(projName(id))}</option>`).join('')}`;
+  const projName = id => { if (isOther(id)) return id.slice(OTHER.length); const p = data.projects.find(x => x.id === id); return p ? p.project.title || 'Untitled project' : 'Deleted project'; };
+  const projOpts = on => {
+    const opt = id => `<option value="${esc(id)}"${id === on ? ' selected' : ''}>${esc(projName(id))}</option>`;
+    const own = [...new Set([...data.projects.map(p => p.id), ...(on && on !== NEW && !isOther(on) ? [on] : [])])];
+    const others = [...new Set([...todos.map(t => t.pid), on].filter(isOther))].sort((a, b) => projName(a).localeCompare(projName(b)));
+    return `<option value="">No project</option>${own.map(opt).join('')}${others.length ? `<optgroup label="Not on the portal">${others.map(opt).join('')}</optgroup>` : ''}<option value="${NEW}"${on === NEW ? ' selected' : ''}>Other project…</option>`;
+  };
   const todoFields = (t, btns) => `
     <label class="ad-buy-f what"><span>Task</span><input class="ad-in" name="text" value="${esc(t.text || '')}" maxlength="300" placeholder="e.g. Send tile samples to the client" autocomplete="off"></label>
-    <label class="ad-buy-f proj"><span>Project</span><select class="ad-in" name="pid">${projOpts(t.pid, '<option value="">No project</option>')}</select></label>
+    <label class="ad-buy-f proj"><span>Project</span><select class="ad-in" name="pid">${projOpts(t.pid)}</select><input class="ad-in" name="other" value="${esc(t.other || '')}" maxlength="100" placeholder="Name of the project" aria-label="Name of the project" autocomplete="off"${t.pid === NEW ? '' : ' hidden'}></label>
     <label class="ad-buy-f"><span>Who</span><input class="ad-in" name="who" value="${esc(t.who || '')}" maxlength="60" list="todoWho" placeholder="Optional" autocomplete="off"></label>
     <label class="ad-buy-f"><span>Due date</span><input class="ad-in" name="due" type="date" value="${esc(t.due || '')}"></label>
     <label class="ad-buy-f"><span>Marking</span><select class="ad-in" name="pri">${priOpts(priOf(t))}</select></label>
     <div class="ad-todo-btns">${btns}</div>`;
-  const todoRead = f => ({ text: f.elements.text.value.trim(), pid: f.elements.pid.value, who: f.elements.who.value.trim(), due: isDate(f.elements.due.value) ? f.elements.due.value : null, pri: f.elements.pri.value });
+  const todoRead = f => ({ text: f.elements.text.value.trim(), pid: f.elements.pid.value, other: f.elements.other.value.trim(), who: f.elements.who.value.trim(), due: isDate(f.elements.due.value) ? f.elements.due.value : null, pri: f.elements.pri.value });
+  // the task as it is to be saved, or null if something is missing
+  const todoTask = f => {
+    const { other, ...v } = todoRead(f), miss = (name, msg) => { toast(msg); f.elements[name].focus(); return null; };
+    if (!v.text) return miss('text', 'Write the task first.');
+    if (v.pid === NEW && !other) return miss('other', 'Write the name of the project.');
+    return v.pid === NEW ? { ...v, pid: otherPid(other) } : v;
+  };
+  const todoOther = f => { f.elements.other.hidden = f.elements.pid.value !== NEW; }; // the name box shows only when it is needed
   const todoAddForm = pid => { $('todoForm').innerHTML = todoFields({ pid }, '<button class="ad-btn small" type="submit"><i class="fa-solid fa-plus"></i> Add</button>'); };
   const todoWhen = t => {
     if (t.done) return `<span class="chip good"><i class="fa-solid fa-circle-check"></i>Done ${fmtDate(t.done)}</span>`;
@@ -2919,6 +2941,7 @@
     if (was !== 'all' && was !== 'none') used.add(was);
     $('todoFilter').innerHTML = `<option value="all">All projects</option><option value="none">No project</option>${[...used].map(id => `<option value="${esc(id)}">${esc(projName(id))}</option>`).join('')}`;
     $('todoFilter').value = was;
+    const pick = $('todoForm').elements.pid; pick.innerHTML = projOpts(pick.value); // with any name just added or no longer used
     const L = todos.filter(t => was === 'all' || (was === 'none' ? !t.pid : t.pid === was)), on = L.filter(t => !t.done), off = L.filter(t => t.done);
     const rank = t => ['urgent', 'normal', 'free'].indexOf(priOf(t)), hot = t => (rank(t) ? 1 : 0); // urgent ones first, then by date
     on.sort((a, b) => hot(a) - hot(b) || (a.due || '9999').localeCompare(b.due || '9999') || rank(a) - rank(b)); off.sort((a, b) => b.done.localeCompare(a.done)); // no date: last
@@ -2940,6 +2963,7 @@
   $('todoFilter').addEventListener('change', e => {
     const v = e.target.value; todoEdit = null; drawTodos();
     $('todoForm').elements.pid.value = v === 'all' || v === 'none' ? '' : v; // a new task is likely for the project on show
+    todoOther($('todoForm'));
   });
   $('todoBy').addEventListener('click', e => {
     const b = e.target.closest('[data-todoby]');
@@ -2954,8 +2978,8 @@
   });
   $('todoForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const v = todoRead(e.target), id = todoNew; // the same id if it has to be sent again, so it can't be added twice
-    if (!v.text) { toast('Write the task first.'); e.target.elements.text.focus(); return; }
+    const v = todoTask(e.target), id = todoNew; // the same id if it has to be sent again, so it can't be added twice
+    if (!v) return;
     e.target.inert = true;
     const ok = await changeTodos(list => [...list.filter(t => t.id !== id), { id, ...v, added: todayISO, done: null }]);
     $('todoForm').inert = false;
@@ -2965,10 +2989,15 @@
     if (f !== 'all' && f !== (v.pid || 'none')) $('todoFilter').value = 'all'; // so the new task is on show
     todoAddForm(v.pid); drawTodos(); $('todoForm').elements.text.focus();
   });
+  $('todoView').addEventListener('change', e => {
+    if (e.target.name !== 'pid') return;
+    const f = e.target.form; todoOther(f);
+    if (!f.elements.other.hidden) f.elements.other.focus();
+  });
   $('todoList').addEventListener('submit', async e => {
     e.preventDefault();
-    const v = todoRead(e.target);
-    if (!v.text) { toast('Write the task first.'); e.target.elements.text.focus(); return; }
+    const v = todoTask(e.target);
+    if (!v) return;
     const f = e.target, id = todoEdit;
     f.inert = true;
     if (await changeTodo(id, v)) { if (todoEdit === id) todoEdit = null; drawTodos(); toast('Task saved.'); }

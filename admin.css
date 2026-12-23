@@ -331,10 +331,10 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-wo-table select.w-unit { width: 98px; }
 
 /* the To do screen */
-.ad-todo-form { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, .9fr) auto; gap: 12px; align-items: end; }
+.ad-todo-form { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, .9fr) auto; gap: 12px; align-items: start; }
 #todoForm { padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .ad-todo-form .ad-in { min-height: 44px; }
-.ad-todo-btns { display: flex; gap: 8px; }
+.ad-todo-btns { display: flex; gap: 8px; align-self: end; }
 .ad-todo-btns .ad-btn { min-height: 44px; }
 .ad-todo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 26px 0 8px; }
 .ad-todo-bar .ad-seg { margin: 0; }
