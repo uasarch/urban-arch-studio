@@ -1825,6 +1825,22 @@ window.PROJECTS = [
       "../../thumbs/assets/uploads/2025/09/4-23.jpg",
       "../../thumbs/assets/uploads/2025/09/3-27.jpg"
     ],
+    "beforeAfter": [
+      {
+        "name": "Reception",
+        "before": "../../project-photos/homoeopathic-clinic/before-after/1-reception-before.jpg?v=81dd76ed",
+        "after": "../../project-photos/homoeopathic-clinic/before-after/1-reception-after.jpg?v=e8e267e2",
+        "w": 1584,
+        "h": 1350
+      },
+      {
+        "name": "Consulting room",
+        "before": "../../project-photos/homoeopathic-clinic/before-after/2-consulting-room-before.jpg?v=80ec7825",
+        "after": "../../project-photos/homoeopathic-clinic/before-after/2-consulting-room-after.jpg?v=e59611a7",
+        "w": 1600,
+        "h": 1222
+      }
+    ],
     "folder": "homoeopathic-clinic"
   },
   {
@@ -1943,6 +1959,22 @@ window.PROJECTS = [
     "thumbs": [
       "../../thumbs/assets/uploads/2025/09/2-36.jpg",
       "../../thumbs/assets/uploads/2025/09/3-28.jpg"
+    ],
+    "beforeAfter": [
+      {
+        "name": "Living room",
+        "before": "../../project-photos/2bhk-residence-dahisar-west/before-after/1-living-room-before.jpg?v=1cfe59e5",
+        "after": "../../project-photos/2bhk-residence-dahisar-west/before-after/1-living-room-after.jpg?v=41dadf45",
+        "w": 1600,
+        "h": 1199
+      },
+      {
+        "name": "Dining",
+        "before": "../../project-photos/2bhk-residence-dahisar-west/before-after/2-dining-before.jpg?v=68515077",
+        "after": "../../project-photos/2bhk-residence-dahisar-west/before-after/2-dining-after.jpg?v=ce24b355",
+        "w": 1600,
+        "h": 1245
+      }
     ],
     "folder": "2bhk-residence-dahisar-west"
   },
@@ -2095,6 +2127,15 @@ window.PROJECTS = [
       "../../thumbs/assets/uploads/2025/09/1-41.jpg",
       "../../thumbs/assets/uploads/2025/09/2-38.jpg",
       "../../thumbs/assets/uploads/2025/09/3-30.jpg"
+    ],
+    "beforeAfter": [
+      {
+        "name": "Living room",
+        "before": "../../project-photos/2bhk-residence-seawoods/before-after/1-living-room-before.jpg?v=60282592",
+        "after": "../../project-photos/2bhk-residence-seawoods/before-after/1-living-room-after.jpg?v=d71bcff6",
+        "w": 1600,
+        "h": 868
+      }
     ],
     "folder": "2bhk-residence-seawoods"
   },
