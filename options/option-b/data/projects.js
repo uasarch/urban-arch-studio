@@ -1625,6 +1625,15 @@ window.PROJECTS = [
       "../../thumbs/project-photos/2bhk-residence-malad-east/05.jpg?v=94863a03",
       "../../thumbs/project-photos/2bhk-residence-malad-east/06.jpg?v=48fad869"
     ],
+    "beforeAfter": [
+      {
+        "name": "Living room",
+        "before": "../../project-photos/2bhk-residence-malad-east/before-after/1-living-room-before.jpg?v=ab937d0e",
+        "after": "../../project-photos/2bhk-residence-malad-east/before-after/1-living-room-after.jpg?v=914b399b",
+        "w": 1670,
+        "h": 942
+      }
+    ],
     "folder": "2bhk-residence-malad-east"
   },
   {
