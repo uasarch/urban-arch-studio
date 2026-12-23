@@ -303,8 +303,8 @@ window.PROJECTS = [
       "../../thumbs/project-photos/bungalow-extension/06.jpg?v=9fd8777e"
     ],
     "stages": {
-      "w": 1600,
-      "h": 1000,
+      "w": 1586,
+      "h": 992,
       "items": [
         {
           "name": "Old house",
@@ -319,7 +319,7 @@ window.PROJECTS = [
         {
           "name": "Finished",
           "date": "Aug 2021",
-          "src": "../../project-photos/bungalow-extension/stages/3-2021-08-finished.jpg?v=e611fc6d"
+          "src": "../../project-photos/bungalow-extension/stages/3-2021-08-finished.jpg?v=c71b03b6"
         }
       ]
     },
@@ -1857,9 +1857,9 @@ window.PROJECTS = [
       {
         "name": "Consulting room",
         "before": "../../project-photos/homoeopathic-clinic/before-after/2-consulting-room-before.jpg?v=80ec7825",
-        "after": "../../project-photos/homoeopathic-clinic/before-after/2-consulting-room-after.jpg?v=e59611a7",
-        "w": 1600,
-        "h": 1222
+        "after": "../../project-photos/homoeopathic-clinic/before-after/2-consulting-room-after.jpg?v=df83ebd6",
+        "w": 1435,
+        "h": 1096
       }
     ],
     "folder": "homoeopathic-clinic"
