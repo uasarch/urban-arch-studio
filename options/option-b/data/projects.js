@@ -1583,7 +1583,7 @@ window.PROJECTS = [
     "images": [
       "../../assets/uploads/2025/09/2-32.jpg",
       "../../assets/uploads/2025/09/3-25.jpg",
-      "../../assets/uploads/2025/09/4-21.jpg",
+      "../../assets/uploads/2025/09/4-21-full.jpg",
       "../../assets/uploads/2025/09/6-12.jpg",
       "../../assets/uploads/2025/09/5-14.jpg",
       "../../assets/uploads/2025/09/7-7.jpg",
@@ -1607,7 +1607,7 @@ window.PROJECTS = [
     "sizes": [
       "1000x600",
       "1000x600",
-      "1000x600",
+      "2400x1800",
       "1000x600",
       "1000x600",
       "1000x600",
@@ -1631,7 +1631,7 @@ window.PROJECTS = [
     "thumbs": [
       "../../thumbs/assets/uploads/2025/09/2-32.jpg",
       "../../thumbs/assets/uploads/2025/09/3-25.jpg",
-      "../../thumbs/assets/uploads/2025/09/4-21.jpg",
+      "../../thumbs/assets/uploads/2025/09/4-21-full.jpg",
       "../../thumbs/assets/uploads/2025/09/6-12.jpg",
       "../../thumbs/assets/uploads/2025/09/5-14.jpg",
       "../../thumbs/assets/uploads/2025/09/7-7.jpg",
