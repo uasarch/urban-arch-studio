@@ -17,7 +17,7 @@ Category: Interior Design
 Sector: Residential
 Client: Private
 Type: Bed Room
-Year: 2020
+Year: 2021
 Area: 200 Sq.Ft.
 Location: Hinoo, Ranchi
 Region: Ranchi

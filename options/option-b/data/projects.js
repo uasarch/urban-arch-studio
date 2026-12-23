@@ -2252,7 +2252,7 @@ window.PROJECTS = [
     "sector": "Residential",
     "client": "Private",
     "type": "Bed Room",
-    "year": "2020",
+    "year": "2021",
     "area": "200 Sq.Ft.",
     "location": "Hinoo, Ranchi",
     "region": "Ranchi",
