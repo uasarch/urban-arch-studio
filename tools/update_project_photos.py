@@ -230,7 +230,7 @@ def shrink_photos():
         print("Pillow is not installed, so big photos were not shrunk (python -m pip install pillow).")
         return []
     done = []
-    for f in sorted([*PHOTOS.glob("*/*"), *PHOTOS.glob(f"*/{PAIRS}/*")]):
+    for f in sorted([*PHOTOS.glob("*/*"), *PHOTOS.glob(f"*/{PAIRS}/*"), *PHOTOS.glob(f"*/{STAGES}/*")]):
         if not f.is_file() or f.suffix.lower() not in IMAGE_TYPES:
             continue
         with Image.open(f) as im:

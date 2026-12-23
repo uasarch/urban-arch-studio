@@ -2267,15 +2267,42 @@ window.PROJECTS = [
       "../../thumbs/project-photos/bedroom-hinoo/02.jpg?v=5481d9a2",
       "../../thumbs/project-photos/bedroom-hinoo/03.jpg?v=ecf824e6"
     ],
-    "beforeAfter": [
-      {
-        "name": "Bedroom",
-        "before": "../../project-photos/bedroom-hinoo/before-after/1-bedroom-before.jpg?v=ec9d68a3",
-        "after": "../../project-photos/bedroom-hinoo/before-after/1-bedroom-after.jpg?v=fd83d3d0",
-        "w": 1600,
-        "h": 901
-      }
-    ],
+    "stages": {
+      "w": 1568,
+      "h": 1003,
+      "items": [
+        {
+          "name": "Empty room",
+          "date": "Mar 2021",
+          "src": "../../project-photos/bedroom-hinoo/stages/1-2021-03-empty-room.jpg?v=cd6d7dea"
+        },
+        {
+          "name": "Ceiling frame",
+          "date": "Apr 2021",
+          "src": "../../project-photos/bedroom-hinoo/stages/2-2021-04-ceiling-frame.jpg?v=e3911840"
+        },
+        {
+          "name": "Cupboards",
+          "date": "Jun 2021",
+          "src": "../../project-photos/bedroom-hinoo/stages/3-2021-06-cupboards.jpg?v=030b23f9"
+        },
+        {
+          "name": "Wood panelling",
+          "date": "Aug 2021",
+          "src": "../../project-photos/bedroom-hinoo/stages/4-2021-08-wood-panelling.jpg?v=be72f911"
+        },
+        {
+          "name": "Lights",
+          "date": "Aug 2021",
+          "src": "../../project-photos/bedroom-hinoo/stages/5-2021-08-lights.jpg?v=e77a74b7"
+        },
+        {
+          "name": "Finished",
+          "date": "Dec 2021",
+          "src": "../../project-photos/bedroom-hinoo/stages/6-2021-12-finished.jpg?v=9f98563c"
+        }
+      ]
+    },
     "folder": "bedroom-hinoo"
   },
   {
