@@ -21,6 +21,7 @@
 #   - an item              lines starting with "- " make a list
 #   > a quote              a line starting with ">" is a highlighted quote
 #   Photo 2: a caption     puts photo 02 here, with a caption (the caption is optional)
+#   Slider: project-folder 1: a caption     shows that project's 1st before / after slider
 #   Video: https://...     a YouTube video is shown in the post; other videos become a link
 #   **some words**         bold
 #   [some words](https://...)  a link; plain web addresses become links too

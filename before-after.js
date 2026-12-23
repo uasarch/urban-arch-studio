@@ -48,4 +48,21 @@
   document.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) { move(drag.ba, e.clientX); drag = null; } });
   document.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) drag = null; });
   document.addEventListener('input', e => { if (e.target.matches('.ba-range')) set(e.target.closest('.ba'), +e.target.value); });
+
+  // the Before and after page: Homes, Clinics, Buildings (before-after/#clinics opens one group)
+  const btns = [...document.querySelectorAll('[data-tr]')];
+  if (btns.length) {
+    const show = k => {
+      if (!btns.some(b => b.dataset.tr === k)) k = 'all';
+      btns.forEach(b => { const on = b.dataset.tr === k; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+      document.querySelectorAll('.tr-item').forEach(x => { x.hidden = k !== 'all' && x.dataset.kind !== k; });
+    };
+    btns.forEach(b => b.addEventListener('click', () => {
+      show(b.dataset.tr);
+      try { history.replaceState(null, '', location.pathname + location.search + (b.dataset.tr === 'all' ? '' : '#' + b.dataset.tr)); } catch (e) { /* ignore */ }
+    }));
+    const fromHash = () => show(location.hash.slice(1));
+    window.addEventListener('hashchange', fromHash);
+    fromHash();
+  }
 })();

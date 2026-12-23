@@ -37,3 +37,26 @@ li:last-child > .st-step::before { display: none; }
   .st-step b, .st-step span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (prefers-reduced-motion: reduce) { .st-set .st-view img { transition: none; } }
+/* Sliders and stages outside the project pages: home page, service pages, Urban Voices, before-after/ */
+.tr-home { max-width: min(1080px, 112vh); margin: 96px auto 0; }
+.tr-title { font-size: clamp(1.6rem, 2.8vw, 2.3rem); line-height: 1.15; text-wrap: balance; }
+.tr-sub { margin: 12px 0 0; color: var(--text); }
+.tr-links { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 16px 0 0; }
+.tr-links a, .tr-info a, .tr-all a { font-family: var(--head); font-weight: 500; color: var(--ink); text-underline-offset: 4px; }
+.tr-info p { margin: 10px 0 14px; font-size: .95rem; line-height: 1.55; color: var(--muted); }
+.sv-split .ba-set, .tr-photos .ba-set { padding: 0; }
+.tr-page { padding: 40px 0 96px; }
+.tr-page .tr-filters { justify-content: flex-start; margin-bottom: 40px; }
+.tr-item { display: grid; grid-template-columns: minmax(200px, 1fr) 3fr; gap: 48px; border-top: 1px solid var(--line); padding: 40px 0 64px; }
+.tr-item[hidden] { display: none; }
+.tr-item h2 { font-size: 1.35rem; line-height: 1.25; }
+.tr-photos { display: grid; gap: 32px; min-width: 0; }
+.tr-all { margin: -24px 0 32px; }
+.pj-tag { position: absolute; z-index: 1; top: 12px; left: 12px; padding: 5px 12px; border-radius: 999px; background: rgba(1,12,17,.72); color: #fff; font-size: .78rem; line-height: 1.4; pointer-events: none; }
+.bp-body .ba-set { margin: 2.2em 0; padding: 0; }
+.bp-body .ba-fig figcaption { font-size: .88rem; color: var(--muted); }
+@media (max-width: 900px) {
+  .tr-home { margin-top: 64px; }
+  .tr-all { margin: 20px 0 28px; }
+  .tr-item { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 32px 0 48px; }
+}

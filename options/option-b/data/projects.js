@@ -302,6 +302,27 @@ window.PROJECTS = [
       "../../thumbs/project-photos/bungalow-extension/05.jpg?v=4447479b",
       "../../thumbs/project-photos/bungalow-extension/06.jpg?v=9fd8777e"
     ],
+    "stages": {
+      "w": 1600,
+      "h": 1000,
+      "items": [
+        {
+          "name": "Old house",
+          "date": "Feb 2020",
+          "src": "../../project-photos/bungalow-extension/stages/1-2020-02-old-house.jpg?v=48a4ec4c"
+        },
+        {
+          "name": "Extension built",
+          "date": "Oct 2020",
+          "src": "../../project-photos/bungalow-extension/stages/2-2020-10-extension-built.jpg?v=dff2b159"
+        },
+        {
+          "name": "Finished",
+          "date": "Aug 2021",
+          "src": "../../project-photos/bungalow-extension/stages/3-2021-08-finished.jpg?v=e611fc6d"
+        }
+      ]
+    },
     "folder": "bungalow-extension"
   },
   {

@@ -35,9 +35,11 @@ RANCHI = {"name": "Ranchi studio", "address": "3rd Street, Shukla Colony, Hinoo,
 
 # Each page: what it is about, its text, and which projects it shows.
 # "show" picks projects by category and region (the info.txt fields).
+# "change" (optional) shows one project's first before / after slider ("slider") or its "stages".
 PAGES = [
     {
         "slug": "interior-designers-in-mumbai",
+        "change": ("3bhk-residence-mulund-west", "slider"),
         "nav": "Interior design, Mumbai",
         "h1": "Interior designers in Mumbai",
         "title": "Interior Designers in Mumbai | Urban Arch Studio",
@@ -64,6 +66,7 @@ PAGES = [
     },
     {
         "slug": "architects-in-ranchi",
+        "change": ("bungalow-extension", "stages"),
         "nav": "Architecture, Ranchi",
         "h1": "Architects in Ranchi",
         "title": "Architects in Ranchi | Urban Arch Studio",
@@ -89,6 +92,7 @@ PAGES = [
     },
     {
         "slug": "interior-designers-in-ranchi",
+        "change": ("bedroom-hinoo", "stages"),
         "nav": "Interior design, Ranchi",
         "h1": "Interior designers in Ranchi",
         "title": "Interior Designers in Ranchi | Urban Arch Studio",
@@ -216,6 +220,33 @@ def blog_title(path):
     return html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip() if m else None
 
 
+def change_block(page, projects):
+    """One before / after slider or set of stages, with the project's name and place."""
+    pid, kind = page.get("change") or ("", "")
+    p = next((p for p in projects if p["id"] == pid), None)
+    if not p or not p.get("stages" if kind == "stages" else "beforeAfter"):
+        return ""
+    import build_project_pages as pages
+    if kind == "stages":
+        title, box = "How it was built", f'<div class="ba-set st-set">{pages.stage_view(p)}</div>'
+    else:
+        x = p["beforeAfter"][0]
+        title, box = "Before and after", f'<div class="ba-set"><div class="ba-grid">{pages.slider(p, x, lazy=True)}</div></div>'
+    where = ", ".join(x for x in (p["title"], p.get("location"))
+                      if x and not (x is p.get("location") and x.split(",")[0].lower() in p["title"].lower()))
+    return f"""    <section class="section sv-block">
+      <div class="container sv-split">
+        <div class="tr-info"><h2>{title}</h2><p>{esc(where)}</p><a href="projects/{p["id"]}/">See the project</a></div>
+        <div>
+          {box}
+          <p class="tr-links"><a href="before-after/">More before and after photos</a></p>
+        </div>
+      </div>
+    </section>
+
+"""
+
+
 def card(p, eager=False):
     meta = " · ".join(x for x in (p.get("type"), p.get("location"), p.get("status")) if x)
     src = (p.get("thumbs") or p.get("images") or [""])[0]  # the small copy (thumbs/) when there is one
@@ -318,6 +349,12 @@ def render_page(page, projects, chrome_parts):
                        for o in PAGES if o is not page)
     count_line = f"{len(ps)} project{'s' if len(ps) != 1 else ''}"
 
+    change = change_block(page, projects)
+    ba_js, end = "", head_end(css_attr)
+    if change:
+        import build_project_pages as pages
+        ba_js = "\n  " + pages.BA_JS
+        end = end.replace('  <link rel="icon"', f'  {pages.BA_CSS}\n  <link rel="icon"', 1)
     body = f"""
   {header}
 
@@ -341,7 +378,7 @@ def render_page(page, projects, chrome_parts):
       </div>
     </section>
 
-    <section class="section sv-block">
+{change}    <section class="section sv-block">
       <div class="container sv-head">
         <h2>Our work</h2>
       </div>
@@ -391,11 +428,11 @@ def render_page(page, projects, chrome_parts):
 
   {footer}
 
-  <script {js_attr}></script>
+  <script {js_attr}></script>{ba_js}
 </body>
 </html>
 """
-    return head(page["title"], page["desc"], url, image, ld, "../../") + head_end(css_attr) + body
+    return head(page["title"], page["desc"], url, image, ld, "../../") + end + body
 
 
 def render_index(projects, chrome_parts):

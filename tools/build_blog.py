@@ -153,6 +153,7 @@ def body_html(p, problems):
             continue
         first = lines[0].strip()
         m_photo = re.fullmatch(r"photo\s*(\d+)\s*(?::\s*(.*))?", first, re.I)
+        m_slider = re.fullmatch(r"slider\s*:\s*([\w-]+)(?:\s+(\d+))?\s*(?::\s*(.*))?", first, re.I)
         m_video = re.fullmatch(r"video\s*:\s*(\S+)", first, re.I)
         if m_photo and len(lines) == 1:
             n, cap = int(m_photo.group(1)), (m_photo.group(2) or "").strip()
@@ -163,6 +164,14 @@ def body_html(p, problems):
             alt = cap or f"{p['title']}: photo {n}"
             out.append(f'<figure class="bp-fig"><img src="blog-posts/{esc(p["folder"])}/{esc(f.name)}" alt="{esc(alt)}" loading="lazy" decoding="async">'
                        + (f"<figcaption>{inline(cap)}</figcaption>" if cap else "") + "</figure>")
+        elif m_slider and len(lines) == 1:  # a project's before / after slider
+            pid, n, cap = m_slider.group(1).lower(), int(m_slider.group(2) or 1), (m_slider.group(3) or "").strip()
+            proj = next((x for x in build_project_pages.load_projects() if x["id"] == pid), None)
+            pairs = (proj or {}).get("beforeAfter") or []
+            if not 1 <= n <= len(pairs):
+                problems.append(f"{p['folder']}: 'Slider: {pid} {n}' but that project has no such before and after photos")
+                continue
+            out.append(f'<div class="ba-set"><div class="ba-grid">{build_project_pages.slider(proj, pairs[n - 1], True, inline(cap))}</div></div>')
         elif m_video and len(lines) == 1:
             url, vid = m_video.group(1), youtube_id(m_video.group(1))
             if vid:
@@ -185,7 +194,7 @@ def body_html(p, problems):
 
 
 def plain_text(p):
-    t = re.sub(r"(?im)^\s*(photo\s*\d+.*|video\s*:.*)$", "", p["body"])
+    t = re.sub(r"(?im)^\s*(photo\s*\d+.*|video\s*:.*|slider\s*:.*)$", "", p["body"])
     t = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", t)
     return " ".join(re.sub(r"[#>*•]|^-\s", " ", t).split())
 
@@ -340,6 +349,10 @@ def render_post(p, prev_p, next_p, problems):
               (f'<a class="bp-prev" href="urban-voices/{prev_p["id"]}/"><span>Newer</span>{esc(prev_p["title"])}</a>' if prev_p else "<span></span>") + \
               '<a class="bp-all" href="urban-voices/">All posts</a>' + \
               (f'<a class="bp-next" href="urban-voices/{next_p["id"]}/"><span>Older</span>{esc(next_p["title"])}</a>' if next_p else "<span></span>") + "</nav>"
+    body, ba_js = body_html(p, problems), ""
+    if 'class="ba"' in body:
+        top = top.replace('  <link rel="icon"', f"  {build_project_pages.BA_CSS}\n" + '  <link rel="icon"', 1)
+        ba_js = "\n  " + build_project_pages.BA_JS
     return top + f"""
   <main class="bp">
     <article class="bp-article">
@@ -352,7 +365,7 @@ def render_post(p, prev_p, next_p, problems):
       </header>
       {cover}
       <div class="bp-body">
-{body_html(p, problems)}
+{body}
         {source}
       </div>
       <footer class="bp-foot">
@@ -366,7 +379,7 @@ def render_post(p, prev_p, next_p, problems):
 
   {footer}
 
-  <script {js_attr}></script>
+  <script {js_attr}></script>{ba_js}
 </body>
 </html>
 """

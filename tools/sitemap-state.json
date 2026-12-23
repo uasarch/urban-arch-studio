@@ -1,11 +1,15 @@
 {
  "/": {
-  "date": "2026-12-11",
-  "hash": "d2ec722eb5ae5385"
+  "date": "2026-12-23",
+  "hash": "10f12747a71c6595"
  },
  "/about.html": {
   "date": "2026-12-11",
   "hash": "690970c62abaed27"
+ },
+ "/before-after/": {
+  "date": "2026-12-23",
+  "hash": "1f83a93d176ec542"
  },
  "/contact.html": {
   "date": "2026-12-11",
@@ -13,7 +17,7 @@
  },
  "/projects.html": {
   "date": "2026-12-23",
-  "hash": "7f87a82beba824eb"
+  "hash": "9e39ff7770c3dbba"
  },
  "/projects/1bhk-residence-versova/": {
   "date": "2026-12-10",
@@ -116,8 +120,8 @@
   "hash": "d4e1899bbf70df17"
  },
  "/projects/bungalow-extension/": {
-  "date": "2026-12-10",
-  "hash": "559761ba8ca1f2bf"
+  "date": "2026-12-23",
+  "hash": "008b351e9503fb37"
  },
  "/projects/bungalow-harrow-london/": {
   "date": "2026-12-10",
@@ -308,23 +312,23 @@
   "hash": "6a555c347aa21f00"
  },
  "/services/architects-in-ranchi/": {
-  "date": "2026-12-11",
-  "hash": "6f6f5a1c13a98b4f"
+  "date": "2026-12-23",
+  "hash": "6d49d17eeada1fdc"
  },
  "/services/interior-designers-in-mumbai/": {
   "date": "2026-12-23",
-  "hash": "cbb6aeb9cc6a2bc1"
+  "hash": "5d7f4ba01df41988"
  },
  "/services/interior-designers-in-ranchi/": {
-  "date": "2026-12-11",
-  "hash": "e992988bd836eaf2"
+  "date": "2026-12-23",
+  "hash": "670471a30d4e4d6a"
  },
  "/services/landscape-design/": {
-  "date": "2026-12-11",
+  "date": "2026-12-23",
   "hash": "514ac3309a8d5146"
  },
  "/services/urban-design-and-master-planning/": {
-  "date": "2026-12-11",
+  "date": "2026-12-23",
   "hash": "855c79c6b953ae57"
  },
  "/urban-voices/": {
@@ -344,8 +348,8 @@
   "hash": "01350f050a81bb9d"
  },
  "/urban-voices/small-flats-feel-bigger/": {
-  "date": "2026-12-06",
-  "hash": "d89a639d81c6db92"
+  "date": "2026-12-23",
+  "hash": "06e51efcc5372227"
  },
  "/urban-voices/walkable-mumbai-streets/": {
   "date": "2026-12-03",

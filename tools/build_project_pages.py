@@ -27,6 +27,7 @@ SITEMAP = ROOT / "sitemap.xml"
 STATE = ROOT / "tools" / "sitemap-state.json"  # each page's content fingerprint and date, for sitemap.xml
 SITE = "https://urbanarchstudio.in"
 MARK = "<!-- built by tools/build_project_pages.py -->"
+HOME_STAGES = "reve-your-serene-abode"  # the project whose stages show on the home page
 MAIN_PAGES = ["/", "/projects.html", "/about.html", "/contact.html"]
 LABELS = {"architecture": "Architecture", "interior": "Interior Design", "landscape": "Landscape",
           "urban": "Urban Design & Planning"}
@@ -173,23 +174,25 @@ def alt_text(p, n):
     return f"{p['title']}{where}: photo {n + 1}"
 
 
-def before_after(p):
-    """The before / after sliders (the same HTML as before-after.js writes on the Projects page)."""
-    figs = "\n".join(
-        f'          <figure class="ba-fig{" ba-wide" if x["w"] > x["h"] * 1.15 else ""}">'
-        f'<div class="ba" style="aspect-ratio:{x["w"]}/{x["h"]}">'
-        f'<img src="{esc(x["after"])}" alt="{esc(x["name"])} after, {esc(p["title"])}">'
-        f'<img class="ba-b" src="{esc(x["before"])}" alt="{esc(x["name"])} before, {esc(p["title"])}">'
-        f'<span class="ba-tag b">Before</span><span class="ba-tag a">After</span>'
-        f'<span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span>'
-        f'<input class="ba-range" type="range" min="0" max="100" value="50"'
-        f' aria-label="{esc(x["name"])}: how much of the before photo shows"></div>'
-        f'<figcaption>{esc(x["name"])}</figcaption></figure>' for x in p["beforeAfter"])
-    return (f'        <section class="ba-set" id="before-after"><h2 class="ba-title">Before and after</h2>'
-            f'<div class="ba-grid">\n{figs}\n        </div></section>')
+BA_CSS = '<link rel="stylesheet" href="before-after.css?v=3">'
+BA_JS = '<script src="before-after.js?v=3"></script>'
 
 
-def stages(p):
+def slider(p, x, lazy=False, caption=None):
+    """One before / after slider (the same HTML as before-after.js writes on the Projects page)."""
+    load = ' loading="lazy"' if lazy else ""
+    return (f'<figure class="ba-fig{" ba-wide" if x["w"] > x["h"] * 1.15 else ""}">'
+            f'<div class="ba" style="aspect-ratio:{x["w"]}/{x["h"]}">'
+            f'<img src="{esc(x["after"])}" alt="{esc(x["name"])} after, {esc(p["title"])}"{load}>'
+            f'<img class="ba-b" src="{esc(x["before"])}" alt="{esc(x["name"])} before, {esc(p["title"])}"{load}>'
+            f'<span class="ba-tag b">Before</span><span class="ba-tag a">After</span>'
+            f'<span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span>'
+            f'<input class="ba-range" type="range" min="0" max="100" value="50"'
+            f' aria-label="{esc(x["name"])}: how much of the before photo shows"></div>'
+            f'<figcaption>{caption or esc(x["name"])}</figcaption></figure>')
+
+
+def stage_view(p):
     """The stages of the work seen from one spot (the same HTML as before-after.js writes on the Projects page)."""
     s = p["stages"]
     n = len(s["items"])
@@ -201,10 +204,20 @@ def stages(p):
                     f'<b>{esc(x["name"])}</b><span>{esc(x["date"])}</span></button></li>'
                     for i, x in enumerate(s["items"]))
     first = s["items"][0]
-    return (f'        <section class="ba-set st-set" id="stages"><h2 class="ba-title">How it was built</h2>'
-            f'<div class="st"><div class="st-view" style="aspect-ratio:{s["w"]}/{s["h"]}">{imgs}'
+    return (f'<div class="st"><div class="st-view" style="aspect-ratio:{s["w"]}/{s["h"]}">{imgs}'
             f'<span class="ba-tag b st-now">{esc(first["name"])}, {esc(first["date"])}</span></div>'
-            f'<ol class="st-steps" style="--n:{n}">{steps}</ol></div></section>')
+            f'<ol class="st-steps" style="--n:{n}">{steps}</ol></div>')
+
+
+def before_after(p):
+    figs = "\n".join("          " + slider(p, x) for x in p["beforeAfter"])
+    return (f'        <section class="ba-set" id="before-after"><h2 class="ba-title">Before and after</h2>'
+            f'<div class="ba-grid">\n{figs}\n        </div></section>')
+
+
+def stages(p):
+    return (f'        <section class="ba-set st-set" id="stages"><h2 class="ba-title">How it was built</h2>'
+            f'{stage_view(p)}</section>')
 
 
 def abs_url(path):
@@ -249,8 +262,8 @@ def render(p, prev_p, next_p, chrome_parts):
     extras = [f(p) for key, f in (("stages", stages), ("beforeAfter", before_after)) if p.get(key)]
     if extras:  # after the cover photo
         figures[1:1] = extras
-        ba_css = '\n  <link rel="stylesheet" href="before-after.css?v=2">'
-        ba_js = '\n  <script src="before-after.js?v=2"></script>'
+        ba_css = "\n  " + BA_CSS
+        ba_js = "\n  " + BA_JS
     photos = "\n".join(figures)
     ld = [{
         "@context": "https://schema.org", "@type": "CreativeWork", "name": p["title"],
@@ -350,6 +363,32 @@ def write_project_links(order):
         f.write_bytes(text.encode("utf-8"))
 
 
+def write_home_stages(projects):
+    """The stages of one project in "How we work" on the home page (HOME_STAGES)."""
+    p = next((p for p in projects if p["id"] == HOME_STAGES and p.get("stages")), None)
+    block = ""
+    if p:
+        first, last = p["stages"]["items"][0]["date"][-4:], p["stages"]["items"][-1]["date"][-4:]
+        block = f"""
+        <div class="tr-home reveal">
+          <h2 class="tr-title">From empty land to finished bungalow</h2>
+          <p class="tr-sub">Reve in Karjat, Maharashtra, from {first} to {last}. Drag across the photo or tap a stage.</p>
+          <div class="ba-set st-set">{stage_view(p)}</div>
+          <p class="tr-links"><a href="projects/{p['id']}/">See the full project</a><a href="before-after/">More before and after photos</a></p>
+        </div>"""
+    f = ROOT / "index.html"
+    raw = f.read_bytes().decode("utf-8")
+    start, end = "<!-- home stages: built by tools/build_project_pages.py -->", "<!-- /home stages -->"
+    text, n = re.subn(re.escape(start) + ".*?" + re.escape(end), lambda m: f"{start}{block}\n        {end}",
+                      raw.replace("\r\n", "\n"), flags=re.S)
+    if n != 1:
+        sys.exit("index.html: the 'home stages' marks are missing, so the stages were not updated.")
+    if "\r\n" in raw:
+        text = text.replace("\n", "\r\n")
+    if text != raw:
+        f.write_bytes(text.encode("utf-8"))
+
+
 def page_file(path):
     """The file behind a site path: "/" -> index.html, "/a/" -> a/index.html, "/x.html" -> x.html."""
     return ROOT / (path.strip("/") + "/index.html" if path.endswith("/") and path != "/" else path.strip("/") or "index.html")
@@ -436,7 +475,10 @@ def build():
     sys.dont_write_bytecode = True  # no __pycache__ folder in the website
     import build_service_pages  # service pages show these projects; they go in the sitemap too
     services = build_service_pages.build(order, parts)
+    import build_before_after  # the page with every slider and set of stages
+    services += build_before_after.build(order, parts)
     write_project_links(order)
+    write_home_stages(order)
     write_sitemap([p["id"] for p in order], changed, services)
     print(f"Project pages: {len(order)} ({len(changed)} new or updated, {len(removed)} removed).")
 

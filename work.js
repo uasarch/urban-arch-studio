@@ -33,16 +33,22 @@
     (pin(P[a]) - pin(P[b]) || 0) || (startYear(P[b]) - startYear(P[a])) || (endYear(P[b]) - endYear(P[a])) || a - b)
     .map(i => P[i]);
 
+  // the before / after sliders and stages a project has, for the tag on its card and the filter
+  const changes = p => [p.beforeAfter && 'Before and after', p.stages && 'How it was built'].filter(Boolean);
+  const groups = (d, p) => [].concat(d.get(p) || []);
+
   /* ---------- "Browse by" ---------- */
   const DIMS = [
     { key: 'type', label: 'Type', get: p => LABELS[p.category], order: Object.values(LABELS) },
     { key: 'sector', label: 'Residential / Commercial', get: p => p.sector, order: ['Residential', 'Commercial', 'Public & Institutional'] },
     { key: 'status', label: 'Status', get: p => p.status, order: ['Completed', 'Ongoing', 'Proposed', 'Architecture Competition'] },
     { key: 'location', label: 'Location', get: p => p.region, order: ['Ranchi', 'Mumbai', 'Rest of Jharkhand', 'Rest of India', 'International'] },
-    { key: 'year', label: 'Year', get: startYear, sort: (a, b) => b.localeCompare(a) }
+    { key: 'year', label: 'Year', get: startYear, sort: (a, b) => b.localeCompare(a) },
+    // only: "All" shows just the projects that have a slider or stages; a project can be in both groups
+    { key: 'before-after', label: 'Before and after', only: true, get: changes, order: ['Before and after', 'How it was built'] }
   ];
   DIMS.forEach(d => {
-    const vals = [...new Set(P.map(d.get).filter(Boolean))];
+    const vals = [...new Set(P.flatMap(p => groups(d, p)))];
     d.values = d.sort ? vals.sort(d.sort)
       : [...d.order.filter(v => vals.includes(v)), ...vals.filter(v => !d.order.includes(v))];
   });
@@ -60,7 +66,7 @@
   const words = () => fold(searchEl ? searchEl.value : '').split(/[^a-z0-9]+/).filter(Boolean);
   const shownProjects = () => {
     const w = words();
-    return (value === 'all' ? ORDER : ORDER.filter(p => slug(dim.get(p) || '') === value))
+    return (value === 'all' ? (dim.only ? ORDER.filter(p => groups(dim, p).length) : ORDER) : ORDER.filter(p => groups(dim, p).some(v => slug(v) === value)))
       .filter(p => w.every(x => p.find.includes(x)));
   };
 
@@ -79,7 +85,7 @@
   // Grid: Option B's cards (photo whole on a blurred copy of itself, title, place · year)
   const renderGrid = list => list.map((p, k) => `
     <a class="pj" href="projects/${p.id}/" data-id="${p.id}" style="--d:${(k % 3) * 90}ms">
-      <div class="pj-media" style="--src:url('${esc(thumb(p))}')"><img src="${esc(thumb(p))}" alt="${esc(p.title)}" loading="${k < 6 ? 'eager' : 'lazy'}"></div>
+      <div class="pj-media" style="--src:url('${esc(thumb(p))}')"><img src="${esc(thumb(p))}" alt="${esc(p.title)}" loading="${k < 6 ? 'eager' : 'lazy'}">${changes(p).length ? `<span class="pj-tag">${changes(p).pop()}</span>` : ''}</div>
       <h3><span>${esc(p.title)}</span></h3>
       <p>${meta(p)}</p>
     </a>`).join('');
@@ -87,7 +93,7 @@
   const renderList = list => list.map((p, k) => `
     <a class="l-row" href="projects/${p.id}/" data-id="${p.id}">
       <span class="l-n">${pad(k + 1)}</span>
-      <div class="l-title"><h2>${esc(p.title)}</h2><p>${meta(p)}${p.type ? ' · ' + esc(p.type) : ''}</p></div>
+      <div class="l-title"><h2>${esc(p.title)}</h2><p>${meta(p)}${p.type ? ' · ' + esc(p.type) : ''}${changes(p).length ? ' · ' + changes(p).pop() : ''}</p></div>
       <div class="l-strip">${p.images.map((src, n) => n).filter(n => !(p.text || []).includes(n + 1)).slice(0, 8).map(n =>
         `<img src="${esc(thumb(p, n))}" alt="" loading="lazy">`).join('')}</div>
     </a>`).join('');
@@ -451,6 +457,7 @@
     });
     filtersEl.innerHTML = [['all', 'All'], ...dim.values.map(v => [slug(v), v])]
       .map(([v, l]) => `<button class="filter${v === value ? ' active' : ''}" data-filter="${v}">${esc(l)}</button>`).join('');
+    document.getElementById('allChanges').hidden = !dim.only;
     const list = shownProjects();
     noResults.hidden = list.length > 0;
     if (!list.length) noResults.textContent = words().length
