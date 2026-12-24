@@ -91,7 +91,8 @@ def slides_html(urls, first_loads_now):
     for i, url in enumerate(urls):
         attr = "src" if (i == 0 and first_loads_now) else "data-src"
         active = ' class="active"' if i == 0 else ""
-        lines.append(f'        <img {attr}="{url}" alt="{ALT}"{active}>')
+        lazy = ' loading="lazy"' if attr == "src" else ""  # phones hide this one, so they don't download it
+        lines.append(f'        <img {attr}="{url}" alt="{ALT}"{active}{lazy}>')
     return "\n".join(lines)
 
 

@@ -8,10 +8,19 @@
   // the stages of the work, seen from one spot
   window.uasStages = p => p.stages ? `<section class="ba-set st-set" id="stages"><h3 class="ba-title">How it was built</h3><div class="st"><div class="st-view" style="aspect-ratio:${p.stages.w}/${p.stages.h}">${p.stages.items.map((x, i) => `<img${i ? '' : ' class="on"'} src="${esc(x.src)}" alt="${esc(x.name)}, ${esc(x.date)}, ${esc(p.title)}" loading="lazy">`).join('')}<span class="ba-tag b st-now">${esc(p.stages.items[0].name)}, ${esc(p.stages.items[0].date)}</span></div><ol class="st-steps" style="--n:${p.stages.items.length}">${p.stages.items.map((x, i) => `<li><button type="button" class="st-step${i ? '' : ' on'}"${i ? '' : ' aria-current="step"'}><b>${esc(x.name)}</b><span>${esc(x.date)}</span></button></li>`).join('')}</ol><div class="st-ctl"><p class="st-cap" aria-live="polite"><b>${esc(p.stages.items[0].name)}</b><span>${esc(p.stages.items[0].date)}, 1 of ${p.stages.items.length}</span></p><button type="button" class="st-go" data-by="-1" aria-label="Previous stage" aria-disabled="true"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button><button type="button" class="st-go" data-by="1" aria-label="Next stage"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div></div></section>` : '';
 
+  // photos that wait (home page): the one shown and its neighbours are fetched when needed
+  const fetchNear = (st, n) => st.querySelectorAll('.st-view img').forEach((im, i) => {
+    if (im.dataset.src && Math.abs(i - n) <= 1) { im.src = im.dataset.src; im.removeAttribute('data-src'); }
+  });
+  if ('IntersectionObserver' in window) {
+    const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); fetchNear(e.target.parentNode, 0); } }), { threshold: .4 });
+    document.querySelectorAll('.st-view').forEach(v => { if (v.querySelector('img[data-src]')) seen.observe(v); });
+  }
   const stage = (st, n) => {
     const steps = [...st.querySelectorAll('.st-step')];
     n = Math.min(steps.length - 1, Math.max(0, n));
     if (steps[n].getAttribute('aria-current')) return;
+    fetchNear(st, n);
     st.querySelectorAll('.st-view img').forEach((im, i) => im.classList.toggle('on', i <= n)); // each photo covers the one before
     steps.forEach((b, i) => {
       b.classList.toggle('on', i <= n);

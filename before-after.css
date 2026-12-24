@@ -35,6 +35,7 @@
 .st-view { position: relative; overflow: hidden; background: var(--tint); cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .st-set .st-view img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
 .st-set .st-view img.on { opacity: 1; }
+.st-set .st-view img[data-src] { visibility: hidden; } /* not fetched yet */
 .st-steps { display: grid; grid-template-columns: repeat(var(--n), 1fr); margin: 0; padding: 0; list-style: none; }
 .st-step { position: relative; display: block; width: 100%; min-height: 48px; padding: 30px 6px 6px 0; border: 0; background: none; color: var(--text); font: 400 .82rem/1.35 var(--body, inherit); text-align: left; cursor: pointer; }
 .st-step::before { content: ""; position: absolute; top: 18px; left: 0; right: 0; height: 2px; background: var(--line); }

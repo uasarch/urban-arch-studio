@@ -174,8 +174,8 @@ def alt_text(p, n):
     return f"{p['title']}{where}: photo {n + 1}"
 
 
-BA_CSS = '<link rel="stylesheet" href="before-after.css?v=4">'
-BA_JS = '<script src="before-after.js?v=4"></script>'
+BA_CSS = '<link rel="stylesheet" href="before-after.css?v=5">'
+BA_JS = '<script src="before-after.js?v=5"></script>'
 
 
 def slider(p, x, lazy=False, caption=None):
@@ -194,11 +194,12 @@ def slider(p, x, lazy=False, caption=None):
             f'</figcaption></figure>')
 
 
-def stage_view(p):
-    """The stages of the work seen from one spot (the same HTML as before-after.js writes on the Projects page)."""
+def stage_view(p, later=False):
+    """The stages of the work seen from one spot (the same HTML as before-after.js writes on the Projects page).
+    later: only the first photo loads with the page, before-after.js gets the others when they are needed."""
     s = p["stages"]
     n = len(s["items"])
-    imgs = "".join(f'<img{" class=" + chr(34) + "on" + chr(34) if i == 0 else ""} src="{esc(x["src"])}"'
+    imgs = "".join(f'<img{" class=" + chr(34) + "on" + chr(34) if i == 0 else ""} {"data-src" if later and i else "src"}="{esc(x["src"])}"'
                    f' alt="{esc(x["name"])}, {esc(x["date"])}, {esc(p["title"])}" loading="lazy">'
                    for i, x in enumerate(s["items"]))
     steps = "".join(f'<li><button type="button" class="st-step{" on" if i == 0 else ""}"'
@@ -379,7 +380,7 @@ def write_home_stages(projects):
         <div class="tr-home reveal">
           <h2 class="tr-title">From empty land to finished bungalow</h2>
           <p class="tr-sub">Reve in Karjat, Maharashtra, from {first} to {last}. Drag across the photo or tap a stage.</p>
-          <div class="ba-set st-set">{stage_view(p)}</div>
+          <div class="ba-set st-set">{stage_view(p, later=True)}</div>
           <p class="tr-links"><a href="projects/{p['id']}/">See the full project</a><a href="before-after/">More before and after photos</a></p>
         </div>"""
     f = ROOT / "index.html"

@@ -22,22 +22,45 @@
       || '<li><span>No competitions listed yet.</span></li>';
   }
 
-  // photo wall: one or two photos per project (no text-only cards), shuffled, each row doubled for an endless loop
-  const rows = document.querySelectorAll('.wall-row');
-  if (rows.length && P.length) {
+  // photo wall: one or two photos per project (no text-only cards), shuffled, each row doubled for an endless loop.
+  // Small copies of the photos, and every tile has its final width from the start, so the rows never change length while moving.
+  const wall = document.querySelector('.wall');
+  const rows = [...document.querySelectorAll('.wall-row')];
+  if (wall && rows.length && P.length) {
     const pics = [];
     P.forEach(p => {
       const skip = new Set(Object.keys(p.texts || {}).map(Number));
-      (p.images || []).map((src, i) => ({ src, i })).filter(x => !skip.has(x.i + 1)).slice(0, 2)
-        .forEach(x => pics.push({ src: x.src, title: p.title }));
+      (p.images || []).map((src, i) => ({ src: window.uasThumb ? uasThumb(p, i) : src, i })).filter(x => !skip.has(x.i + 1)).slice(0, 2)
+        .forEach(x => pics.push({ src: x.src, title: p.title, ratio: ((p.sizes || [])[x.i] || '3x2').replace('x', '/') }));
     });
     for (let i = pics.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pics[i], pics[j]] = [pics[j], pics[i]]; }
-    const per = Math.min(18, Math.ceil(pics.length / rows.length));
+    const per = Math.min(matchMedia('(max-width: 760px)').matches ? 10 : 14, Math.ceil(pics.length / rows.length));
     rows.forEach((row, r) => {
       const html = pics.slice(r * per, r * per + per).map(x =>
-        `<a href="projects.html#p=${slug(x.title)}"><img src="${esc(x.src)}" alt="${esc(x.title)}" loading="lazy"><span>${esc(x.title)}</span></a>`).join('');
+        `<a href="projects.html#p=${slug(x.title)}" style="aspect-ratio:${x.ratio}"><img data-src="${esc(x.src)}" alt="${esc(x.title)}" decoding="async"><span>${esc(x.title)}</span></a>`).join('');
       row.innerHTML = html + html.replace(/<a /g, '<a tabindex="-1" aria-hidden="true" ');
     });
+    // load the photos well before the wall is reached; the rows start moving once the first ones are there
+    const ready = img => new Promise(done => {
+      const end = () => { img.classList.add('on'); done(); };
+      img.onload = end; img.onerror = done;
+      img.src = img.dataset.src;
+      if (img.complete && img.naturalWidth) end();
+    });
+    const load = () => {
+      const imgs = rows.map(row => [...row.querySelectorAll('img')]); // the first ones in view are fetched before the rest
+      const first = imgs.flatMap(a => a.slice(0, 4).concat(a[a.length / 2 - 1]));
+      first.forEach(img => { img.fetchPriority = 'high'; });
+      Promise.race([Promise.all(first.map(ready)), new Promise(r => setTimeout(r, 2500))]).then(() => {
+        wall.classList.add('ready');
+        imgs.flat().filter(img => !first.includes(img)).forEach(ready);
+      });
+    };
+    if ('IntersectionObserver' in window) {
+      const near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { near.disconnect(); load(); } }, { rootMargin: '2000px 0px' });
+      near.observe(wall);
+      new IntersectionObserver(es => wall.classList.toggle('seen', es[es.length - 1].isIntersecting), { rootMargin: '200px 0px' }).observe(wall); // at rest while off the screen
+    } else { load(); wall.classList.add('seen'); }
   }
 
   // client quotes: one at a time, change every 7 seconds
