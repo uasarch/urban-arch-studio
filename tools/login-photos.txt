@@ -11,7 +11,7 @@ vishakhapatnam-project: 01.jpg
 4bhk-residence-goregaon-west: 05.jpg
 sdm-house: 01.jpg
 garments-showroom-bandra-west: 01.jpg
-rameshwaram-gardens: 04.jpg
+rameshwaram-gardens: 01.jpg
 2bhk-residence-lower-parel: 02.jpg
 bhagat-bhavan: 01.jpg
 pharmacy-dashmesh: 01.jpg
