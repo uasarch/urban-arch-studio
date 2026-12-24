@@ -20,15 +20,18 @@
   const sheet = document.createElement('dialog');
   sheet.className = 'psheet';
   sheet.setAttribute('aria-label', 'Menu');
+  sheet.tabIndex = -1;
+  const row = (href, name, note, cur = '') => `<a href="${href}"${cur}><small>${note}</small><span>${name}</span></a>`;
   sheet.innerHTML = `
     <span class="psheet-grip" aria-hidden="true"></span>
-    <a class="psheet-login" href="/portal.html">Client Login</a>
-    <a href="/urban-voices/"${here('/urban-voices/')}>Urban Voices</a>
-    <a href="/about.html"${here('/about')}>About</a>
-    <a href="/before-after/"${here('/before-after/')}>Before and after</a>
-    <a href="/services/"${here('/services/')}>Services</a>
-    <a href="/projects.html"${here('/projects')}>Projects</a>
-    <a href="/contact.html"${here('/contact')}>Contact Us</a>
+    <div class="psheet-list">
+      ${row('/portal.html', 'Client Login', 'For existing clients')}
+      ${row('/urban-voices/', 'Urban Voices', 'Articles and ideas', here('/urban-voices/'))}
+      ${row('/about.html', 'About', 'The studio', here('/about'))}
+      ${row('/before-after/', 'Before and after', 'Drag to compare', here('/before-after/'))}
+      ${row('/projects.html', 'Projects', 'Our work', here('/projects'))}
+      ${row('/contact.html', 'Contact Us', 'Mumbai and Ranchi', here('/contact'))}
+    </div>
     <div class="psheet-foot">
       <a href="tel:+919869825589"><i class="fa-solid fa-phone" aria-hidden="true"></i>Call</a>
       <a href="mailto:utkarsh@urbanarchstudio.in"><i class="fa-solid fa-envelope" aria-hidden="true"></i>Email</a>
@@ -37,7 +40,7 @@
   document.body.append(bar, sheet);
   root.classList.add('has-bar');
 
-  bar.querySelector('button').addEventListener('click', () => sheet.showModal());
+  bar.querySelector('button').addEventListener('click', () => { sheet.showModal(); sheet.focus(); }); // the menu itself, or an iPhone draws a box around the first name
   sheet.querySelector('button').addEventListener('click', () => sheet.close());
   sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); }); // a tap beside the menu
   window.addEventListener('pagehide', () => sheet.close()); // not still open after the back button
@@ -45,7 +48,7 @@
 
   // swiping down closes the menu; it follows the finger
   let y0 = null, dy = 0;
-  sheet.addEventListener('touchstart', e => { y0 = sheet.scrollTop > 0 ? null : e.touches[0].clientY; dy = 0; }, { passive: true });
+  sheet.addEventListener('touchstart', e => { y0 = sheet.querySelector('.psheet-list').scrollTop > 0 ? null : e.touches[0].clientY; dy = 0; }, { passive: true });
   sheet.addEventListener('touchmove', e => {
     if (y0 === null) return;
     dy = Math.max(0, e.touches[0].clientY - y0);

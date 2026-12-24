@@ -315,7 +315,7 @@ def render(p, prev_p, next_p, chrome_parts):
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
   <script src="/analytics.js?v=5"></script>
   <script src="/whatsapp.js?v=2" defer></script>
-  <script src="/phone-bar.js?v=1" defer></script>
+  <script src="/phone-bar.js?v=2" defer></script>
 </head>
 <body>
 

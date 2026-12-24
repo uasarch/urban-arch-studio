@@ -140,8 +140,7 @@ p + p { margin-top: 1.1rem; }
 .dim.active { color: var(--ink); border-bottom-color: var(--ink); }
 .no-results { text-align: center; color: var(--muted); margin: -20px 0 40px; }
 @media (max-width: 760px) {
-  .dims { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: 100%; scrollbar-width: none; }
-  .dims::-webkit-scrollbar { display: none; }
+  .dims { justify-content: flex-start; max-width: 100%; }
   .dim { white-space: nowrap; }
 }
 .project-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px 28px; align-items: start; }
@@ -646,8 +645,10 @@ a, button, input, select, textarea, label { -webkit-tap-highlight-color: transpa
   /* footer "Follow us": all icons on one line (they shrink a little on very narrow phones) */
   .socials { width: 100%; flex-wrap: nowrap; justify-content: flex-start; gap: 8px; }
   .socials a { width: min(44px, calc((100% - 48px) / 7)); height: auto; aspect-ratio: 1; }
-  /* "Browse by" tabs scroll sideways: fade the right edge so it's clear there is more */
-  .dims { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 32px; }
+  /* "Browse by": every choice in view, short words first, so nothing has to be scrolled sideways */
+  .projects-index .dims { gap: 0 18px; padding-bottom: 6px; }
+  .dim { min-height: 44px; font-size: min(.95rem, 4.05vw); }
+  .dim[data-dim="sector"], .dim[data-dim="before-after"] { order: 1; }
   /* founders' text: normal left-aligned lines (justified text leaves big gaps on a narrow screen) */
   .person p:not(.person-role) { text-align: left; }
   /* "What we do" list: the phone layout on any narrow screen, so nothing spills off the side */
@@ -680,36 +681,53 @@ a, button, input, select, textarea, label { -webkit-tap-highlight-color: transpa
 /* ---------- Phones: bar at the bottom and the menu that opens from it (phone-bar.js) ---------- */
 .pbar, .psheet:not([open]) { display: none; }
 @media (max-width: 760px) {
-  :root { --bar-h: calc(60px + env(safe-area-inset-bottom)); }
+  :root {
+    --bar-h: calc(60px + env(safe-area-inset-bottom));
+    --glass: color-mix(in srgb, var(--surface) 74%, transparent); /* frosted: the page shows through softly */
+    --glass-line: color-mix(in srgb, var(--ink) 14%, transparent);
+    --glass-fill: color-mix(in srgb, var(--ink) 10%, transparent);
+  }
   .hx-bar { gap: 12px; }
   .hx-bar span, .hx-bar a { white-space: nowrap; }
   .hx { height: calc(100svh - var(--nav-h) - var(--bar-h)); } /* the slideshow's arrows stay above the bar */
   .has-bar body { padding-bottom: var(--bar-h); }
   .has-bar .nav-toggle, .has-bar .nav-links, .has-bar .wa-float { display: none; }
-  .pbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: var(--bar-h); padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--line); transition: transform .3s ease, visibility 0s; }
+  .pbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: var(--bar-h); padding-bottom: env(safe-area-inset-bottom); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); border-top: 1px solid var(--glass-line); transition: transform .3s ease, opacity .2s, visibility 0s; }
   .pbar a, .pbar button { display: grid; place-content: center; justify-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: 500 .75rem/1 var(--head); text-decoration: none; cursor: pointer; }
   .pbar i, .pbar svg { width: 20px; height: 20px; font-size: 18px; line-height: 20px; text-align: center; fill: currentColor; }
-  .pbar [aria-current] { color: var(--ink); box-shadow: inset 0 2px 0 var(--ink); }
+  .pbar a, .pbar button { position: relative; }
+  .pbar [aria-current] { color: var(--ink); }
+  .pbar [aria-current]::before { content: ""; position: absolute; top: 0; left: calc(50% - 14px); width: 28px; height: 2px; border-radius: 0 0 2px 2px; background: var(--ink); }
   .pbar :focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
   .bar-away .pbar, html:has(:is(input:not([type="range"], [type="checkbox"], [type="radio"]), textarea):focus) .pbar { transform: translateY(100%); visibility: hidden; transition: transform .3s ease, visibility 0s .3s; }
   /* Projects page: the Grid / List / Gallery switch sits just above the bar */
   .has-bar .wk-switch { bottom: calc(var(--bar-h) + 12px); transition: bottom .3s ease; }
   .bar-away .wk-switch { bottom: max(14px, env(safe-area-inset-bottom)); }
 
-  .psheet { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - 40px); margin: 0; padding: 0 16px env(safe-area-inset-bottom); overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 16px 16px 0 0; background: var(--surface); color: var(--ink); transform: translateY(100%); transition: transform .3s ease, display .3s allow-discrete, overlay .3s allow-discrete; }
-  .psheet[open] { transform: none; }
-  @starting-style { .psheet[open] { transform: translateY(100%); } }
-  .psheet::backdrop { background: rgba(1,12,17,.5); }
-  .psheet-grip { display: block; width: 40px; height: 4px; margin: 10px auto 6px; border-radius: 999px; background: var(--line); }
-  .psheet > a { display: flex; align-items: center; justify-content: flex-end; min-height: 52px; color: var(--ink); font: 500 1.15rem/1.2 var(--head); text-decoration: none; }
-  .psheet > a.psheet-login { margin-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--text); font-size: 1rem; }
-  .psheet > a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
-  .psheet-foot { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1fr 52px; gap: 10px; margin-top: 6px; padding: 12px 0; border-top: 1px solid var(--line); background: var(--surface); }
-  .psheet-foot a, .psheet-foot button { display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: 500 1rem/1 var(--head); text-decoration: none; cursor: pointer; }
-  .psheet-foot button { border-color: var(--ink); background: var(--ink); color: var(--on-ink); font-size: 1.15rem; }
-  .psheet :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .psheet { position: fixed; inset: auto 8px calc(8px + env(safe-area-inset-bottom)); flex-direction: column; width: auto; max-width: none; max-height: calc(100dvh - 40px); margin: 0; padding: 0 20px; overflow: hidden; border: 1px solid var(--glass-line); border-radius: 28px; background: var(--glass); -webkit-backdrop-filter: blur(28px) saturate(1.5); backdrop-filter: blur(28px) saturate(1.5); color: var(--ink); transform: translateY(calc(100% + 24px)); transition: transform .38s cubic-bezier(.2, .8, .2, 1), display .38s allow-discrete, overlay .38s allow-discrete; }
+  .psheet[open] { display: flex; transform: none; }
+  @starting-style { .psheet[open] { transform: translateY(calc(100% + 24px)); } }
+  .psheet:focus { outline: none; }
+  .psheet::backdrop { background: rgba(1,12,17,.28); }
+  .psheet-grip { flex: none; width: 36px; height: 4px; margin: 10px auto 4px; border-radius: 999px; background: var(--ink); opacity: .25; }
+  .psheet-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  /* a few words on the left, the name on the right under the thumb */
+  .psheet-list a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 54px; border-bottom: 1px solid var(--glass-line); color: var(--ink); text-decoration: none; }
+  .psheet-list a:last-child { border-bottom: 0; }
+  .psheet-list small { color: var(--ink); font-size: .84rem; line-height: 1.3; opacity: .72; }
+  .psheet-list span { font: 500 1.3rem/1.2 var(--head); text-align: right; white-space: nowrap; }
+  .psheet-list a:first-child span { font-size: 1rem; }
+  .psheet-list a[aria-current] span::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 10px; border-radius: 50%; background: currentColor; vertical-align: .16em; }
+  .psheet-list a:active { opacity: .55; }
+  .psheet-foot { flex: none; display: grid; grid-template-columns: 1fr 1fr 52px; gap: 8px; margin: 4px -8px 0; padding: 0 0 12px; }
+  .psheet-foot a, .psheet-foot button { display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0; border: 0; border-radius: 999px; background: var(--glass-fill); color: var(--ink); font: 500 1rem/1 var(--head); text-decoration: none; cursor: pointer; }
+  .psheet-foot button { font-size: 1.15rem; }
+  .psheet :focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 12px; }
+  .psheet-foot :focus-visible { border-radius: 999px; }
   html:has(.psheet[open]) { overflow: hidden; }
+  html:has(.psheet[open]) .pbar { opacity: 0; } /* or its words show through the frosted menu */
 }
+@media (prefers-reduced-transparency: reduce) { .pbar, .psheet { background: var(--surface); } }
 @media (max-width: 385px) { .hx .hero-dots { display: none; } } /* narrow phones: room for the slideshow's arrows */
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) { .pbar, .psheet, .has-bar .wk-switch { transition: none !important; } }
 @media print { .pbar { display: none; } }
