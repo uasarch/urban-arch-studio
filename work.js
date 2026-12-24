@@ -16,7 +16,7 @@
   const pin = p => +p.pin > 0 ? +p.pin : Infinity;
   const pad = n => String(n).padStart(2, '0');
   // before / after photos: paths from the top of the site, as script.js does for the other photos
-  PROJECTS.forEach(p => (p.beforeAfter || []).forEach(x => { x.before = x.before.replace(/^(\.\.\/)+/, ''); x.after = x.after.replace(/^(\.\.\/)+/, ''); }));
+  PROJECTS.forEach(p => [...(p.beforeAfter || []), ...(p.renders || [])].forEach(x => { x.before = x.before.replace(/^(\.\.\/)+/, ''); x.after = x.after.replace(/^(\.\.\/)+/, ''); }));
   PROJECTS.forEach(p => p.stages && p.stages.items.forEach(x => { x.src = x.src.replace(/^(\.\.\/)+/, ''); }));
   const thumb = (p, n = 0) => (p.thumbs && p.thumbs[n]) || p.images[n]; // small copy for cards (thumbs/)
   const setURL = u => { try { history.replaceState(null, '', u); } catch (e) { /* ignore */ } };
@@ -574,7 +574,7 @@
       <dl>${DETAILS.filter(([, k2]) => p[k2]).map(([l, k2]) => `<div><dt>${l}</dt><dd>${esc(p[k2])}</dd></div>`).join('')}</dl>`;
     pvPhotos.innerHTML = slidesOf(p).map(x => x.src ? `<figure data-i="${x.n}"><img src="${esc(x.src)}" alt="${esc(p.title)} — photo ${x.n + 1}" loading="${x.n < 2 || x.n === photo ? 'eager' : 'lazy'}"></figure>`
       : `<figure class="pv-text"><div class="slide-text">${textHTML(x.text)}</div></figure>`).join('');
-    pvPhotos.firstElementChild?.insertAdjacentHTML('afterend', uasStages(p) + uasBeforeAfter(p));
+    pvPhotos.firstElementChild?.insertAdjacentHTML('afterend', uasStages(p) + uasBeforeAfter(p) + uasRenders(p));
     pvPhotos.querySelectorAll('img').forEach(img => {
       const done = () => img.classList.add('ld');
       if (img.complete && img.naturalWidth) done(); else { img.addEventListener('load', done, { once: true }); img.addEventListener('error', done, { once: true }); }
@@ -732,7 +732,7 @@
         <dl class="pd-facts" style="--d:3">
           ${FACTS.filter(([, k]) => p[k]).map(([l, k], n) => `<div style="--d:${n + 3}"><dt>${l}</dt><dd>${esc(p[k])}</dd></div>`).join('')}
         </dl>
-        ${p.stages ? '<button class="pd-ba" data-to="stages" type="button" style="--d:9"><i class="fa-solid fa-helmet-safety" aria-hidden="true"></i> See how it was built</button>' : p.beforeAfter ? '<button class="pd-ba" data-to="before-after" type="button" style="--d:9"><i class="fa-solid fa-left-right" aria-hidden="true"></i> See before and after</button>' : ''}
+        ${p.stages ? '<button class="pd-ba" data-to="stages" type="button" style="--d:9"><i class="fa-solid fa-helmet-safety" aria-hidden="true"></i> See how it was built</button>' : p.beforeAfter ? '<button class="pd-ba" data-to="before-after" type="button" style="--d:9"><i class="fa-solid fa-left-right" aria-hidden="true"></i> See before and after</button>' : p.renders ? '<button class="pd-ba" data-to="renders" type="button" style="--d:9"><i class="fa-solid fa-left-right" aria-hidden="true"></i> See render vs reality</button>' : ''}
         ${slides.length > 1 ? `
         <div class="pd-nav" style="--d:9">
           <button class="pd-arrow prev" aria-label="Previous photo"><i class="fa-solid fa-arrow-left"></i></button>

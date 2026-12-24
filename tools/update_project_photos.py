@@ -5,6 +5,8 @@ Each folder in project-photos/ is one project:
   project-photos/<folder>/01.jpg, 02.jpg   its photos, shown in file-name order; 01 is the cover
   project-photos/<folder>/before-after/    pairs for the before / after slider (optional), named after
                                            the room: 1-living-room-before.jpg + 1-living-room-after.jpg
+  project-photos/<folder>/renders/         pairs of a 3D render and a photo of the same view (optional):
+                                           1-work-area-render.jpg + 1-work-area-photo.jpg
   project-photos/<folder>/stages/          one view as it was built (optional), in order, named
                                            number-year-month-stage: 1-2021-03-empty-land.jpg
 
@@ -42,6 +44,7 @@ THUMBS = ROOT / "thumbs"
 THUMB_SIDE = 960               # pixels on the longest side
 THUMB_QUALITY = 78
 PAIRS = "before-after"         # the folder in a project with the before / after pairs
+RENDERS = "renders"            # the folder in a project with the render / photo pairs
 STAGES = "stages"              # the folder in a project with one view at each stage of the work
 
 # info.txt label -> field in projects.js, in the order they are written
@@ -269,30 +272,30 @@ def photos_in(folder):
             for f in sorted(files, key=lambda f: natural_key(f.name))]
 
 
-def pairs_in(folder, problems):
-    """The before / after pairs: [{name, before, after, w, h}], in file-name order. The name is the file
+def pairs_in(folder, problems, sub=PAIRS, first="before", second="after"):
+    """The before / after pairs (or, from the renders folder, render / photo): [{name, before, after, w, h}], in file-name order. The name is the file
     name without its number; the size is that of the after photo, and the before photo is fitted to it."""
-    d = folder / PAIRS
+    d = folder / sub
     found = {}
     for f in sorted(d.iterdir(), key=lambda f: natural_key(f.name)) if d.is_dir() else []:
         if not f.is_file() or f.suffix.lower() not in IMAGE_TYPES:
             continue
-        m = re.fullmatch(r"(.*?)[\s_-]*(before|after)", f.stem, re.I)
+        m = re.fullmatch(rf"(.*?)[\s_-]*({first}|{second})", f.stem, re.I)
         if m:
             found.setdefault(m.group(1).lower(), {})[m.group(2).lower()] = f
         else:
-            problems.append(f"{folder.name}/{PAIRS}/{f.name}: the name should end in 'before' or 'after', ignored")
+            problems.append(f"{folder.name}/{sub}/{f.name}: the name should end in '{first}' or '{second}', ignored")
     out = []
     for key, pair in found.items():
         if len(pair) < 2:
-            problems.append(f"{folder.name}/{PAIRS}: '{key}' has only one photo of the pair, ignored")
+            problems.append(f"{folder.name}/{sub}: '{key}' has only one photo of the pair, ignored")
             continue
-        link = lambda f: (f"{PREFIX}/{quote(folder.name)}/{PAIRS}/{quote(f.name)}"
+        link = lambda f: (f"{PREFIX}/{quote(folder.name)}/{sub}/{quote(f.name)}"
                           f"?v={hashlib.sha1(f.read_bytes()).hexdigest()[:8]}")
-        size = photo_sizes([link(pair["after"])])
-        w, h = (int(n) for n in size[0].split("x")) if size else jpeg_size(pair["after"]) or (4, 3)
+        size = photo_sizes([link(pair[second])])
+        w, h = (int(n) for n in size[0].split("x")) if size else jpeg_size(pair[second]) or (4, 3)
         name = re.sub(r"[\s_-]+", " ", re.sub(r"^\d+[\s_-]*", "", key)).strip().capitalize() or "Before and after"
-        out.append({"name": name, "before": link(pair["before"]), "after": link(pair["after"]), "w": w, "h": h})
+        out.append({"name": name, "before": link(pair[first]), "after": link(pair[second]), "w": w, "h": h})
     return out
 
 
@@ -414,7 +417,7 @@ def remove_old_thumbs(projects):
     """Delete small copies whose photo is no longer on the site."""
     from urllib.parse import unquote
     links = [t for p in projects for t in p.get("thumbs", [])]
-    links += [x[k] for p in projects for x in p.get("beforeAfter", []) for k in ("beforeSmall", "afterSmall") if k in x]
+    links += [x[k] for p in projects for x in p.get("beforeAfter", []) + p.get("renders", []) for k in ("beforeSmall", "afterSmall") if k in x]
     links += [x["small"] for p in projects for x in p.get("stages", {}).get("items", []) if "small" in x]
     keep = {unquote(t.split("?", 1)[0])[len("../../thumbs/"):] for t in links}
     gone = 0
@@ -497,13 +500,15 @@ def update():
             ordered["thumbs"] = thumbs
         elif p.get("thumbs") and len(p["thumbs"]) == len(p["images"]):
             ordered["thumbs"] = p["thumbs"]
-        pairs = pairs_in(d, problems)
-        if pairs:
+        for key, pairs in (("beforeAfter", pairs_in(d, problems)),
+                           ("renders", pairs_in(d, problems, RENDERS, "render", "photo"))):
+            if not pairs:
+                continue
             for x in pairs:  # small copies for phones
                 small = thumbs_for([x["before"], x["after"]])
                 if small:
                     x["beforeSmall"], x["afterSmall"] = small
-            ordered["beforeAfter"] = pairs
+            ordered[key] = pairs
         stages = stages_in(d, problems)
         if stages:
             for x, small in zip(stages["items"], thumbs_for([x["src"] for x in stages["items"]]) or []):

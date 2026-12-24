@@ -58,7 +58,7 @@ def load_projects():
             for k in ("src", "small"):
                 if k in x:
                     x[k] = re.sub(r"^(\.\./)+", "", x[k])
-        for x in p.get("beforeAfter", []):
+        for x in p.get("beforeAfter", []) + p.get("renders", []):
             for k in ("before", "after", "beforeSmall", "afterSmall"):
                 if k in x:
                     x[k] = re.sub(r"^(\.\./)+", "", x[k])
@@ -179,7 +179,7 @@ def alt_text(p, n):
 
 
 BA_CSS = '<link rel="stylesheet" href="before-after.css?v=6">'
-BA_JS = '<script src="before-after.js?v=6"></script>'
+BA_JS = '<script src="before-after.js?v=7"></script>'
 
 
 def photo_src(big, small, w, wait=False):
@@ -190,19 +190,21 @@ def photo_src(big, small, w, wait=False):
     return f'{d}src="{esc(big)}" {d}srcset="{esc(small)} 960w, {esc(big)} {w}w" {d}sizes="(max-width: 600px) 300px, 1080px"'
 
 
-def slider(p, x, lazy=False, caption=None):
+def slider(p, x, lazy=False, caption=None, names=("Before", "After")):
     """One before / after slider (the same HTML as before-after.js writes on the Projects page)."""
     load = ' loading="lazy"' if lazy else ""
+    a, b = names
+    shows = "before photo" if a == "Before" else a.lower()
     return (f'<figure class="ba-fig{" ba-wide" if x["w"] > x["h"] * 1.15 else ""}">'
             f'<div class="ba" style="aspect-ratio:{x["w"]}/{x["h"]}">'
-            f'<img {photo_src(x["after"], x.get("afterSmall"), x["w"])} alt="{esc(x["name"])} after, {esc(p["title"])}"{load}>'
-            f'<span class="ba-b"><img {photo_src(x["before"], x.get("beforeSmall"), x["w"])} alt="{esc(x["name"])} before, {esc(p["title"])}"{load}></span>'
-            f'<span class="ba-tag b">Before</span><span class="ba-tag a">After</span>'
+            f'<img {photo_src(x["after"], x.get("afterSmall"), x["w"])} alt="{esc(x["name"])} {b.lower()}, {esc(p["title"])}"{load}>'
+            f'<span class="ba-b"><img {photo_src(x["before"], x.get("beforeSmall"), x["w"])} alt="{esc(x["name"])} {a.lower()}, {esc(p["title"])}"{load}></span>'
+            f'<span class="ba-tag b">{a}</span><span class="ba-tag a">{b}</span>'
             f'<span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span>'
             f'<input class="ba-range" type="range" min="0" max="100" value="50"'
-            f' aria-label="{esc(x["name"])}: how much of the before photo shows"></div>'
+            f' aria-label="{esc(x["name"])}: how much of the {shows} shows"></div>'
             f'<figcaption><span>{caption or esc(x["name"])}</span>'
-            f'<span class="ba-btns"><button type="button" class="ba-btn" data-to="100">Before</button><button type="button" class="ba-btn" data-to="0">After</button></span>'
+            f'<span class="ba-btns"><button type="button" class="ba-btn" data-to="100">{a}</button><button type="button" class="ba-btn" data-to="0">{b}</button></span>'
             f'</figcaption></figure>')
 
 
@@ -230,6 +232,13 @@ def stage_view(p, later=False):
 def before_after(p):
     figs = "\n".join("          " + slider(p, x) for x in p["beforeAfter"])
     return (f'        <section class="ba-set" id="before-after"><h2 class="ba-title">Before and after</h2>'
+            f'<div class="ba-grid">\n{figs}\n        </div></section>')
+
+
+def renders(p):
+    """The 3D render of a view and a photo of the finished place."""
+    figs = "\n".join("          " + slider(p, x, names=("Render", "Photo")) for x in p["renders"])
+    return (f'        <section class="ba-set" id="renders"><h2 class="ba-title">Render vs reality</h2>'
             f'<div class="ba-grid">\n{figs}\n        </div></section>')
 
 
@@ -277,7 +286,7 @@ def render(p, prev_p, next_p, chrome_parts):
         figures.insert(min(int(pos) - 1, len(figures)),
                        f'        <figure class="pp-text"><div class="slide-text">{text_html(texts[pos])}</div></figure>')
     ba_css = ba_js = ""
-    extras = [f(p) for key, f in (("stages", stages), ("beforeAfter", before_after)) if p.get(key)]
+    extras = [f(p) for key, f in (("stages", stages), ("beforeAfter", before_after), ("renders", renders)) if p.get(key)]
     if extras:  # after the cover photo
         figures[1:1] = extras
         ba_css = "\n  " + BA_CSS

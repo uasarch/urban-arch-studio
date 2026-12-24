@@ -1350,13 +1350,9 @@ window.PROJECTS = [
     },
     "images": [
       "../../assets/uploads/2025/09/a1.jpg",
-      "../../assets/uploads/2025/09/a2.jpg",
       "../../assets/uploads/2025/09/a3.jpg",
-      "../../assets/uploads/2025/09/a5.jpg",
       "../../assets/uploads/2025/09/a6.jpg",
-      "../../assets/uploads/2025/09/a7.jpg",
       "../../assets/uploads/2025/09/a8.jpg",
-      "../../assets/uploads/2025/09/a9.jpg",
       "../../assets/uploads/2025/09/a10.jpg",
       "../../assets/uploads/2025/09/a11.jpg",
       "../../assets/uploads/2025/09/a12.jpg",
@@ -1380,21 +1376,13 @@ window.PROJECTS = [
       "1000x600",
       "1000x600",
       "1000x600",
-      "1000x600",
-      "1000x600",
-      "1000x600",
-      "1000x600",
       "1000x600"
     ],
     "thumbs": [
       "../../thumbs/assets/uploads/2025/09/a1.jpg",
-      "../../thumbs/assets/uploads/2025/09/a2.jpg",
       "../../thumbs/assets/uploads/2025/09/a3.jpg",
-      "../../thumbs/assets/uploads/2025/09/a5.jpg",
       "../../thumbs/assets/uploads/2025/09/a6.jpg",
-      "../../thumbs/assets/uploads/2025/09/a7.jpg",
       "../../thumbs/assets/uploads/2025/09/a8.jpg",
-      "../../thumbs/assets/uploads/2025/09/a9.jpg",
       "../../thumbs/assets/uploads/2025/09/a10.jpg",
       "../../thumbs/assets/uploads/2025/09/a11.jpg",
       "../../thumbs/assets/uploads/2025/09/a12.jpg",
@@ -1404,6 +1392,44 @@ window.PROJECTS = [
       "../../thumbs/assets/uploads/2025/09/a15.jpg",
       "../../thumbs/assets/uploads/2025/09/a17.jpg",
       "../../thumbs/assets/uploads/2025/09/a18.jpg"
+    ],
+    "renders": [
+      {
+        "name": "Work area",
+        "before": "../../project-photos/a-bangani-and-associates-office/renders/1-work-area-render.jpg?v=a2f007d8",
+        "after": "../../project-photos/a-bangani-and-associates-office/renders/1-work-area-photo.jpg?v=4b338f62",
+        "w": 1600,
+        "h": 1171,
+        "beforeSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/1-work-area-render.jpg?v=a2f007d8",
+        "afterSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/1-work-area-photo.jpg?v=4b338f62"
+      },
+      {
+        "name": "Main cabin from outside",
+        "before": "../../project-photos/a-bangani-and-associates-office/renders/2-main-cabin-from-outside-render.jpg?v=f82b5127",
+        "after": "../../project-photos/a-bangani-and-associates-office/renders/2-main-cabin-from-outside-photo.jpg?v=54942a58",
+        "w": 1600,
+        "h": 1219,
+        "beforeSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/2-main-cabin-from-outside-render.jpg?v=f82b5127",
+        "afterSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/2-main-cabin-from-outside-photo.jpg?v=54942a58"
+      },
+      {
+        "name": "Teamwork wall",
+        "before": "../../project-photos/a-bangani-and-associates-office/renders/3-teamwork-wall-render.jpg?v=5318c289",
+        "after": "../../project-photos/a-bangani-and-associates-office/renders/3-teamwork-wall-photo.jpg?v=84dbf045",
+        "w": 1600,
+        "h": 1126,
+        "beforeSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/3-teamwork-wall-render.jpg?v=5318c289",
+        "afterSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/3-teamwork-wall-photo.jpg?v=84dbf045"
+      },
+      {
+        "name": "Main cabin",
+        "before": "../../project-photos/a-bangani-and-associates-office/renders/4-main-cabin-render.jpg?v=515e82f7",
+        "after": "../../project-photos/a-bangani-and-associates-office/renders/4-main-cabin-photo.jpg?v=29a030e7",
+        "w": 1600,
+        "h": 983,
+        "beforeSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/4-main-cabin-render.jpg?v=515e82f7",
+        "afterSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/4-main-cabin-photo.jpg?v=29a030e7"
+      }
     ],
     "folder": "a-bangani-and-associates-office"
   },
