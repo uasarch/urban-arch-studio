@@ -1438,32 +1438,26 @@ window.PROJECTS = [
         {
           "name": "Old office cleared",
           "date": "Jan 2022",
-          "src": "../../project-photos/a-bangani-and-associates-office/stages/1-2022-01-old-office-cleared.jpg?v=4a5c978c",
-          "small": "../../thumbs/project-photos/a-bangani-and-associates-office/stages/1-2022-01-old-office-cleared.jpg?v=4a5c978c"
+          "src": "../../project-photos/a-bangani-and-associates-office/stages/1-2022-01-old-office-cleared.jpg?v=dce5cf03",
+          "small": "../../thumbs/project-photos/a-bangani-and-associates-office/stages/1-2022-01-old-office-cleared.jpg?v=dce5cf03"
         },
         {
           "name": "Ceiling pipes",
           "date": "Feb 2022",
-          "src": "../../project-photos/a-bangani-and-associates-office/stages/2-2022-02-ceiling-pipes.jpg?v=aaf3f5c1",
-          "small": "../../thumbs/project-photos/a-bangani-and-associates-office/stages/2-2022-02-ceiling-pipes.jpg?v=aaf3f5c1"
+          "src": "../../project-photos/a-bangani-and-associates-office/stages/2-2022-02-ceiling-pipes.jpg?v=03aa782e",
+          "small": "../../thumbs/project-photos/a-bangani-and-associates-office/stages/2-2022-02-ceiling-pipes.jpg?v=03aa782e"
         },
         {
           "name": "Shelves and glass",
           "date": "Jun 2022",
-          "src": "../../project-photos/a-bangani-and-associates-office/stages/3-2022-06-shelves-and-glass.jpg?v=1ce392fe",
-          "small": "../../thumbs/project-photos/a-bangani-and-associates-office/stages/3-2022-06-shelves-and-glass.jpg?v=1ce392fe"
-        },
-        {
-          "name": "Walls painted",
-          "date": "Jun 2022",
-          "src": "../../project-photos/a-bangani-and-associates-office/stages/4-2022-06-walls-painted.jpg?v=18000378",
-          "small": "../../thumbs/project-photos/a-bangani-and-associates-office/stages/4-2022-06-walls-painted.jpg?v=18000378"
+          "src": "../../project-photos/a-bangani-and-associates-office/stages/3-2022-06-shelves-and-glass.jpg?v=ce90215b",
+          "small": "../../thumbs/project-photos/a-bangani-and-associates-office/stages/3-2022-06-shelves-and-glass.jpg?v=ce90215b"
         },
         {
           "name": "Finished and in use",
           "date": "May 2023",
-          "src": "../../project-photos/a-bangani-and-associates-office/stages/5-2023-05-finished-and-in-use.jpg?v=e91ed121",
-          "small": "../../thumbs/project-photos/a-bangani-and-associates-office/stages/5-2023-05-finished-and-in-use.jpg?v=e91ed121"
+          "src": "../../project-photos/a-bangani-and-associates-office/stages/4-2023-05-finished-and-in-use.jpg?v=e91ed121",
+          "small": "../../thumbs/project-photos/a-bangani-and-associates-office/stages/4-2023-05-finished-and-in-use.jpg?v=e91ed121"
         }
       ]
     },
