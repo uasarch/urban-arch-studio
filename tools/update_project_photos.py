@@ -413,7 +413,10 @@ def thumbs_for(images):
 def remove_old_thumbs(projects):
     """Delete small copies whose photo is no longer on the site."""
     from urllib.parse import unquote
-    keep = {unquote(t.split("?", 1)[0])[len("../../thumbs/"):] for p in projects for t in p.get("thumbs", [])}
+    links = [t for p in projects for t in p.get("thumbs", [])]
+    links += [x[k] for p in projects for x in p.get("beforeAfter", []) for k in ("beforeSmall", "afterSmall") if k in x]
+    links += [x["small"] for p in projects for x in p.get("stages", {}).get("items", []) if "small" in x]
+    keep = {unquote(t.split("?", 1)[0])[len("../../thumbs/"):] for t in links}
     gone = 0
     for t in THUMBS.rglob("*") if THUMBS.exists() else []:
         if t.is_file() and t.relative_to(THUMBS).as_posix() not in keep:
@@ -496,9 +499,15 @@ def update():
             ordered["thumbs"] = p["thumbs"]
         pairs = pairs_in(d, problems)
         if pairs:
+            for x in pairs:  # small copies for phones
+                small = thumbs_for([x["before"], x["after"]])
+                if small:
+                    x["beforeSmall"], x["afterSmall"] = small
             ordered["beforeAfter"] = pairs
         stages = stages_in(d, problems)
         if stages:
+            for x, small in zip(stages["items"], thumbs_for([x["src"] for x in stages["items"]]) or []):
+                x["small"] = small
             ordered["stages"] = stages
         ordered["folder"] = name
         result.append(ordered)

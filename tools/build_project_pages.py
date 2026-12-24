@@ -55,9 +55,13 @@ def load_projects():
         # paths in projects.js are written for options/option-b/; make them site-root paths
         p["images"] = [re.sub(r"^(\.\./)+", "", u) for u in p.get("images", [])]
         for x in p.get("stages", {}).get("items", []):
-            x["src"] = re.sub(r"^(\.\./)+", "", x["src"])
+            for k in ("src", "small"):
+                if k in x:
+                    x[k] = re.sub(r"^(\.\./)+", "", x[k])
         for x in p.get("beforeAfter", []):
-            x["before"], x["after"] = (re.sub(r"^(\.\./)+", "", x[k]) for k in ("before", "after"))
+            for k in ("before", "after", "beforeSmall", "afterSmall"):
+                if k in x:
+                    x[k] = re.sub(r"^(\.\./)+", "", x[k])
         p["thumbs"] = [re.sub(r"^(\.\./)+", "", u) for u in p.get("thumbs", [])]
     return projects
 
@@ -174,8 +178,16 @@ def alt_text(p, n):
     return f"{p['title']}{where}: photo {n + 1}"
 
 
-BA_CSS = '<link rel="stylesheet" href="before-after.css?v=5">'
-BA_JS = '<script src="before-after.js?v=5"></script>'
+BA_CSS = '<link rel="stylesheet" href="before-after.css?v=6">'
+BA_JS = '<script src="before-after.js?v=6"></script>'
+
+
+def photo_src(big, small, w, wait=False):
+    """The photo of a slider or stage: phones get the small copy. wait: before-after.js fetches it when needed."""
+    d = "data-" if wait else ""
+    if not small:
+        return f'{d}src="{esc(big)}"'
+    return f'{d}src="{esc(big)}" {d}srcset="{esc(small)} 960w, {esc(big)} {w}w" {d}sizes="(max-width: 600px) 300px, 1080px"'
 
 
 def slider(p, x, lazy=False, caption=None):
@@ -183,8 +195,8 @@ def slider(p, x, lazy=False, caption=None):
     load = ' loading="lazy"' if lazy else ""
     return (f'<figure class="ba-fig{" ba-wide" if x["w"] > x["h"] * 1.15 else ""}">'
             f'<div class="ba" style="aspect-ratio:{x["w"]}/{x["h"]}">'
-            f'<img src="{esc(x["after"])}" alt="{esc(x["name"])} after, {esc(p["title"])}"{load}>'
-            f'<img class="ba-b" src="{esc(x["before"])}" alt="{esc(x["name"])} before, {esc(p["title"])}"{load}>'
+            f'<img {photo_src(x["after"], x.get("afterSmall"), x["w"])} alt="{esc(x["name"])} after, {esc(p["title"])}"{load}>'
+            f'<span class="ba-b"><img {photo_src(x["before"], x.get("beforeSmall"), x["w"])} alt="{esc(x["name"])} before, {esc(p["title"])}"{load}></span>'
             f'<span class="ba-tag b">Before</span><span class="ba-tag a">After</span>'
             f'<span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span>'
             f'<input class="ba-range" type="range" min="0" max="100" value="50"'
@@ -199,7 +211,7 @@ def stage_view(p, later=False):
     later: only the first photo loads with the page, before-after.js gets the others when they are needed."""
     s = p["stages"]
     n = len(s["items"])
-    imgs = "".join(f'<img{" class=" + chr(34) + "on" + chr(34) if i == 0 else ""} {"data-src" if later and i else "src"}="{esc(x["src"])}"'
+    imgs = "".join(f'<img{" class=" + chr(34) + "on" + chr(34) if i == 0 else ""} {photo_src(x["src"], x.get("small"), s["w"], later and i > 0)}'
                    f' alt="{esc(x["name"])}, {esc(x["date"])}, {esc(p["title"])}" loading="lazy">'
                    for i, x in enumerate(s["items"]))
     steps = "".join(f'<li><button type="button" class="st-step{" on" if i == 0 else ""}"'

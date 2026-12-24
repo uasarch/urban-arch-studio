@@ -5,11 +5,15 @@
 .ba-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 16px; }
 .ba-grid .ba-fig { margin: 0; background: none; }
 .ba-grid .ba-wide, .ba-grid .ba-fig:only-child { grid-column: 1 / -1; }
-.ba { --p: 50%; position: relative; overflow: hidden; background: var(--tint); cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ba { position: relative; overflow: hidden; background: var(--tint); cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .ba-set .ba img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.ba-set .ba .ba-b { clip-path: inset(0 calc(100% - var(--p)) 0 0); }
-.ba-line { position: absolute; top: 0; bottom: 0; left: var(--p); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
-.ba-line i { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: #fff; color: #010c11; font-size: .95rem; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+/* The before photo sits in a window that moves over the after photo, while the photo in it moves back by the same amount.
+   Moving is all that happens (no photo is painted again), so it stays smooth on phones; before-after.js sets the three transforms. */
+.ba-b { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transform: translate3d(-50%,0,0); will-change: transform; }
+.ba-set .ba .ba-b img { transform: translate3d(50%,0,0); will-change: transform; }
+.ba-line { position: absolute; inset: 0; pointer-events: none; transform: translate3d(50%,0,0); will-change: transform; }
+.ba-line::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #fff; }
+.ba-line i { position: absolute; top: 50%; left: 0; display: grid; place-items: center; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: #fff; color: #010c11; font-size: .95rem; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
 .ba-tag { position: absolute; top: 14px; padding: 5px 12px; border-radius: 999px; background: rgba(1,12,17,.72); color: #fff; font-size: .82rem; line-height: 1.4; pointer-events: none; }
 .ba-tag.b { left: 14px; }
 .ba-tag.a { right: 14px; }
@@ -18,9 +22,6 @@
 .ba:has(.ba-range:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
 .ba-fig figcaption { margin-top: 8px; font-size: .92rem; color: var(--text); }
 @media (max-width: 600px) { .ba-grid { grid-template-columns: 1fr; } .ba-line i { width: 44px; height: 44px; margin: -22px 0 0 -22px; } }
-/* The line slides when a button or a tap moves it */
-@property --p { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
-.ba.glide { transition: --p .45s ease; }
 .ba-btns, .st-ctl { display: none; }
 @media (max-width: 900px) { /* phones: Before and After buttons under the photo, on the thumb's side */
   .ba-fig figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
@@ -33,9 +34,11 @@
 }
 /* The stages of the work, seen from one spot (project-photos/<project>/stages/) */
 .st-view { position: relative; overflow: hidden; background: var(--tint); cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.st-set .st-view img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
+.st-set .st-view img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; opacity: 0; }
 .st-set .st-view img.on { opacity: 1; }
 .st-set .st-view img[data-src] { visibility: hidden; } /* not fetched yet */
+.st-view img.near { will-change: opacity; }
+.ba-set .ba img, .ba-set .st-view img { transition: none; } /* they follow the finger; the Projects page slows its photos down */
 .st-steps { display: grid; grid-template-columns: repeat(var(--n), 1fr); margin: 0; padding: 0; list-style: none; }
 .st-step { position: relative; display: block; width: 100%; min-height: 48px; padding: 30px 6px 6px 0; border: 0; background: none; color: var(--text); font: 400 .82rem/1.35 var(--body, inherit); text-align: left; cursor: pointer; }
 .st-step::before { content: ""; position: absolute; top: 18px; left: 0; right: 0; height: 2px; background: var(--line); }
@@ -59,7 +62,6 @@ li:last-child > .st-step::before { display: none; }
   .st-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .st-step b, .st-step span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-@media (prefers-reduced-motion: reduce) { .st-set .st-view img, .ba.glide { transition: none; } }
 /* Sliders and stages outside the project pages: home page, service pages, Urban Voices, before-after/ */
 .tr-home { max-width: min(1080px, 112vh); margin: 96px auto 0; }
 .tr-title { font-size: clamp(1.6rem, 2.8vw, 2.3rem); line-height: 1.15; text-wrap: balance; }

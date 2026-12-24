@@ -1,96 +1,187 @@
 /* Before / after slider. uasBeforeAfter(project) gives its HTML for the project view on the Projects page
-   (tools/build_project_pages.py writes the same HTML into the project pages); the rest moves the handle. */
+   (tools/build_project_pages.py writes the same HTML into the project pages); the rest moves the line and the stages. */
 (() => {
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  window.uasBeforeAfter = p => (p.beforeAfter || []).length ? `<section class="ba-set" id="before-after"><h3 class="ba-title">Before and after</h3><div class="ba-grid">${p.beforeAfter.map(x => `
-    <figure class="ba-fig${x.w > x.h * 1.15 ? ' ba-wide' : ''}"><div class="ba" style="aspect-ratio:${x.w}/${x.h}"><img src="${esc(x.after)}" alt="${esc(x.name)} after, ${esc(p.title)}"><img class="ba-b" src="${esc(x.before)}" alt="${esc(x.name)} before, ${esc(p.title)}"><span class="ba-tag b">Before</span><span class="ba-tag a">After</span><span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span><input class="ba-range" type="range" min="0" max="100" value="50" aria-label="${esc(x.name)}: how much of the before photo shows"></div><figcaption><span>${esc(x.name)}</span><span class="ba-btns"><button type="button" class="ba-btn" data-to="100">Before</button><button type="button" class="ba-btn" data-to="0">After</button></span></figcaption></figure>`).join('')}</div></section>` : '';
+  // phones get the small copy of a photo
+  const from = (big, small, w) => `src="${esc(big)}"` + (small ? ` srcset="${esc(small.replace(/^(\.\.\/)+/, ''))} 960w, ${esc(big)} ${w}w" sizes="(max-width: 600px) 300px, 1080px"` : '');
+  const soon = () => { setTimeout(() => wire()); return ''; }; // once the HTML is in the page
+  window.uasBeforeAfter = p => (p.beforeAfter || []).length ? soon() + `<section class="ba-set" id="before-after"><h3 class="ba-title">Before and after</h3><div class="ba-grid">${p.beforeAfter.map(x => `
+    <figure class="ba-fig${x.w > x.h * 1.15 ? ' ba-wide' : ''}"><div class="ba" style="aspect-ratio:${x.w}/${x.h}"><img ${from(x.after, x.afterSmall, x.w)} alt="${esc(x.name)} after, ${esc(p.title)}"><span class="ba-b"><img ${from(x.before, x.beforeSmall, x.w)} alt="${esc(x.name)} before, ${esc(p.title)}"></span><span class="ba-tag b">Before</span><span class="ba-tag a">After</span><span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span><input class="ba-range" type="range" min="0" max="100" value="50" aria-label="${esc(x.name)}: how much of the before photo shows"></div><figcaption><span>${esc(x.name)}</span><span class="ba-btns"><button type="button" class="ba-btn" data-to="100">Before</button><button type="button" class="ba-btn" data-to="0">After</button></span></figcaption></figure>`).join('')}</div></section>` : '';
 
   // the stages of the work, seen from one spot
-  window.uasStages = p => p.stages ? `<section class="ba-set st-set" id="stages"><h3 class="ba-title">How it was built</h3><div class="st"><div class="st-view" style="aspect-ratio:${p.stages.w}/${p.stages.h}">${p.stages.items.map((x, i) => `<img${i ? '' : ' class="on"'} src="${esc(x.src)}" alt="${esc(x.name)}, ${esc(x.date)}, ${esc(p.title)}" loading="lazy">`).join('')}<span class="ba-tag b st-now">${esc(p.stages.items[0].name)}, ${esc(p.stages.items[0].date)}</span></div><ol class="st-steps" style="--n:${p.stages.items.length}">${p.stages.items.map((x, i) => `<li><button type="button" class="st-step${i ? '' : ' on'}"${i ? '' : ' aria-current="step"'}><b>${esc(x.name)}</b><span>${esc(x.date)}</span></button></li>`).join('')}</ol><div class="st-ctl"><p class="st-cap" aria-live="polite"><b>${esc(p.stages.items[0].name)}</b><span>${esc(p.stages.items[0].date)}, 1 of ${p.stages.items.length}</span></p><button type="button" class="st-go" data-by="-1" aria-label="Previous stage" aria-disabled="true"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button><button type="button" class="st-go" data-by="1" aria-label="Next stage"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div></div></section>` : '';
+  window.uasStages = p => p.stages ? soon() + `<section class="ba-set st-set" id="stages"><h3 class="ba-title">How it was built</h3><div class="st"><div class="st-view" style="aspect-ratio:${p.stages.w}/${p.stages.h}">${p.stages.items.map((x, i) => `<img${i ? '' : ' class="on"'} ${from(x.src, x.small, p.stages.w)} alt="${esc(x.name)}, ${esc(x.date)}, ${esc(p.title)}" loading="lazy">`).join('')}<span class="ba-tag b st-now">${esc(p.stages.items[0].name)}, ${esc(p.stages.items[0].date)}</span></div><ol class="st-steps" style="--n:${p.stages.items.length}">${p.stages.items.map((x, i) => `<li><button type="button" class="st-step${i ? '' : ' on'}"${i ? '' : ' aria-current="step"'}><b>${esc(x.name)}</b><span>${esc(x.date)}</span></button></li>`).join('')}</ol><div class="st-ctl"><p class="st-cap" aria-live="polite"><b>${esc(p.stages.items[0].name)}</b><span>${esc(p.stages.items[0].date)}, 1 of ${p.stages.items.length}</span></p><button type="button" class="st-go" data-by="-1" aria-label="Previous stage" aria-disabled="true"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button><button type="button" class="st-go" data-by="1" aria-label="Next stage"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div></div></section>` : '';
 
-  // photos that wait (home page): the one shown and its neighbours are fetched when needed
-  const fetchNear = (st, n) => st.querySelectorAll('.st-view img').forEach((im, i) => {
-    if (im.dataset.src && Math.abs(i - n) <= 1) { im.src = im.dataset.src; im.removeAttribute('data-src'); }
-  });
-  if ('IntersectionObserver' in window) {
-    const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); fetchNear(e.target.parentNode, 0); } }), { threshold: .4 });
-    document.querySelectorAll('.st-view').forEach(v => { if (v.querySelector('img[data-src]')) seen.observe(v); });
-  }
-  const stage = (st, n) => {
-    const steps = [...st.querySelectorAll('.st-step')];
-    n = Math.min(steps.length - 1, Math.max(0, n));
-    if (steps[n].getAttribute('aria-current')) return;
-    fetchNear(st, n);
-    st.querySelectorAll('.st-view img').forEach((im, i) => im.classList.toggle('on', i <= n)); // each photo covers the one before
-    steps.forEach((b, i) => {
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* Where a slider or a set of stages stands: pos is 0 to 100 for a slider (how much of the before photo shows),
+     and the number of the stage, with everything in between, for the stages. */
+  const all = new WeakMap();
+  const state = el => {
+    let s = all.get(el);
+    if (s) return s;
+    if (el.classList.contains('ba')) {
+      const b = el.querySelector('.ba-b');
+      s = { el, slider: true, max: 100, pos: 50, b, bi: b.firstElementChild, line: el.querySelector('.ba-line'), range: el.querySelector('.ba-range'),
+        tb: el.querySelector('.ba-tag.b'), ta: el.querySelector('.ba-tag.a'), btns: [...el.parentNode.querySelectorAll('.ba-btn')] };
+    } else {
+      const st = el.parentNode, imgs = [...el.querySelectorAll('img')];
+      s = { el, imgs, max: imgs.length - 1, pos: 0, n: 0, st, steps: [...st.querySelectorAll('.st-step')], go: [...st.querySelectorAll('.st-go')],
+        now: st.querySelector('.st-now'), cap: st.querySelector('.st-cap b'), date: st.querySelector('.st-cap span') };
+      imgs.forEach(im => im.addEventListener('load', () => draw(s, s.pos)));
+    }
+    s.to = s.pos;
+    all.set(el, s);
+    return s;
+  };
+
+  const draw = (s, v) => {
+    s.pos = v = clamp(v, 0, s.max);
+    if (s.slider) {
+      s.b.style.transform = `translate3d(${v - 100}%,0,0)`;
+      s.bi.style.transform = `translate3d(${100 - v}%,0,0)`;
+      s.line.style.transform = `translate3d(${v}%,0,0)`;
+      // a label goes away once its photo is (almost) covered
+      const zone = v < 15 ? 'a' : v > 85 ? 'b' : '';
+      if (zone !== s.zone) { s.zone = zone; s.tb.style.visibility = zone === 'a' ? 'hidden' : ''; s.ta.style.visibility = zone === 'b' ? 'hidden' : ''; }
+      const at = v < 2 ? 0 : v > 98 ? 100 : -1;
+      if (at !== s.at) { s.at = at; s.btns.forEach(b => b.setAttribute('aria-pressed', +b.dataset.to === at)); }
+      return;
+    }
+    // each photo comes in over the one before; one that is still on its way stays out until it is there
+    s.imgs.forEach((im, i) => {
+      const o = i && !(im.complete && im.naturalWidth) ? 0 : clamp(v - i + 1, 0, 1);
+      if (o !== im._o) { im._o = o; im.style.opacity = o; }
+    });
+  };
+
+  // the names, dots and arrows of the stage that is (about to be) shown
+  const label = (s, n) => {
+    if (n === s.n) return;
+    s.n = n;
+    fetchNear(s, n, 2);
+    s.imgs.forEach((im, i) => im.classList.toggle('on', i <= n));
+    s.steps.forEach((b, i) => {
       b.classList.toggle('on', i <= n);
       if (i === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
     });
-    const name = steps[n].querySelector('b').textContent, date = steps[n].querySelector('span').textContent;
-    st.querySelector('.st-now').textContent = `${name}, ${date}`;
-    st.querySelector('.st-cap b').textContent = name;
-    st.querySelector('.st-cap span').textContent = `${date}, ${n + 1} of ${steps.length}`;
-    st.querySelectorAll('.st-go').forEach(b => b.setAttribute('aria-disabled', b.dataset.by < 0 ? n === 0 : n === steps.length - 1));
+    const name = s.steps[n].querySelector('b').textContent, date = s.steps[n].querySelector('span').textContent;
+    s.now.textContent = `${name}, ${date}`;
+    s.cap.textContent = name;
+    s.date.textContent = `${date}, ${n + 1} of ${s.steps.length}`;
+    s.go.forEach(b => b.setAttribute('aria-disabled', b.dataset.by < 0 ? n === 0 : n === s.max));
   };
-  const stageNow = st => [...st.querySelectorAll('.st-step')].findIndex(b => b.getAttribute('aria-current'));
-  document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('.st-step');
-    if (b) stage(b.closest('.st'), [...b.closest('.st').querySelectorAll('.st-step')].indexOf(b));
-    const go = e.target.closest && e.target.closest('.st-go'); // phones: the two arrows under the photo
-    if (go) stage(go.closest('.st'), stageNow(go.closest('.st')) + +go.dataset.by);
-    const to = e.target.closest && e.target.closest('.ba-btn'); // phones: the Before and After buttons
-    if (to) glide(to.closest('.ba-fig').querySelector('.ba'), +to.dataset.to);
+
+  // photos are fetched, and made ready to show, before they are needed; otherwise the first look at each one hangs a little
+  const fetchNear = (s, n, by) => s.imgs.forEach((im, i) => {
+    if (Math.abs(i - n) > by || im.classList.contains('near')) return;
+    im.classList.add('near');
+    im.loading = 'eager';
+    if (im.dataset.srcset) { im.sizes = im.dataset.sizes; im.srcset = im.dataset.srcset; im.removeAttribute('data-srcset'); im.removeAttribute('data-sizes'); }
+    if (im.dataset.src) { im.src = im.dataset.src; im.removeAttribute('data-src'); }
+    im.decode().catch(() => {});
   });
 
-  const set = (ba, v) => {
-    v = Math.min(100, Math.max(0, v));
-    ba.style.setProperty('--p', v + '%');
-    ba.querySelector('.ba-range').value = v;
-    // a label goes away once its photo is (almost) covered
-    ba.querySelector('.ba-tag.b').style.visibility = v < 15 ? 'hidden' : '';
-    ba.querySelector('.ba-tag.a').style.visibility = v > 85 ? 'hidden' : '';
-    ba.parentNode.querySelectorAll('.ba-btn').forEach(b => b.setAttribute('aria-pressed', Math.abs(v - b.dataset.to) < 2));
+  // moves there by itself, fast at first and slowing down
+  const stop = s => { cancelAnimationFrame(s.raf); s.raf = 0; };
+  const glide = (s, to, ms = 420) => {
+    stop(s);
+    s.to = to = clamp(to, 0, s.max);
+    if (s.slider) s.range.value = to; else label(s, to);
+    const a = s.pos;
+    if (still.matches || a === to) { draw(s, to); return; }
+    let t0 = 0;
+    const step = t => {
+      t0 = t0 || t;
+      const k = Math.min(1, (t - t0) / ms);
+      draw(s, k < 1 ? a + (to - a) * (1 - (1 - k) ** 3) : to);
+      s.raf = k < 1 ? requestAnimationFrame(step) : 0;
+    };
+    s.raf = requestAnimationFrame(step);
   };
-  const glide = (ba, v) => { ba.classList.add('glide'); set(ba, v); }; // the line slides there instead of jumping
-  const at = (ba, x) => { const r = ba.getBoundingClientRect(); set(ba, (x - r.left) / r.width * 100); };
-  // dragging across the stages photo goes through them from left to right
-  const stageAt = (view, x) => { const r = view.getBoundingClientRect(), n = view.querySelectorAll('img').length; stage(view.parentNode, Math.floor((x - r.left) / r.width * n)); };
-  const move = (el, x) => (el.classList.contains('ba') ? at : stageAt)(el, x);
-  /* A finger: nothing moves until it clearly goes sideways, so scrolling the page over a photo leaves it alone.
-     Then the line follows from where it was (no need to grab the handle or reach the edge of the screen);
-     on the stages, a swipe to the left is the next stage, a longer swipe goes further. */
-  const STEP = 70;
-  const finger = e => {
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.on) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
-      if (Math.abs(dy) >= Math.abs(dx)) { drag = null; return; }
-      drag.on = true; drag.x = e.clientX;
-      drag.ba.classList.remove('glide');
-      return;
-    }
-    if (drag.ba.classList.contains('ba')) set(drag.ba, drag.from + dx / drag.ba.clientWidth * 100);
-    else stage(drag.ba.parentNode, drag.from - Math.round(dx / STEP));
+
+  document.addEventListener('click', e => {
+    const hit = q => e.target.closest && e.target.closest(q);
+    const view = b => state(b.closest('.st').querySelector('.st-view'));
+    const b = hit('.st-step');
+    if (b) { const s = view(b); glide(s, s.steps.indexOf(b), 500); }
+    const go = hit('.st-go'); // phones: the two arrows under the photo
+    if (go) { const s = view(go); glide(s, clamp(s.n + +go.dataset.by, 0, s.max), 500); }
+    const to = hit('.ba-btn'); // phones: the Before and After buttons
+    if (to) glide(state(to.closest('.ba-fig').querySelector('.ba')), +to.dataset.to, 500);
+  });
+
+  /* A finger: nothing moves until it goes sideways, so scrolling the page over a photo leaves it alone.
+     Then the line follows from where it was (no need to grab the handle or reach the edge of the screen), and the
+     stages blend into each other under the finger (to the left is later). Let go, and it runs on softly.
+     The mouse: the line comes to it; across the stages photo, the stages go from left to right. */
+  let drag = null, frame = 0;
+  const follow = () => { // once per picture the screen shows, however often the finger reports
+    frame = 0;
+    if (!drag || !drag.on) return;
+    const s = drag.s, x = drag.now;
+    if (!drag.mouse) {
+      draw(s, drag.from + (s.slider ? (x - drag.x) / drag.w * 100 : (drag.x - x) / drag.step));
+      if (!s.slider) label(s, Math.round(s.pos));
+    } else if (s.slider) draw(s, (x - drag.left) / drag.w * 100);
+    else { const n = clamp(Math.floor((x - drag.left) / drag.w * (s.max + 1)), 0, s.max); if (n !== s.to) glide(s, n, 500); }
   };
-  let drag = null;
+  const later = () => { frame = frame || requestAnimationFrame(follow); };
   document.addEventListener('pointerdown', e => {
-    const ba = e.target.closest && e.target.closest('.ba, .st-view');
-    if (!ba || e.button) return;
-    const mouse = e.pointerType === 'mouse', slider = ba.classList.contains('ba');
-    drag = { ba, id: e.pointerId, mouse, x: e.clientX, y: e.clientY, from: slider ? +ba.querySelector('.ba-range').value : stageNow(ba.parentNode) };
-    if (mouse) { ba.setPointerCapture(e.pointerId); e.preventDefault(); ba.classList.remove('glide'); move(ba, e.clientX); }
+    const el = e.target.closest && e.target.closest('.ba, .st-view');
+    if (!el || e.button || drag) return;
+    const s = state(el), r = el.getBoundingClientRect(), mouse = e.pointerType === 'mouse';
+    drag = { s, id: e.pointerId, mouse, on: mouse, x: e.clientX, y: e.clientY, now: e.clientX, left: r.left, w: r.width, step: clamp(r.width / 3.5, 90, 200), seen: [] };
+    if (mouse) { el.setPointerCapture(e.pointerId); e.preventDefault(); if (s.slider) stop(s); later(); }
   });
-  document.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) drag.mouse ? move(drag.ba, e.clientX) : finger(e); });
-  document.addEventListener('pointerup', e => { 
+  document.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
-    if (drag.mouse) move(drag.ba, e.clientX);
-    else if (!drag.on && drag.ba.classList.contains('ba')) { // a tap: the line slides to the finger
-      const r = drag.ba.getBoundingClientRect(); glide(drag.ba, (e.clientX - r.left) / r.width * 100);
+    drag.now = e.clientX;
+    if (!drag.on) {
+      const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
+      drag.far = drag.far || Math.max(dx, dy) > 8; // more than a tap
+      if (dx < 6 || dx < dy * .8) return; // (going up or down, the page scrolls and the browser ends this)
+      stop(drag.s);
+      drag.on = true;
+      drag.x = e.clientX;
+      drag.from = drag.s.pos;
+      if (!drag.s.slider) fetchNear(drag.s, drag.s.n, 3);
     }
-    drag = null;
+    drag.seen.push([e.timeStamp, e.clientX]);
+    if (drag.seen.length > 12) drag.seen.shift();
+    later();
   });
-  document.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) drag = null; });
-  document.addEventListener('input', e => { if (e.target.matches('.ba-range')) e.target.closest('.ba').classList.remove('glide'), set(e.target.closest('.ba'), +e.target.value); });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag, s = d.s, tap = e.type === 'pointerup' && !d.on && !d.far;
+    if (d.on) { cancelAnimationFrame(frame); follow(); }
+    drag = null;
+    if (tap && s.slider) glide(s, (e.clientX - d.left) / d.w * 100); // the line slides to the finger
+    if (!d.on) return;
+    if (d.mouse) { if (s.slider) s.range.value = s.to = s.pos; return; }
+    // the speed just before letting go, in points per millisecond; a finger that has stopped first has none
+    const recent = d.seen.filter(p => e.timeStamp - p[0] < 160), a = recent[0], b = recent[recent.length - 1];
+    const v = a && e.timeStamp - b[0] < 80 && b[0] - a[0] > 8 ? (b[1] - a[1]) / (b[0] - a[0]) : 0;
+    if (s.slider) glide(s, s.pos + (Math.abs(v) > .15 ? v * 130 / d.w * 100 : 0), 480);
+    else glide(s, v < -.25 ? Math.ceil(s.pos) : v > .25 ? Math.floor(s.pos) : Math.round(s.pos + (s.pos > d.from ? .2 : -.2)), 380);
+  };
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+  document.addEventListener('input', e => { if (e.target.matches('.ba-range')) { const s = state(e.target.closest('.ba')); stop(s); draw(s, +e.target.value); } });
+
+  // every slider and set of stages: the page stays put while a finger moves it, and its photos are made ready in time
+  const near = 'IntersectionObserver' in window && new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    near.unobserve(e.target);
+    if (e.target.classList.contains('ba')) e.target.querySelectorAll('img').forEach(im => { im.loading = 'eager'; im.decode().catch(() => {}); });
+    else fetchNear(state(e.target), state(e.target).n, 1);
+  }), { rootMargin: '300px 0px' });
+  const wire = () => document.querySelectorAll('.ba:not([data-on]), .st-view:not([data-on])').forEach(el => {
+    el.dataset.on = '';
+    el.addEventListener('touchmove', e => { if (drag && drag.on && e.cancelable) e.preventDefault(); }, { passive: false });
+    if (near) near.observe(el); else if (!el.classList.contains('ba')) fetchNear(state(el), 0, 99);
+  });
+  wire();
 
   // the Before and after page: Homes, Clinics, Buildings (before-after/#clinics opens one group)
   const btns = [...document.querySelectorAll('[data-tr]')];
