@@ -1,0 +1,22 @@
+# The photo beside the client login (portal.html). A different one shows each time the page is opened, in this order.
+#   One line per project:  folder name: photo, photo
+#   Projects with a Pin are left out by themselves. Don't list photos that are also in the home page slideshow.
+#   The photo fills a tall space: choose photos at least 900 dots high that still look right with the sides cut off.
+# After a change, run the projects update.
+
+2bhk-residence-lalpur: 01.jpg
+oak-forest: 01.jpg
+3bhk-residence-mulund-west: 06.jpg
+vishakhapatnam-project: 01.jpg
+4bhk-residence-goregaon-west: 05.jpg
+sdm-house: 01.jpg
+garments-showroom-bandra-west: 01.jpg
+rameshwaram-gardens: 04.jpg
+2bhk-residence-lower-parel: 02.jpg
+bhagat-bhavan: 01.jpg
+pharmacy-dashmesh: 01.jpg
+oak-elegance-landscape: 03.jpg
+guest-house-borivali-east: 04.jpg
+outhouse-tharpakna: 01.jpg
+aranya-restaurant: 02.jpg
+rv-community-center: 03.jpg

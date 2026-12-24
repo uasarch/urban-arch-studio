@@ -36,7 +36,37 @@
   <main>
     <!-- Log in -->
     <section class="pt-login" id="loginView">
-      <div class="pt-login-photo" aria-hidden="true"><img src="assets/uploads/2025/09/2-26.jpg" alt=""></div>
+      <div class="pt-login-photo" aria-hidden="true"><img alt=""></div>
+      <script>
+      // a different photo each time the page is opened; the list is written by tools/build_project_pages.py from tools/login-photos.txt
+      (() => {
+        const photos = [
+          ["project-photos/2bhk-residence-lalpur/01.jpg?v=11f88d6d", "thumbs/project-photos/2bhk-residence-lalpur/01.jpg?v=11f88d6d"],
+          ["project-photos/oak-forest/01.jpg?v=751edc24", "thumbs/project-photos/oak-forest/01.jpg?v=751edc24"],
+          ["project-photos/3bhk-residence-mulund-west/06.jpg?v=c0716950", "thumbs/project-photos/3bhk-residence-mulund-west/06.jpg?v=c0716950"],
+          ["project-photos/vishakhapatnam-project/01.jpg?v=008c4920", "thumbs/project-photos/vishakhapatnam-project/01.jpg?v=008c4920"],
+          ["project-photos/4bhk-residence-goregaon-west/05.jpg?v=dae90bc8", "thumbs/project-photos/4bhk-residence-goregaon-west/05.jpg?v=dae90bc8"],
+          ["project-photos/sdm-house/01.jpg?v=6b538085", "thumbs/project-photos/sdm-house/01.jpg?v=6b538085"],
+          ["project-photos/garments-showroom-bandra-west/01.jpg?v=2e6d0446", "thumbs/project-photos/garments-showroom-bandra-west/01.jpg?v=2e6d0446"],
+          ["project-photos/rameshwaram-gardens/04.jpg?v=b742cb7b", "thumbs/project-photos/rameshwaram-gardens/04.jpg?v=b742cb7b"],
+          ["project-photos/2bhk-residence-lower-parel/02.jpg?v=e0a6fce6", "thumbs/project-photos/2bhk-residence-lower-parel/02.jpg?v=e0a6fce6"],
+          ["project-photos/bhagat-bhavan/01.jpg?v=dac8f8f2", "thumbs/project-photos/bhagat-bhavan/01.jpg?v=dac8f8f2"],
+          ["project-photos/pharmacy-dashmesh/01.jpg?v=cc31883f", "thumbs/project-photos/pharmacy-dashmesh/01.jpg?v=cc31883f"],
+          ["project-photos/oak-elegance-landscape/03.jpg?v=948619dc", "thumbs/project-photos/oak-elegance-landscape/03.jpg?v=948619dc"],
+          ["project-photos/guest-house-borivali-east/04.jpg?v=8bd7e8ad", "thumbs/project-photos/guest-house-borivali-east/04.jpg?v=8bd7e8ad"],
+          ["project-photos/outhouse-tharpakna/01.jpg?v=1c454be5", "thumbs/project-photos/outhouse-tharpakna/01.jpg?v=1c454be5"],
+          ["project-photos/aranya-restaurant/02.jpg?v=e82f6650", "thumbs/project-photos/aranya-restaurant/02.jpg?v=e82f6650"],
+          ["project-photos/rv-community-center/03.jpg?v=b5d5e385", "thumbs/project-photos/rv-community-center/03.jpg?v=b5d5e385"]
+        ];
+        let turn = Math.floor(Math.random() * photos.length);
+        try {
+          const t = parseInt(localStorage.getItem('uas-login-photo'), 10);
+          if (t >= 0) turn = t % photos.length;
+          localStorage.setItem('uas-login-photo', (turn + 1) % photos.length);
+        } catch (e) { /* private mode: any photo */ }
+        document.querySelector('.pt-login-photo img').src = photos[turn][matchMedia('(max-width: 760px)').matches ? 1 : 0];
+      })();
+      </script>
       <div class="pt-login-box">
         <p class="eyebrow">Client portal</p>
         <h1>Your project, in one place.</h1>

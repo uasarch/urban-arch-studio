@@ -396,14 +396,50 @@ def write_home_stages(projects):
         f.write_bytes(text.encode("utf-8"))
 
 
-def write_menu_photos(order):
-    """The photos at the top of the phone menu (phone-bar.js): pinned projects only, chosen in tools/menu-photos.txt.
-    One photo of each project in turn, so two openings of the menu don't show the same project."""
+def photo_list(name):
+    """{folder: [photo names]} from one of the photo lists in tools/ (menu-photos.txt, login-photos.txt)."""
     chosen = {}
-    for line in (ROOT / "tools" / "menu-photos.txt").read_text(encoding="utf-8-sig").splitlines():
+    for line in (ROOT / "tools" / name).read_text(encoding="utf-8-sig").splitlines():
         if ":" in line and not line.lstrip().startswith("#"):
             folder, names = line.split(":", 1)
             chosen[folder.strip()] = [n.strip().lower() for n in names.split(",") if n.strip()]
+    return chosen
+
+
+def write_login_photos(order):
+    """The photo beside the client login (portal.html): projects without a Pin, chosen in tools/login-photos.txt."""
+    by_folder = {p.get("folder"): p for p in order}
+    photos = []
+    for folder, names in photo_list("login-photos.txt").items():
+        p = by_folder.get(folder)
+        if not p or p.get("pin"):
+            print(f"Client login: {folder} is {'pinned' if p else 'not a project'} now, so its photo is left out (tools/login-photos.txt).")
+            continue
+        files = {src.split("?")[0].rsplit("/", 1)[-1].lower(): k for k, src in enumerate(p["images"])}
+        for name in names:
+            if name in files:
+                k = files[name]
+                photos.append([p["images"][k], (p.get("thumbs") or p["images"])[k]])  # for computers, for phones
+            else:
+                print(f"Client login: {folder} has no photo {name} (see tools/login-photos.txt).")
+    if not photos:
+        sys.exit("tools/login-photos.txt: no photo left for the client login page.")
+    f = ROOT / "portal.html"
+    raw = f.read_bytes().decode("utf-8")
+    data = ",\n".join("          " + json.dumps(x, ensure_ascii=False) for x in photos)
+    text, n = re.subn(r"(?ms)^(        const photos = \[)$.*?^(        \];)$", lambda m: f"{m[1]}\n{data}\n{m[2]}", raw.replace("\r\n", "\n"))
+    if n != 1:
+        sys.exit("portal.html: the 'const photos' list is missing, so the login photos were not updated.")
+    if "\r\n" in raw:
+        text = text.replace("\n", "\r\n")
+    if text != raw:
+        f.write_bytes(text.encode("utf-8"))
+
+
+def write_menu_photos(order):
+    """The photos at the top of the phone menu (phone-bar.js): pinned projects only, chosen in tools/menu-photos.txt.
+    One photo of each project in turn, so two openings of the menu don't show the same project."""
+    chosen = photo_list("menu-photos.txt")
     rows = []
     for p in order:
         if not p.get("pin"):
@@ -526,6 +562,7 @@ def build():
     write_project_links(order)
     write_home_stages(order)
     write_menu_photos(order)
+    write_login_photos(order)
     write_sitemap([p["id"] for p in order], changed, services)
     print(f"Project pages: {len(order)} ({len(changed)} new or updated, {len(removed)} removed).")
 
