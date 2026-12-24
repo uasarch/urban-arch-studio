@@ -1339,7 +1339,7 @@ window.PROJECTS = [
     "sector": "Commercial",
     "client": "A. Bangani and Associates",
     "type": "Office",
-    "year": "2021",
+    "year": "2022",
     "area": "725 Sq.Ft.",
     "location": "Goregaon West, Mumbai",
     "region": "Mumbai",
