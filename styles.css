@@ -313,8 +313,8 @@ p + p { margin-top: 1.1rem; }
   .nav { padding: 0 16px; }
   .logo img { height: 22px; }
   .nav-toggle { display: flex; }
-  .nav-links { position: fixed; top: var(--nav-h); left: 0; right: 0; flex-direction: column; align-items: flex-start; gap: 1.3rem; padding: 24px 16px 32px; background: var(--surface); border-bottom: 1px solid var(--line); transform: translateY(-130%); transition: transform .35s ease; z-index: -1; }
-  .nav-links.open { transform: none; }
+  .nav-links { position: fixed; top: var(--nav-h); left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; max-height: calc(100dvh - var(--nav-h)); overflow-y: auto; padding: 12px 16px 20px; background: var(--surface); border-bottom: 1px solid var(--line); visibility: hidden; transform: translateY(-130%); transition: transform .35s ease, visibility 0s .35s; z-index: -1; }
+  .nav-links.open { visibility: visible; transform: none; transition: transform .35s ease; }
   .container { padding: 0 16px; }
   .section { padding: 72px 0; }
   .hero-slider[data-set="desktop"] { display: none; }
@@ -629,12 +629,17 @@ a, button, input, select, textarea, label { -webkit-tap-highlight-color: transpa
   .nav-toggle span { width: 30px; }
   .theme-toggle { width: 44px; height: 44px; }
   .nav { gap: 12px; }
-  .nav-links a { padding: 8px 0; }
+  .logo { padding: 11px 0; }
+  /* menu: the words under the menu button, on the thumb's side; the whole row can be tapped */
+  .nav-links a, .nav-links button { display: flex; align-items: center; justify-content: flex-end; min-height: 52px; padding: 0; font-size: 1.15rem; text-align: right; }
+  .nav-links a::after { content: none; }
+  .nav-links a.active { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
   .hx .hero-btn, .hero-btn { width: 44px; height: 44px; }
   .filter { padding: .7rem 1.2rem; }
   .dim { padding: .7rem 0; }
   .ct-copy { padding: .65rem 1rem; }
   .ct-link { padding: .5rem 0; }
+  a.ct-big { padding: 10px 0; }
   .footer-list { gap: .2rem; }
   .footer-list a { display: inline-block; padding: .55rem 0; overflow-wrap: anywhere; }
   .crumbs a { display: inline-block; padding: .4rem 0; }

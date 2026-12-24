@@ -59,6 +59,9 @@ toggle.addEventListener('click', () => {
   const open = links.classList.toggle('open');
   toggle.setAttribute('aria-expanded', open);
 });
+const closeMenu = () => { links.classList.remove('open'); toggle.setAttribute('aria-expanded', false); };
+document.addEventListener('click', e => { if (links.classList.contains('open') && !nav.contains(e.target)) closeMenu(); }); // a tap beside the menu closes it
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && links.classList.contains('open')) { closeMenu(); toggle.focus(); } });
 
 // Reveal on scroll
 const revealObserver = new IntersectionObserver(entries => {

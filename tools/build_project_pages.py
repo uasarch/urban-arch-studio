@@ -174,8 +174,8 @@ def alt_text(p, n):
     return f"{p['title']}{where}: photo {n + 1}"
 
 
-BA_CSS = '<link rel="stylesheet" href="before-after.css?v=3">'
-BA_JS = '<script src="before-after.js?v=3"></script>'
+BA_CSS = '<link rel="stylesheet" href="before-after.css?v=4">'
+BA_JS = '<script src="before-after.js?v=4"></script>'
 
 
 def slider(p, x, lazy=False, caption=None):
@@ -189,7 +189,9 @@ def slider(p, x, lazy=False, caption=None):
             f'<span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span>'
             f'<input class="ba-range" type="range" min="0" max="100" value="50"'
             f' aria-label="{esc(x["name"])}: how much of the before photo shows"></div>'
-            f'<figcaption>{caption or esc(x["name"])}</figcaption></figure>')
+            f'<figcaption><span>{caption or esc(x["name"])}</span>'
+            f'<span class="ba-btns"><button type="button" class="ba-btn" data-to="100">Before</button><button type="button" class="ba-btn" data-to="0">After</button></span>'
+            f'</figcaption></figure>')
 
 
 def stage_view(p):
@@ -206,7 +208,10 @@ def stage_view(p):
     first = s["items"][0]
     return (f'<div class="st"><div class="st-view" style="aspect-ratio:{s["w"]}/{s["h"]}">{imgs}'
             f'<span class="ba-tag b st-now">{esc(first["name"])}, {esc(first["date"])}</span></div>'
-            f'<ol class="st-steps" style="--n:{n}">{steps}</ol></div>')
+            f'<ol class="st-steps" style="--n:{n}">{steps}</ol>'
+            f'<div class="st-ctl"><p class="st-cap" aria-live="polite"><b>{esc(first["name"])}</b><span>{esc(first["date"])}, 1 of {n}</span></p>'
+            f'<button type="button" class="st-go" data-by="-1" aria-label="Previous stage" aria-disabled="true"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>'
+            f'<button type="button" class="st-go" data-by="1" aria-label="Next stage"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div></div>')
 
 
 def before_after(p):

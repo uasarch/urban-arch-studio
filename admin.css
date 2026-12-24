@@ -384,11 +384,14 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 @media (max-width: 1330px) { /* eight entries need more room than the website's six, so the fold-out menu starts earlier */
   .ad-staff-in .nav-toggle { display: flex; position: relative; }
   .ad-staff-in .nav:has(.ad-count:not([hidden])) .nav-toggle::after { content: ""; position: absolute; top: 0; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
-  .ad-staff-in .nav-links { position: fixed; top: var(--nav-h); left: 0; right: 0; flex-direction: column; align-items: flex-start; gap: 1.3rem; padding: 24px 40px 32px; background: var(--surface); border-bottom: 1px solid var(--line); transform: translateY(-130%); transition: transform .35s ease; z-index: -1; }
-  .ad-staff-in .nav-links.open { transform: none; }
+  .ad-staff-in .nav-links { position: fixed; top: var(--nav-h); left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; max-height: calc(100dvh - var(--nav-h)); overflow-y: auto; padding: 12px 40px 20px; background: var(--surface); border-bottom: 1px solid var(--line); visibility: hidden; transform: translateY(-130%); transition: transform .35s ease, visibility 0s .35s; z-index: -1; }
+  .ad-staff-in .nav-links.open { visibility: visible; transform: none; transition: transform .35s ease; }
+  .ad-staff-in .ad-nav-studio a, .ad-staff-in .ad-nav-studio button { justify-content: flex-end; min-height: 48px; padding: 0; font-size: 1.05rem; } /* under the menu button, whole row can be tapped */
+  .ad-staff-in .ad-nav-studio a::after, .ad-staff-in .ad-nav-studio button::after { content: none; }
+  .ad-staff-in .ad-nav-studio [aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
   .ad-nav-studio .ad-nav-out { margin-left: 0; }
 }
-@media (max-width: 760px) { .ad-staff-in .nav-links { padding: 24px 16px 32px; } }
+@media (max-width: 760px) { .ad-staff-in .nav-links { padding: 8px 16px 16px; } }
 
 /* home screen: project cards open on a click; download menus */
 .ad-card { position: relative; transition: border-color .2s; }

@@ -18,6 +18,19 @@
 .ba:has(.ba-range:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
 .ba-fig figcaption { margin-top: 8px; font-size: .92rem; color: var(--text); }
 @media (max-width: 600px) { .ba-grid { grid-template-columns: 1fr; } .ba-line i { width: 44px; height: 44px; margin: -22px 0 0 -22px; } }
+/* The line slides when a button or a tap moves it */
+@property --p { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+.ba.glide { transition: --p .45s ease; }
+.ba-btns, .st-ctl { display: none; }
+@media (max-width: 900px) { /* phones: Before and After buttons under the photo, on the thumb's side */
+  .ba-fig figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+  .ba-btns { display: flex; flex: none; margin-left: auto; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .ba-btn { min-width: 76px; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--ink); font: 500 .9rem/1 var(--head); cursor: pointer; }
+  .ba-btn + .ba-btn { border-left: 1px solid var(--line); }
+  .ba-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .ba-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+  .ba-btn[aria-pressed="true"]:focus-visible { outline-color: var(--bg); }
+}
 /* The stages of the work, seen from one spot (project-photos/<project>/stages/) */
 .st-view { position: relative; overflow: hidden; background: var(--tint); cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .st-set .st-view img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
@@ -32,11 +45,20 @@ li:last-child > .st-step::before { display: none; }
 .st-step b { display: block; font-weight: 500; color: var(--ink); }
 .st-step:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .st-step:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-@media (max-width: 900px) { /* small screens: only the dots; the label on the photo names the stage */
+@media (max-width: 900px) { /* small screens: only the dots; the line under them names the stage, with two arrows on the thumb's side */
   .st-step { padding: 30px 0 14px; }
+  .st-set .st-now { display: none; }
+  .st-ctl { display: flex; align-items: center; gap: 10px; }
+  .st-cap { flex: 1; min-width: 0; margin: 0; line-height: 1.35; }
+  .st-cap b { display: block; font-family: var(--head); font-size: 1.05rem; font-weight: 500; color: var(--ink); }
+  .st-cap span { font-size: .88rem; color: var(--text); }
+  .st-go { flex: none; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--ink); font-size: 1rem; cursor: pointer; }
+  .st-go:last-child { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+  .st-go[aria-disabled="true"] { opacity: .35; cursor: default; }
+  .st-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .st-step b, .st-step span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-@media (prefers-reduced-motion: reduce) { .st-set .st-view img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .st-set .st-view img, .ba.glide { transition: none; } }
 /* Sliders and stages outside the project pages: home page, service pages, Urban Voices, before-after/ */
 .tr-home { max-width: min(1080px, 112vh); margin: 96px auto 0; }
 .tr-title { font-size: clamp(1.6rem, 2.8vw, 2.3rem); line-height: 1.15; text-wrap: balance; }
@@ -56,6 +78,8 @@ li:last-child > .st-step::before { display: none; }
 .bp-body .ba-set { margin: 2.2em 0; padding: 0; }
 .bp-body .ba-fig figcaption { font-size: .88rem; color: var(--muted); }
 @media (max-width: 900px) {
+  .tr-links { gap: 0 32px; }
+  .tr-links a, .tr-info a, .tr-all a { display: inline-block; padding: 10px 0; }
   .tr-home { margin-top: 64px; }
   .tr-all { margin: 20px 0 28px; }
   .tr-item { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 32px 0 48px; }
