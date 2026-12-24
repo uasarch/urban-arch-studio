@@ -179,7 +179,7 @@ def alt_text(p, n):
 
 
 BA_CSS = '<link rel="stylesheet" href="before-after.css?v=6">'
-BA_JS = '<script src="before-after.js?v=7"></script>'
+BA_JS = '<script src="before-after.js?v=8"></script>'
 
 
 def photo_src(big, small, w, wait=False):
@@ -197,7 +197,7 @@ def slider(p, x, lazy=False, caption=None, names=("Before", "After")):
     shows = "before photo" if a == "Before" else a.lower()
     return (f'<figure class="ba-fig{" ba-wide" if x["w"] > x["h"] * 1.15 else ""}">'
             f'<div class="ba" style="aspect-ratio:{x["w"]}/{x["h"]}">'
-            f'<img {photo_src(x["after"], x.get("afterSmall"), x["w"])} alt="{esc(x["name"])} {b.lower()}, {esc(p["title"])}"{load}>'
+            f'<img {photo_src(x["after"], x.get("afterSmall"), x["w"])} alt="{esc(x["name"])} {"photo" if b == "Reality" else b.lower()}, {esc(p["title"])}"{load}>'
             f'<span class="ba-b"><img {photo_src(x["before"], x.get("beforeSmall"), x["w"])} alt="{esc(x["name"])} {a.lower()}, {esc(p["title"])}"{load}></span>'
             f'<span class="ba-tag b">{a}</span><span class="ba-tag a">{b}</span>'
             f'<span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span>'
@@ -237,7 +237,7 @@ def before_after(p):
 
 def renders(p):
     """The 3D render of a view and a photo of the finished place."""
-    figs = "\n".join("          " + slider(p, x, names=("Render", "Photo")) for x in p["renders"])
+    figs = "\n".join("          " + slider(p, x, names=("Render", "Reality")) for x in p["renders"])
     return (f'        <section class="ba-set" id="renders"><h2 class="ba-title">Render vs reality</h2>'
             f'<div class="ba-grid">\n{figs}\n        </div></section>')
 
