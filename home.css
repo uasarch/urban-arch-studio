@@ -65,21 +65,17 @@
 .band-copy { position: relative; z-index: 1; width: 100%; padding-bottom: 72px; }
 .band h2 { color: #fff; font-size: clamp(2.6rem, 6vw, 5.6rem); line-height: 1; letter-spacing: -0.035em; font-weight: 400; }
 
-/* Photo wall: two drifting rows */
-.wall { padding: 120px 0 96px; overflow: hidden; display: grid; gap: 16px; }
-.wall-row { display: flex; gap: 16px; width: max-content; padding-right: 16px; animation: wall 90s linear infinite paused; } /* the padding makes both halves equal, so the loop has no jump */
-.wall-row.rev { animation-direction: reverse; animation-duration: 110s; }
-.wall.ready.seen .wall-row { animation-play-state: running; will-change: transform; }
-.wall.ready.seen .wall-row:has(:focus-visible) { animation-play-state: paused; }
-.wall-row a { flex: none; height: clamp(180px, 26vw, 340px); overflow: hidden; border-radius: var(--radius); background: var(--tint); position: relative; }
+/* Photo wall: two drifting rows; home.js moves each photo */
+.wall { padding: 120px 0 96px; overflow: hidden; overflow: clip; display: grid; gap: 16px; }
+.wall-row { position: relative; height: clamp(180px, 26vw, 340px); }
+.wall-row a { position: absolute; left: 0; top: 0; height: 100%; overflow: hidden; border-radius: var(--radius); background: var(--tint); }
 .wall-row img { height: 100%; width: 100%; object-fit: cover; display: block; opacity: 0; transition: transform 1s var(--ease-out), opacity .5s; }
 .wall-row img.on { opacity: 1; }
 @media (hover: hover) { .wall-row a:hover img { transform: scale(1.05); } }
 .wall-row a span { position: absolute; left: 0; bottom: 0; padding: 8px 12px; background: rgba(0,0,0,.6); color: #fff; font: 500 .75rem/1.2 var(--head); letter-spacing: .06em; opacity: 0; transition: opacity .3s; }
 .wall-row a:hover span { opacity: 1; }
 .wall-foot { margin-top: 32px; }
-@keyframes wall { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .wall-row { animation: none; } .wall { overflow-x: auto; } }
+@media (prefers-reduced-motion: reduce) { .wall-row { display: flex; gap: 16px; overflow-x: auto; } .wall-row a { position: relative; flex: none; } }
 
 /* One client quote at a time */
 .quote-box { max-width: 980px; text-align: center; }
@@ -101,7 +97,6 @@
   .how-icons h3 { font-size: .85rem; }
   .band { height: 70vh; }
   .wall { padding: 80px 0 64px; gap: 10px; }
-  .wall-row { gap: 10px; padding-right: 10px; }
 }
 
 /* ---------- About page ---------- */
