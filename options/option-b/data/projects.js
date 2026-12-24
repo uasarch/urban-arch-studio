@@ -2009,12 +2009,30 @@ window.PROJECTS = [
       },
       {
         "name": "Living room",
-        "before": "../../project-photos/guest-house-borivali-east/before-after/2-living-room-before.jpg?v=0cb48593",
-        "after": "../../project-photos/guest-house-borivali-east/before-after/2-living-room-after.jpg?v=2c2c9e85",
-        "w": 1600,
-        "h": 901,
-        "beforeSmall": "../../thumbs/project-photos/guest-house-borivali-east/before-after/2-living-room-before.jpg?v=0cb48593",
-        "afterSmall": "../../thumbs/project-photos/guest-house-borivali-east/before-after/2-living-room-after.jpg?v=2c2c9e85"
+        "before": "../../project-photos/guest-house-borivali-east/before-after/2-living-room-before.jpg?v=ed76d342",
+        "after": "../../project-photos/guest-house-borivali-east/before-after/2-living-room-after.jpg?v=19efc650",
+        "w": 1519,
+        "h": 1600,
+        "beforeSmall": "../../thumbs/project-photos/guest-house-borivali-east/before-after/2-living-room-before.jpg?v=ed76d342",
+        "afterSmall": "../../thumbs/project-photos/guest-house-borivali-east/before-after/2-living-room-after.jpg?v=19efc650"
+      },
+      {
+        "name": "Kitchen",
+        "before": "../../project-photos/guest-house-borivali-east/before-after/3-kitchen-before.jpg?v=1bc88d88",
+        "after": "../../project-photos/guest-house-borivali-east/before-after/3-kitchen-after.jpg?v=f5321651",
+        "w": 1429,
+        "h": 1600,
+        "beforeSmall": "../../thumbs/project-photos/guest-house-borivali-east/before-after/3-kitchen-before.jpg?v=1bc88d88",
+        "afterSmall": "../../thumbs/project-photos/guest-house-borivali-east/before-after/3-kitchen-after.jpg?v=f5321651"
+      },
+      {
+        "name": "Bathroom",
+        "before": "../../project-photos/guest-house-borivali-east/before-after/4-bathroom-before.jpg?v=7143c71b",
+        "after": "../../project-photos/guest-house-borivali-east/before-after/4-bathroom-after.jpg?v=945c274b",
+        "w": 1123,
+        "h": 1600,
+        "beforeSmall": "../../thumbs/project-photos/guest-house-borivali-east/before-after/4-bathroom-before.jpg?v=7143c71b",
+        "afterSmall": "../../thumbs/project-photos/guest-house-borivali-east/before-after/4-bathroom-after.jpg?v=945c274b"
       }
     ],
     "folder": "guest-house-borivali-east"
@@ -2094,6 +2112,15 @@ window.PROJECTS = [
         "h": 1245,
         "beforeSmall": "../../thumbs/project-photos/2bhk-residence-dahisar-west/before-after/2-dining-before.jpg?v=68515077",
         "afterSmall": "../../thumbs/project-photos/2bhk-residence-dahisar-west/before-after/2-dining-after.jpg?v=ce24b355"
+      },
+      {
+        "name": "Bathroom",
+        "before": "../../project-photos/2bhk-residence-dahisar-west/before-after/3-bathroom-before.jpg?v=43f1efe2",
+        "after": "../../project-photos/2bhk-residence-dahisar-west/before-after/3-bathroom-after.jpg?v=f11dafd3",
+        "w": 987,
+        "h": 1600,
+        "beforeSmall": "../../thumbs/project-photos/2bhk-residence-dahisar-west/before-after/3-bathroom-before.jpg?v=43f1efe2",
+        "afterSmall": "../../thumbs/project-photos/2bhk-residence-dahisar-west/before-after/3-bathroom-after.jpg?v=f11dafd3"
       }
     ],
     "folder": "2bhk-residence-dahisar-west"
