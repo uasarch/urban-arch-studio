@@ -376,13 +376,27 @@ def export():
     print(f"Wrote info.txt for {len(projects)} projects.")
 
 
+KNOWN_SMALL = {}               # photo link -> link of its small copy, from the current project list
+
+
+def remember_small(projects):
+    for p in projects:
+        pairs = p.get("beforeAfter", []) + p.get("renders", [])
+        links = list(zip(p.get("images", []), p.get("thumbs", [])))
+        links += [(x[k], x.get(k + "Small")) for x in pairs for k in ("before", "after")]
+        links += [(x["src"], x.get("small")) for x in p.get("stages", {}).get("items", [])]
+        KNOWN_SMALL.update({big: small for big, small in links if small})
+
+
 def thumbs_for(images):
     """A small copy of each photo in thumbs/ (same path as the photo), made again when the photo
-    changes. Returns their links, written like the photo links; None without Pillow."""
+    changes. Returns their links, written like the photo links. Without Pillow (GitHub's automatic run)
+    the copies made earlier are kept, and it returns None if one of the photos is new or changed."""
     try:
         from PIL import Image, ImageOps
     except ImportError:
-        return None
+        kept = [KNOWN_SMALL.get(src) for src in images]  # the ?v= in the link changes with the photo
+        return kept if all(kept) else None
     from urllib.parse import unquote
     out = []
     for src in images:
@@ -442,6 +456,7 @@ def update():
     if videos:
         print("Videos are not uploaded (too big for GitHub) and are not shown on the site:", ", ".join(videos))
     old = load_data()
+    remember_small(old)
     assign_folders(old)
     by_folder = {p["folder"]: p for p in old}
     problems, added, changed, removed = [], [], [], []

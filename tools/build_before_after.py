@@ -11,7 +11,7 @@ import build_service_pages as services
 
 SITE = pages.SITE
 MARK = "<!-- built by tools/build_before_after.py -->"
-KINDS = [("homes", "Homes"), ("clinics", "Clinics"), ("buildings", "Buildings")]
+KINDS = [("homes", "Homes"), ("clinics", "Clinics and offices"), ("buildings", "Buildings")]
 INTRO = "The same rooms and buildings before the work and after it. Drag across a photo to see the change."
 esc = pages.esc
 
@@ -19,7 +19,7 @@ esc = pages.esc
 def kind(p):
     if p["category"] == "architecture":
         return "buildings"
-    return "clinics" if re.search("clinic", p.get("type") or "", re.I) else "homes"
+    return "clinics" if re.search("clinic|office", p.get("type") or "", re.I) else "homes"
 
 
 def item(p):
