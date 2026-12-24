@@ -316,7 +316,7 @@ def render(p, prev_p, next_p, chrome_parts):
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
   <script src="/analytics.js?v=5"></script>
   <script src="/whatsapp.js?v=2" defer></script>
-  <script src="/phone-bar.js?v=2" defer></script>
+  <script src="/phone-bar.js?v=3" defer></script>
 </head>
 <body>
 
@@ -390,6 +390,45 @@ def write_home_stages(projects):
                       raw.replace("\r\n", "\n"), flags=re.S)
     if n != 1:
         sys.exit("index.html: the 'home stages' marks are missing, so the stages were not updated.")
+    if "\r\n" in raw:
+        text = text.replace("\n", "\r\n")
+    if text != raw:
+        f.write_bytes(text.encode("utf-8"))
+
+
+def write_menu_photos(order):
+    """The photos at the top of the phone menu (phone-bar.js): pinned projects only, chosen in tools/menu-photos.txt.
+    One photo of each project in turn, so two openings of the menu don't show the same project."""
+    chosen = {}
+    for line in (ROOT / "tools" / "menu-photos.txt").read_text(encoding="utf-8-sig").splitlines():
+        if ":" in line and not line.lstrip().startswith("#"):
+            folder, names = line.split(":", 1)
+            chosen[folder.strip()] = [n.strip().lower() for n in names.split(",") if n.strip()]
+    rows = []
+    for p in order:
+        if not p.get("pin"):
+            continue
+        if not chosen.get(p.get("folder")):
+            print(f"Phone menu: {p['title']} is pinned but has no photos in tools/menu-photos.txt, so it is not shown there.")
+            continue
+        files = {src.split("?")[0].rsplit("/", 1)[-1].lower(): k for k, src in enumerate(p["images"])}
+        small = p.get("thumbs") or p["images"]
+        row = []
+        for name in chosen[p["folder"]]:
+            if name not in files:
+                print(f"Phone menu: {p['folder']} has no photo {name} (see tools/menu-photos.txt).")
+                continue
+            src = small[files[name]]
+            row.append({"title": p["title"], "place": p.get("location", ""), "href": f"/projects/{p['id']}/",
+                        "photo": src if src.startswith("http") else "/" + src})
+        rows.append(row)
+    photos = [row[k] for k in range(max(map(len, rows), default=0)) for row in rows if k < len(row)]
+    data = "[" + "".join("\n    " + json.dumps(x, ensure_ascii=False) + "," for x in photos)[:-1] + "\n  ]" if photos else "[]"
+    f = ROOT / "phone-bar.js"
+    raw = f.read_bytes().decode("utf-8")
+    text, n = re.subn(r"(?ms)^  const photos = \[.*?\];$", lambda m: f"  const photos = {data};", raw.replace("\r\n", "\n"))
+    if n != 1:
+        sys.exit("phone-bar.js: the 'const photos' list is missing, so the menu photos were not updated.")
     if "\r\n" in raw:
         text = text.replace("\n", "\r\n")
     if text != raw:
@@ -486,6 +525,7 @@ def build():
     services += build_before_after.build(order, parts)
     write_project_links(order)
     write_home_stages(order)
+    write_menu_photos(order)
     write_sitemap([p["id"] for p in order], changed, services)
     print(f"Project pages: {len(order)} ({len(changed)} new or updated, {len(removed)} removed).")
 

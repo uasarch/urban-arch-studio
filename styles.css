@@ -710,6 +710,15 @@ a, button, input, select, textarea, label { -webkit-tap-highlight-color: transpa
   .psheet:focus { outline: none; }
   .psheet::backdrop { background: rgba(1,12,17,.28); }
   .psheet-grip { flex: none; width: 36px; height: 4px; margin: 10px auto 4px; border-radius: 999px; background: var(--ink); opacity: .25; }
+  .psheet-photo { position: relative; flex: none; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; height: clamp(120px, 21dvh, 176px); margin: 8px -10px 6px; padding: 14px 16px; overflow: hidden; border-radius: 18px; background: #26302f; color: #fff; text-decoration: none; }
+  .psheet-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .psheet-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgba(0,0,0,.72)); }
+  .psheet-photo span, .psheet-photo small { position: relative; z-index: 1; }
+  .psheet-photo span { font: 500 1.1rem/1.2 var(--head); }
+  .psheet-photo small { font-size: .84rem; line-height: 1.3; }
+  .psheet-photo:active { opacity: .8; }
+  .psheet-photo:focus-visible { outline-color: #fff; border-radius: 18px; }
+  @media (max-height: 580px) { .psheet-photo { display: none; } } /* small phones: the page names come first */
   .psheet-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   /* a few words on the left, the name on the right under the thumb */
   .psheet-list a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 54px; border-bottom: 1px solid var(--glass-line); color: var(--ink); text-decoration: none; }

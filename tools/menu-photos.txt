@@ -1,0 +1,15 @@
+# The photos at the top of the phone menu. A different one shows each time the menu is opened.
+#   One line per project:  folder name: photo, photo, photo
+#   Only projects with a Pin (1 to 9) in their info.txt are used, in the order of the pins.
+#   Don't list photos that are also in the home page slideshow. Wide photos look best.
+# After a change, run the projects update.
+
+reve-your-serene-abode: 02.jpg, 05.jpg, 11.jpg, 15.jpg
+statue-of-oneness: 06.jpg, 08.jpg, 11.jpg, 10.jpg
+ekal-foundation-skill-development-centre: 01.jpg, 05.jpg, 06.jpg
+the-curve-dental-solutions: 8-8.jpg
+sports-complex: 04.jpg, 01.jpg, 05.jpg
+triveni-garden: 01.jpg
+ggfmc-physiotherapy-center: 01.jpg
+rv-temple: 04.jpg, 02.jpg
+bungalow-interiors-harmu: 02.jpg

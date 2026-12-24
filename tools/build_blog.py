@@ -248,7 +248,7 @@ def head_html(title, desc, url, image, og_type, ld, depth, extra_css=""):
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
   <script src="/analytics.js?v=5"></script>
   <script src="/whatsapp.js?v=2" defer></script>
-  <script src="/phone-bar.js?v=2" defer></script>
+  <script src="/phone-bar.js?v=3" defer></script>
 </head>
 <body>
 
