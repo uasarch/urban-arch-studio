@@ -313,8 +313,9 @@ def render(p, prev_p, next_p, chrome_parts):
   <link rel="stylesheet" {css_attr}>
   <link rel="stylesheet" href="project-page.css?v=3">{ba_css}
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
-  <script src="/analytics.js?v=4"></script>
+  <script src="/analytics.js?v=5"></script>
   <script src="/whatsapp.js?v=2" defer></script>
+  <script src="/phone-bar.js?v=1" defer></script>
 </head>
 <body>
 

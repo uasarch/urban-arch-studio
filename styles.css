@@ -676,3 +676,40 @@ a, button, input, select, textarea, label { -webkit-tap-highlight-color: transpa
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .form-note a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .ct-btn:disabled { opacity: .6; cursor: progress; }
+
+/* ---------- Phones: bar at the bottom and the menu that opens from it (phone-bar.js) ---------- */
+.pbar, .psheet:not([open]) { display: none; }
+@media (max-width: 760px) {
+  :root { --bar-h: calc(60px + env(safe-area-inset-bottom)); }
+  .hx-bar { gap: 12px; }
+  .hx-bar span, .hx-bar a { white-space: nowrap; }
+  .hx { height: calc(100svh - var(--nav-h) - var(--bar-h)); } /* the slideshow's arrows stay above the bar */
+  .has-bar body { padding-bottom: var(--bar-h); }
+  .has-bar .nav-toggle, .has-bar .nav-links, .has-bar .wa-float { display: none; }
+  .pbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: var(--bar-h); padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--line); transition: transform .3s ease, visibility 0s; }
+  .pbar a, .pbar button { display: grid; place-content: center; justify-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: 500 .75rem/1 var(--head); text-decoration: none; cursor: pointer; }
+  .pbar i, .pbar svg { width: 20px; height: 20px; font-size: 18px; line-height: 20px; text-align: center; fill: currentColor; }
+  .pbar [aria-current] { color: var(--ink); box-shadow: inset 0 2px 0 var(--ink); }
+  .pbar :focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+  .bar-away .pbar, html:has(:is(input:not([type="range"], [type="checkbox"], [type="radio"]), textarea):focus) .pbar { transform: translateY(100%); visibility: hidden; transition: transform .3s ease, visibility 0s .3s; }
+  /* Projects page: the Grid / List / Gallery switch sits just above the bar */
+  .has-bar .wk-switch { bottom: calc(var(--bar-h) + 12px); transition: bottom .3s ease; }
+  .bar-away .wk-switch { bottom: max(14px, env(safe-area-inset-bottom)); }
+
+  .psheet { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - 40px); margin: 0; padding: 0 16px env(safe-area-inset-bottom); overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 16px 16px 0 0; background: var(--surface); color: var(--ink); transform: translateY(100%); transition: transform .3s ease, display .3s allow-discrete, overlay .3s allow-discrete; }
+  .psheet[open] { transform: none; }
+  @starting-style { .psheet[open] { transform: translateY(100%); } }
+  .psheet::backdrop { background: rgba(1,12,17,.5); }
+  .psheet-grip { display: block; width: 40px; height: 4px; margin: 10px auto 6px; border-radius: 999px; background: var(--line); }
+  .psheet > a { display: flex; align-items: center; justify-content: flex-end; min-height: 52px; color: var(--ink); font: 500 1.15rem/1.2 var(--head); text-decoration: none; }
+  .psheet > a.psheet-login { margin-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--text); font-size: 1rem; }
+  .psheet > a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
+  .psheet-foot { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1fr 52px; gap: 10px; margin-top: 6px; padding: 12px 0; border-top: 1px solid var(--line); background: var(--surface); }
+  .psheet-foot a, .psheet-foot button { display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: 500 1rem/1 var(--head); text-decoration: none; cursor: pointer; }
+  .psheet-foot button { border-color: var(--ink); background: var(--ink); color: var(--on-ink); font-size: 1.15rem; }
+  .psheet :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  html:has(.psheet[open]) { overflow: hidden; }
+}
+@media (max-width: 385px) { .hx .hero-dots { display: none; } } /* narrow phones: room for the slideshow's arrows */
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) { .pbar, .psheet, .has-bar .wk-switch { transition: none !important; } }
+@media print { .pbar { display: none; } }

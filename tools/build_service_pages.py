@@ -292,8 +292,9 @@ def head_end(css_attr):
   <link rel="stylesheet" {css_attr}>
   <link rel="stylesheet" href="{CSS}">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
-  <script src="/analytics.js?v=4"></script>
+  <script src="/analytics.js?v=5"></script>
   <script src="/whatsapp.js?v=2" defer></script>
+  <script src="/phone-bar.js?v=1" defer></script>
 </head>
 <body>
 """

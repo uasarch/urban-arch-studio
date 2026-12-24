@@ -101,7 +101,7 @@
     var a = e.target.closest && e.target.closest('a[href]');
     if (!a) return;
     var href = a.getAttribute('href') || '';
-    var where = a.closest('.wa-float') ? 'floating button' : a.closest('footer') ? 'footer' : 'page';
+    var where = a.closest('.wa-float') ? 'floating button' : a.closest('.pbar, .psheet') ? 'phone bar' : a.closest('footer') ? 'footer' : 'page';
     if (/^tel:/i.test(href)) window.uasTrack('phone_click', { number: href.slice(4), link_location: where });
     else if (/^mailto:/i.test(href)) window.uasTrack('email_click', { link_location: where });
     else if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(href)) window.uasTrack('whatsapp_click', { link_location: where });
