@@ -309,20 +309,17 @@ window.PROJECTS = [
         {
           "name": "Old house",
           "date": "Feb 2020",
-          "src": "../../project-photos/bungalow-extension/stages/1-2020-02-old-house.jpg?v=48a4ec4c",
-          "small": "../../thumbs/project-photos/bungalow-extension/stages/1-2020-02-old-house.jpg?v=48a4ec4c"
+          "src": "../../project-photos/bungalow-extension/stages/1-2020-02-old-house.jpg?v=48a4ec4c"
         },
         {
           "name": "Extension built",
           "date": "Oct 2020",
-          "src": "../../project-photos/bungalow-extension/stages/2-2020-10-extension-built.jpg?v=dff2b159",
-          "small": "../../thumbs/project-photos/bungalow-extension/stages/2-2020-10-extension-built.jpg?v=dff2b159"
+          "src": "../../project-photos/bungalow-extension/stages/2-2020-10-extension-built.jpg?v=dff2b159"
         },
         {
           "name": "Finished",
           "date": "Aug 2021",
-          "src": "../../project-photos/bungalow-extension/stages/3-2021-08-finished.jpg?v=c71b03b6",
-          "small": "../../thumbs/project-photos/bungalow-extension/stages/3-2021-08-finished.jpg?v=c71b03b6"
+          "src": "../../project-photos/bungalow-extension/stages/3-2021-08-finished.jpg?v=c71b03b6"
         }
       ]
     },
@@ -551,18 +548,14 @@ window.PROJECTS = [
         "before": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-before.jpg?v=2c3cd6b3",
         "after": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-after.jpg?v=22674a8d",
         "w": 1800,
-        "h": 1104,
-        "beforeSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/1-pool-side-before.jpg?v=2c3cd6b3",
-        "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/1-pool-side-after.jpg?v=22674a8d"
+        "h": 1104
       },
       {
         "name": "Family lounge",
         "before": "../../project-photos/reve-your-serene-abode/before-after/2-family-lounge-before.jpg?v=cdfb1e97",
         "after": "../../project-photos/reve-your-serene-abode/before-after/2-family-lounge-after.jpg?v=9ba1c1d9",
         "w": 1233,
-        "h": 898,
-        "beforeSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/2-family-lounge-before.jpg?v=cdfb1e97",
-        "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/2-family-lounge-after.jpg?v=9ba1c1d9"
+        "h": 898
       }
     ],
     "stages": {
@@ -572,50 +565,42 @@ window.PROJECTS = [
         {
           "name": "Empty land",
           "date": "Mar 2021",
-          "src": "../../project-photos/reve-your-serene-abode/stages/1-2021-03-empty-land.jpg?v=68b8c266",
-          "small": "../../thumbs/project-photos/reve-your-serene-abode/stages/1-2021-03-empty-land.jpg?v=68b8c266"
+          "src": "../../project-photos/reve-your-serene-abode/stages/1-2021-03-empty-land.jpg?v=68b8c266"
         },
         {
           "name": "Foundation",
           "date": "Dec 2021",
-          "src": "../../project-photos/reve-your-serene-abode/stages/2-2021-12-foundation.jpg?v=9f5c136c",
-          "small": "../../thumbs/project-photos/reve-your-serene-abode/stages/2-2021-12-foundation.jpg?v=9f5c136c"
+          "src": "../../project-photos/reve-your-serene-abode/stages/2-2021-12-foundation.jpg?v=9f5c136c"
         },
         {
           "name": "Ground slab",
           "date": "Feb 2022",
-          "src": "../../project-photos/reve-your-serene-abode/stages/3-2022-02-ground-slab.jpg?v=57fff1d5",
-          "small": "../../thumbs/project-photos/reve-your-serene-abode/stages/3-2022-02-ground-slab.jpg?v=57fff1d5"
+          "src": "../../project-photos/reve-your-serene-abode/stages/3-2022-02-ground-slab.jpg?v=57fff1d5"
         },
         {
           "name": "Ground floor",
           "date": "Apr 2022",
-          "src": "../../project-photos/reve-your-serene-abode/stages/4-2022-04-ground-floor.jpg?v=c2b4e3cc",
-          "small": "../../thumbs/project-photos/reve-your-serene-abode/stages/4-2022-04-ground-floor.jpg?v=c2b4e3cc"
+          "src": "../../project-photos/reve-your-serene-abode/stages/4-2022-04-ground-floor.jpg?v=c2b4e3cc"
         },
         {
           "name": "Structure",
           "date": "Nov 2022",
-          "src": "../../project-photos/reve-your-serene-abode/stages/5-2022-11-structure.jpg?v=2a7af85d",
-          "small": "../../thumbs/project-photos/reve-your-serene-abode/stages/5-2022-11-structure.jpg?v=2a7af85d"
+          "src": "../../project-photos/reve-your-serene-abode/stages/5-2022-11-structure.jpg?v=2a7af85d"
         },
         {
           "name": "Plaster",
           "date": "Apr 2023",
-          "src": "../../project-photos/reve-your-serene-abode/stages/6-2023-04-plaster.jpg?v=d10331b7",
-          "small": "../../thumbs/project-photos/reve-your-serene-abode/stages/6-2023-04-plaster.jpg?v=d10331b7"
+          "src": "../../project-photos/reve-your-serene-abode/stages/6-2023-04-plaster.jpg?v=d10331b7"
         },
         {
           "name": "Landscaping",
           "date": "Mar 2025",
-          "src": "../../project-photos/reve-your-serene-abode/stages/7-2025-03-landscaping.jpg?v=34db9462",
-          "small": "../../thumbs/project-photos/reve-your-serene-abode/stages/7-2025-03-landscaping.jpg?v=34db9462"
+          "src": "../../project-photos/reve-your-serene-abode/stages/7-2025-03-landscaping.jpg?v=34db9462"
         },
         {
           "name": "Finished",
           "date": "Sep 2025",
-          "src": "../../project-photos/reve-your-serene-abode/stages/8-2025-09-finished.jpg?v=f7b88bad",
-          "small": "../../thumbs/project-photos/reve-your-serene-abode/stages/8-2025-09-finished.jpg?v=f7b88bad"
+          "src": "../../project-photos/reve-your-serene-abode/stages/8-2025-09-finished.jpg?v=f7b88bad"
         }
       ]
     },
@@ -1399,36 +1384,28 @@ window.PROJECTS = [
         "before": "../../project-photos/a-bangani-and-associates-office/renders/1-work-area-render.jpg?v=a2f007d8",
         "after": "../../project-photos/a-bangani-and-associates-office/renders/1-work-area-photo.jpg?v=4b338f62",
         "w": 1600,
-        "h": 1171,
-        "beforeSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/1-work-area-render.jpg?v=a2f007d8",
-        "afterSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/1-work-area-photo.jpg?v=4b338f62"
+        "h": 1171
       },
       {
         "name": "Main cabin from outside",
         "before": "../../project-photos/a-bangani-and-associates-office/renders/2-main-cabin-from-outside-render.jpg?v=f82b5127",
         "after": "../../project-photos/a-bangani-and-associates-office/renders/2-main-cabin-from-outside-photo.jpg?v=54942a58",
         "w": 1600,
-        "h": 1219,
-        "beforeSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/2-main-cabin-from-outside-render.jpg?v=f82b5127",
-        "afterSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/2-main-cabin-from-outside-photo.jpg?v=54942a58"
+        "h": 1219
       },
       {
         "name": "Teamwork wall",
         "before": "../../project-photos/a-bangani-and-associates-office/renders/3-teamwork-wall-render.jpg?v=5318c289",
         "after": "../../project-photos/a-bangani-and-associates-office/renders/3-teamwork-wall-photo.jpg?v=84dbf045",
         "w": 1600,
-        "h": 1126,
-        "beforeSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/3-teamwork-wall-render.jpg?v=5318c289",
-        "afterSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/3-teamwork-wall-photo.jpg?v=84dbf045"
+        "h": 1126
       },
       {
         "name": "Main cabin",
         "before": "../../project-photos/a-bangani-and-associates-office/renders/4-main-cabin-render.jpg?v=515e82f7",
         "after": "../../project-photos/a-bangani-and-associates-office/renders/4-main-cabin-photo.jpg?v=29a030e7",
         "w": 1600,
-        "h": 983,
-        "beforeSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/4-main-cabin-render.jpg?v=515e82f7",
-        "afterSmall": "../../thumbs/project-photos/a-bangani-and-associates-office/renders/4-main-cabin-photo.jpg?v=29a030e7"
+        "h": 983
       }
     ],
     "folder": "a-bangani-and-associates-office"
@@ -1693,9 +1670,7 @@ window.PROJECTS = [
         "before": "../../project-photos/2bhk-residence-malad-east/before-after/1-living-room-before.jpg?v=ab937d0e",
         "after": "../../project-photos/2bhk-residence-malad-east/before-after/1-living-room-after.jpg?v=914b399b",
         "w": 1670,
-        "h": 942,
-        "beforeSmall": "../../thumbs/project-photos/2bhk-residence-malad-east/before-after/1-living-room-before.jpg?v=ab937d0e",
-        "afterSmall": "../../thumbs/project-photos/2bhk-residence-malad-east/before-after/1-living-room-after.jpg?v=914b399b"
+        "h": 942
       }
     ],
     "folder": "2bhk-residence-malad-east"
@@ -1793,27 +1768,21 @@ window.PROJECTS = [
         "before": "../../project-photos/3bhk-residence-mulund-west/before-after/1-living-room-before.jpg?v=447a10a1",
         "after": "../../project-photos/3bhk-residence-mulund-west/before-after/1-living-room-after.jpg?v=b2595271",
         "w": 1800,
-        "h": 1459,
-        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/1-living-room-before.jpg?v=447a10a1",
-        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/1-living-room-after.jpg?v=b2595271"
+        "h": 1459
       },
       {
         "name": "Bedroom",
         "before": "../../project-photos/3bhk-residence-mulund-west/before-after/2-bedroom-before.jpg?v=b02afa98",
         "after": "../../project-photos/3bhk-residence-mulund-west/before-after/2-bedroom-after.jpg?v=da20b8ce",
         "w": 1300,
-        "h": 1336,
-        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/2-bedroom-before.jpg?v=b02afa98",
-        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/2-bedroom-after.jpg?v=da20b8ce"
+        "h": 1336
       },
       {
         "name": "Kitchen",
         "before": "../../project-photos/3bhk-residence-mulund-west/before-after/3-kitchen-before.jpg?v=b2f6b92a",
         "after": "../../project-photos/3bhk-residence-mulund-west/before-after/3-kitchen-after.jpg?v=cb304fd3",
         "w": 1300,
-        "h": 1335,
-        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/3-kitchen-before.jpg?v=b2f6b92a",
-        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/3-kitchen-after.jpg?v=cb304fd3"
+        "h": 1335
       }
     ],
     "folder": "3bhk-residence-mulund-west"
@@ -1860,9 +1829,7 @@ window.PROJECTS = [
         "before": "../../project-photos/2bhk-residence-lalpur/before-after/1-living-room-before.jpg?v=4b09dd65",
         "after": "../../project-photos/2bhk-residence-lalpur/before-after/1-living-room-after.jpg?v=ec1545ff",
         "w": 1386,
-        "h": 796,
-        "beforeSmall": "../../thumbs/project-photos/2bhk-residence-lalpur/before-after/1-living-room-before.jpg?v=4b09dd65",
-        "afterSmall": "../../thumbs/project-photos/2bhk-residence-lalpur/before-after/1-living-room-after.jpg?v=ec1545ff"
+        "h": 796
       }
     ],
     "folder": "2bhk-residence-lalpur"
@@ -1903,18 +1870,14 @@ window.PROJECTS = [
         "before": "../../project-photos/homoeopathic-clinic/before-after/1-reception-before.jpg?v=81dd76ed",
         "after": "../../project-photos/homoeopathic-clinic/before-after/1-reception-after.jpg?v=e8e267e2",
         "w": 1584,
-        "h": 1350,
-        "beforeSmall": "../../thumbs/project-photos/homoeopathic-clinic/before-after/1-reception-before.jpg?v=81dd76ed",
-        "afterSmall": "../../thumbs/project-photos/homoeopathic-clinic/before-after/1-reception-after.jpg?v=e8e267e2"
+        "h": 1350
       },
       {
         "name": "Consulting room",
         "before": "../../project-photos/homoeopathic-clinic/before-after/2-consulting-room-before.jpg?v=80ec7825",
         "after": "../../project-photos/homoeopathic-clinic/before-after/2-consulting-room-after.jpg?v=df83ebd6",
         "w": 1435,
-        "h": 1096,
-        "beforeSmall": "../../thumbs/project-photos/homoeopathic-clinic/before-after/2-consulting-room-before.jpg?v=80ec7825",
-        "afterSmall": "../../thumbs/project-photos/homoeopathic-clinic/before-after/2-consulting-room-after.jpg?v=df83ebd6"
+        "h": 1096
       }
     ],
     "folder": "homoeopathic-clinic"
@@ -1967,18 +1930,14 @@ window.PROJECTS = [
         "before": "../../project-photos/guest-house-borivali-east/before-after/1-bedroom-before.jpg?v=aea663d3",
         "after": "../../project-photos/guest-house-borivali-east/before-after/1-bedroom-after.jpg?v=7eb6c902",
         "w": 1600,
-        "h": 901,
-        "beforeSmall": "../../thumbs/project-photos/guest-house-borivali-east/before-after/1-bedroom-before.jpg?v=aea663d3",
-        "afterSmall": "../../thumbs/project-photos/guest-house-borivali-east/before-after/1-bedroom-after.jpg?v=7eb6c902"
+        "h": 901
       },
       {
         "name": "Living room",
         "before": "../../project-photos/guest-house-borivali-east/before-after/2-living-room-before.jpg?v=0cb48593",
         "after": "../../project-photos/guest-house-borivali-east/before-after/2-living-room-after.jpg?v=2c2c9e85",
         "w": 1600,
-        "h": 901,
-        "beforeSmall": "../../thumbs/project-photos/guest-house-borivali-east/before-after/2-living-room-before.jpg?v=0cb48593",
-        "afterSmall": "../../thumbs/project-photos/guest-house-borivali-east/before-after/2-living-room-after.jpg?v=2c2c9e85"
+        "h": 901
       }
     ],
     "folder": "guest-house-borivali-east"
@@ -2046,18 +2005,14 @@ window.PROJECTS = [
         "before": "../../project-photos/2bhk-residence-dahisar-west/before-after/1-living-room-before.jpg?v=1cfe59e5",
         "after": "../../project-photos/2bhk-residence-dahisar-west/before-after/1-living-room-after.jpg?v=41dadf45",
         "w": 1600,
-        "h": 1199,
-        "beforeSmall": "../../thumbs/project-photos/2bhk-residence-dahisar-west/before-after/1-living-room-before.jpg?v=1cfe59e5",
-        "afterSmall": "../../thumbs/project-photos/2bhk-residence-dahisar-west/before-after/1-living-room-after.jpg?v=41dadf45"
+        "h": 1199
       },
       {
         "name": "Dining",
         "before": "../../project-photos/2bhk-residence-dahisar-west/before-after/2-dining-before.jpg?v=68515077",
         "after": "../../project-photos/2bhk-residence-dahisar-west/before-after/2-dining-after.jpg?v=ce24b355",
         "w": 1600,
-        "h": 1245,
-        "beforeSmall": "../../thumbs/project-photos/2bhk-residence-dahisar-west/before-after/2-dining-before.jpg?v=68515077",
-        "afterSmall": "../../thumbs/project-photos/2bhk-residence-dahisar-west/before-after/2-dining-after.jpg?v=ce24b355"
+        "h": 1245
       }
     ],
     "folder": "2bhk-residence-dahisar-west"
@@ -2218,9 +2173,7 @@ window.PROJECTS = [
         "before": "../../project-photos/2bhk-residence-seawoods/before-after/1-living-room-before.jpg?v=60282592",
         "after": "../../project-photos/2bhk-residence-seawoods/before-after/1-living-room-after.jpg?v=d71bcff6",
         "w": 1600,
-        "h": 868,
-        "beforeSmall": "../../thumbs/project-photos/2bhk-residence-seawoods/before-after/1-living-room-before.jpg?v=60282592",
-        "afterSmall": "../../thumbs/project-photos/2bhk-residence-seawoods/before-after/1-living-room-after.jpg?v=d71bcff6"
+        "h": 868
       }
     ],
     "folder": "2bhk-residence-seawoods"
@@ -2410,38 +2363,32 @@ window.PROJECTS = [
         {
           "name": "Empty room",
           "date": "Mar 2021",
-          "src": "../../project-photos/bedroom-hinoo/stages/1-2021-03-empty-room.jpg?v=cd6d7dea",
-          "small": "../../thumbs/project-photos/bedroom-hinoo/stages/1-2021-03-empty-room.jpg?v=cd6d7dea"
+          "src": "../../project-photos/bedroom-hinoo/stages/1-2021-03-empty-room.jpg?v=cd6d7dea"
         },
         {
           "name": "Ceiling frame",
           "date": "Apr 2021",
-          "src": "../../project-photos/bedroom-hinoo/stages/2-2021-04-ceiling-frame.jpg?v=e3911840",
-          "small": "../../thumbs/project-photos/bedroom-hinoo/stages/2-2021-04-ceiling-frame.jpg?v=e3911840"
+          "src": "../../project-photos/bedroom-hinoo/stages/2-2021-04-ceiling-frame.jpg?v=e3911840"
         },
         {
           "name": "Cupboards",
           "date": "Jun 2021",
-          "src": "../../project-photos/bedroom-hinoo/stages/3-2021-06-cupboards.jpg?v=030b23f9",
-          "small": "../../thumbs/project-photos/bedroom-hinoo/stages/3-2021-06-cupboards.jpg?v=030b23f9"
+          "src": "../../project-photos/bedroom-hinoo/stages/3-2021-06-cupboards.jpg?v=030b23f9"
         },
         {
           "name": "Wood panelling",
           "date": "Aug 2021",
-          "src": "../../project-photos/bedroom-hinoo/stages/4-2021-08-wood-panelling.jpg?v=be72f911",
-          "small": "../../thumbs/project-photos/bedroom-hinoo/stages/4-2021-08-wood-panelling.jpg?v=be72f911"
+          "src": "../../project-photos/bedroom-hinoo/stages/4-2021-08-wood-panelling.jpg?v=be72f911"
         },
         {
           "name": "Lights",
           "date": "Aug 2021",
-          "src": "../../project-photos/bedroom-hinoo/stages/5-2021-08-lights.jpg?v=e77a74b7",
-          "small": "../../thumbs/project-photos/bedroom-hinoo/stages/5-2021-08-lights.jpg?v=e77a74b7"
+          "src": "../../project-photos/bedroom-hinoo/stages/5-2021-08-lights.jpg?v=e77a74b7"
         },
         {
           "name": "Finished",
           "date": "Dec 2021",
-          "src": "../../project-photos/bedroom-hinoo/stages/6-2021-12-finished.jpg?v=9f98563c",
-          "small": "../../thumbs/project-photos/bedroom-hinoo/stages/6-2021-12-finished.jpg?v=9f98563c"
+          "src": "../../project-photos/bedroom-hinoo/stages/6-2021-12-finished.jpg?v=9f98563c"
         }
       ]
     },
@@ -2576,44 +2523,37 @@ window.PROJECTS = [
         {
           "name": "Empty room",
           "date": "Jan 2021",
-          "src": "../../project-photos/the-curve-dental-solutions/stages/1-2021-01-empty-room.jpg?v=0a08333b",
-          "small": "../../thumbs/project-photos/the-curve-dental-solutions/stages/1-2021-01-empty-room.jpg?v=0a08333b"
+          "src": "../../project-photos/the-curve-dental-solutions/stages/1-2021-01-empty-room.jpg?v=0a08333b"
         },
         {
           "name": "Floor pipes",
           "date": "Mar 2021",
-          "src": "../../project-photos/the-curve-dental-solutions/stages/2-2021-03-floor-pipes.jpg?v=995bc58c",
-          "small": "../../thumbs/project-photos/the-curve-dental-solutions/stages/2-2021-03-floor-pipes.jpg?v=995bc58c"
+          "src": "../../project-photos/the-curve-dental-solutions/stages/2-2021-03-floor-pipes.jpg?v=995bc58c"
         },
         {
           "name": "Floor tiles",
           "date": "Mar 2021",
-          "src": "../../project-photos/the-curve-dental-solutions/stages/3-2021-03-floor-tiles.jpg?v=7cb015ba",
-          "small": "../../thumbs/project-photos/the-curve-dental-solutions/stages/3-2021-03-floor-tiles.jpg?v=7cb015ba"
+          "src": "../../project-photos/the-curve-dental-solutions/stages/3-2021-03-floor-tiles.jpg?v=7cb015ba"
         },
         {
           "name": "Metal frame",
           "date": "Apr 2021",
-          "src": "../../project-photos/the-curve-dental-solutions/stages/4-2021-04-metal-frame.jpg?v=08ccc3d1",
-          "small": "../../thumbs/project-photos/the-curve-dental-solutions/stages/4-2021-04-metal-frame.jpg?v=08ccc3d1"
+          "src": "../../project-photos/the-curve-dental-solutions/stages/4-2021-04-metal-frame.jpg?v=08ccc3d1"
         },
         {
           "name": "Woodwork",
           "date": "Apr 2021",
-          "src": "../../project-photos/the-curve-dental-solutions/stages/5-2021-04-woodwork.jpg?v=949a688e",
-          "small": "../../thumbs/project-photos/the-curve-dental-solutions/stages/5-2021-04-woodwork.jpg?v=949a688e"
+          "src": "../../project-photos/the-curve-dental-solutions/stages/5-2021-04-woodwork.jpg?v=949a688e"
         },
         {
           "name": "Glass partitions",
           "date": "Jun 2021",
-          "src": "../../project-photos/the-curve-dental-solutions/stages/6-2021-06-glass-partitions.jpg?v=856d3781",
-          "small": "../../thumbs/project-photos/the-curve-dental-solutions/stages/6-2021-06-glass-partitions.jpg?v=856d3781"
+          "src": "../../project-photos/the-curve-dental-solutions/stages/6-2021-06-glass-partitions.jpg?v=856d3781"
         },
         {
           "name": "Finished",
           "date": "Aug 2021",
-          "src": "../../project-photos/the-curve-dental-solutions/stages/7-2021-08-finished.jpg?v=3bf10d2a",
-          "small": "../../thumbs/project-photos/the-curve-dental-solutions/stages/7-2021-08-finished.jpg?v=3bf10d2a"
+          "src": "../../project-photos/the-curve-dental-solutions/stages/7-2021-08-finished.jpg?v=3bf10d2a"
         }
       ]
     },
