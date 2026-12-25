@@ -6,6 +6,8 @@
   if (!P || !gridEl) return;
   const listEl = document.getElementById('viewList');
   const galEl = document.getElementById('viewGallery');
+  const slidersEl = document.getElementById('viewSliders');
+  const switchEl = document.querySelector('.wk-switch');
   const noResults = document.getElementById('noResults');
 
   const LABELS = { architecture: 'Architecture', interior: 'Interior Design', landscape: 'Landscape', urban: 'Urban Design & Planning' };
@@ -33,8 +35,15 @@
     (pin(P[a]) - pin(P[b]) || 0) || (startYear(P[b]) - startYear(P[a])) || (endYear(P[b]) - endYear(P[a])) || a - b)
     .map(i => P[i]);
 
-  // the before / after sliders and stages a project has, for the tag on its card and the filter
-  const changes = p => [p.beforeAfter && 'Before and after', p.stages && 'How it was built'].filter(Boolean);
+  // the sliders a project has (before / after, stages, render / photo), for the Sliders tab, the tag on its card and the button in its panel
+  const SLIDERS = {
+    'Before and after': { has: p => p.beforeAfter, html: p => uasBeforeAfter(p), to: 'before-after', icon: 'fa-left-right', text: 'See before and after' },
+    'How it was built': { has: p => p.stages, html: p => uasStages(p), to: 'stages', icon: 'fa-helmet-safety', text: 'See how it was built' },
+    'Render vs reality': { has: p => p.renders, html: p => uasRenders(p), to: 'renders', icon: 'fa-left-right', text: 'See render vs reality' }
+  };
+  const changes = p => Object.keys(SLIDERS).filter(k => SLIDERS[k].has(p));
+  const KINDS = ['How it was built', 'Before and after', 'Render vs reality']; // in the order a project shows them
+  const mainSlider = p => KINDS.find(k => SLIDERS[k].has(p));
   const groups = (d, p) => [].concat(d.get(p) || []);
 
   /* ---------- "Browse by" ---------- */
@@ -44,8 +53,8 @@
     { key: 'status', label: 'Status', get: p => p.status, order: ['Completed', 'Ongoing', 'Proposed', 'Architecture Competition'] },
     { key: 'location', label: 'Location', get: p => p.region, order: ['Ranchi', 'Mumbai', 'Rest of Jharkhand', 'Rest of India', 'International'] },
     { key: 'year', label: 'Year', get: startYear, sort: (a, b) => b.localeCompare(a) },
-    // only: "All" shows just the projects that have a slider or stages; a project can be in both groups
-    { key: 'before-after', label: 'Before and after', only: true, get: changes, order: ['Before and after', 'How it was built'] }
+    // only: this tab shows the sliders themselves, not the projects ("All": every project that has one); a project can be in more than one group
+    { key: 'before-after', label: 'Sliders', only: true, get: changes, order: Object.keys(SLIDERS) }
   ];
   DIMS.forEach(d => {
     const vals = [...new Set(P.flatMap(p => groups(d, p)))];
@@ -85,15 +94,30 @@
   // Grid: Option B's cards (photo whole on a blurred copy of itself, title, place · year)
   const renderGrid = list => list.map((p, k) => `
     <a class="pj" href="projects/${p.id}/" data-id="${p.id}" style="--d:${(k % 3) * 90}ms">
-      <div class="pj-media" style="--src:url('${esc(thumb(p))}')"><img src="${esc(thumb(p))}" alt="${esc(p.title)}" loading="${k < 6 ? 'eager' : 'lazy'}">${changes(p).length ? `<span class="pj-tag">${changes(p).pop()}</span>` : ''}</div>
+      <div class="pj-media" style="--src:url('${esc(thumb(p))}')"><img src="${esc(thumb(p))}" alt="${esc(p.title)}" loading="${k < 6 ? 'eager' : 'lazy'}">${mainSlider(p) ? `<span class="pj-tag">${mainSlider(p)}</span>` : ''}</div>
       <h3><span>${esc(p.title)}</span></h3>
       <p>${meta(p)}</p>
     </a>`).join('');
 
+  // Sliders tab: each project's name with its sliders, or just the kind picked. No ids: a project opened over the page has them.
+  const renderSliders = list => list.map(p => {
+    const kinds = KINDS.filter(k => SLIDERS[k].has(p) && (value === 'all' || slug(k) === value));
+    const html = kinds.map(k => SLIDERS[k].html(p)).join('').replace(/(<section[^>]*) id="[^"]*"/g, '$1').replace(/<img (?![^>]*loading=)/g, '<img loading="lazy" ');
+    return `
+    <article class="tr-item">
+      <div class="tr-info">
+        <h2>${esc(p.title)}</h2>
+        <p>${[p.type, p.location, p.area].filter(Boolean).map(esc).join(' · ')}</p>
+        <a href="projects/${p.id}/">See the project</a>
+      </div>
+      <div class="tr-photos">${value === 'all' ? html : html.replace(/<h3 class="ba-title">.*?<\/h3>/g, '')}</div>
+    </article>`;
+  }).join('');
+
   const renderList = list => list.map((p, k) => `
     <a class="l-row" href="projects/${p.id}/" data-id="${p.id}">
       <span class="l-n">${pad(k + 1)}</span>
-      <div class="l-title"><h2>${esc(p.title)}</h2><p>${meta(p)}${p.type ? ' · ' + esc(p.type) : ''}${changes(p).length ? ' · ' + changes(p).pop() : ''}</p></div>
+      <div class="l-title"><h2>${esc(p.title)}</h2><p>${meta(p)}${p.type ? ' · ' + esc(p.type) : ''}${mainSlider(p) ? ' · ' + mainSlider(p) : ''}</p></div>
       <div class="l-strip">${p.images.map((src, n) => n).filter(n => !(p.text || []).includes(n + 1)).slice(0, 8).map(n =>
         `<img src="${esc(thumb(p, n))}" alt="" loading="lazy">`).join('')}</div>
     </a>`).join('');
@@ -457,12 +481,19 @@
     });
     filtersEl.innerHTML = [['all', 'All'], ...dim.values.map(v => [slug(v), v])]
       .map(([v, l]) => `<button class="filter${v === value ? ' active' : ''}" data-filter="${v}">${esc(l)}</button>`).join('');
-    document.getElementById('allChanges').hidden = !dim.only;
     const list = shownProjects();
     noResults.hidden = list.length > 0;
     if (!list.length) noResults.textContent = words().length
       ? `No projects match “${searchEl.value.trim()}”${value === 'all' ? '' : ' in this group'}. Try another word${value === 'all' ? '' : ', or choose All'}.`
       : 'No projects in this group yet.';
+    slidersEl.hidden = !dim.only;
+    slidersEl.innerHTML = dim.only ? renderSliders(list) : '';
+    switchEl.style.display = dim.only ? 'none' : ''; // Grid, List and Gallery are for projects
+    if (dim.only) {
+      Object.values(VIEWS).forEach(v => { v.hidden = true; v.innerHTML = ''; });
+      stopGallery();
+      return;
+    }
     const el = VIEWS[view];
     el.innerHTML = view === 'grid' ? renderGrid(list) : view === 'list' ? renderList(list) : renderGallery(list);
     Object.entries(VIEWS).forEach(([k, v]) => { v.hidden = k !== view; if (k !== view) v.innerHTML = ''; });
@@ -732,7 +763,7 @@
         <dl class="pd-facts" style="--d:3">
           ${FACTS.filter(([, k]) => p[k]).map(([l, k], n) => `<div style="--d:${n + 3}"><dt>${l}</dt><dd>${esc(p[k])}</dd></div>`).join('')}
         </dl>
-        ${p.stages ? '<button class="pd-ba" data-to="stages" type="button" style="--d:9"><i class="fa-solid fa-helmet-safety" aria-hidden="true"></i> See how it was built</button>' : p.beforeAfter ? '<button class="pd-ba" data-to="before-after" type="button" style="--d:9"><i class="fa-solid fa-left-right" aria-hidden="true"></i> See before and after</button>' : p.renders ? '<button class="pd-ba" data-to="renders" type="button" style="--d:9"><i class="fa-solid fa-left-right" aria-hidden="true"></i> See render vs reality</button>' : ''}
+        ${mainSlider(p) ? (x => `<button class="pd-ba" data-to="${x.to}" type="button" style="--d:9"><i class="fa-solid ${x.icon}" aria-hidden="true"></i> ${x.text}</button>`)(SLIDERS[mainSlider(p)]) : ''}
         ${slides.length > 1 ? `
         <div class="pd-nav" style="--d:9">
           <button class="pd-arrow prev" aria-label="Previous photo"><i class="fa-solid fa-arrow-left"></i></button>

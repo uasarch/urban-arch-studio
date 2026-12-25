@@ -2409,17 +2409,6 @@ window.PROJECTS = [
       "../../thumbs/assets/uploads/2025/09/2-38.jpg",
       "../../thumbs/assets/uploads/2025/09/3-30.jpg"
     ],
-    "beforeAfter": [
-      {
-        "name": "Living room",
-        "before": "../../project-photos/2bhk-residence-seawoods/before-after/1-living-room-before.jpg?v=60282592",
-        "after": "../../project-photos/2bhk-residence-seawoods/before-after/1-living-room-after.jpg?v=d71bcff6",
-        "w": 1600,
-        "h": 868,
-        "beforeSmall": "../../thumbs/project-photos/2bhk-residence-seawoods/before-after/1-living-room-before.jpg?v=60282592",
-        "afterSmall": "../../thumbs/project-photos/2bhk-residence-seawoods/before-after/1-living-room-after.jpg?v=d71bcff6"
-      }
-    ],
     "folder": "2bhk-residence-seawoods"
   },
   {
