@@ -565,6 +565,17 @@ window.PROJECTS = [
         "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/2-family-lounge-after.jpg?v=9ba1c1d9"
       }
     ],
+    "renders": [
+      {
+        "name": "Pool side",
+        "before": "../../project-photos/reve-your-serene-abode/renders/1-pool-side-render.jpg?v=6e7831b2",
+        "after": "../../project-photos/reve-your-serene-abode/renders/1-pool-side-photo.jpg?v=e17c20c0",
+        "w": 1600,
+        "h": 962,
+        "beforeSmall": "../../thumbs/project-photos/reve-your-serene-abode/renders/1-pool-side-render.jpg?v=6e7831b2",
+        "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/renders/1-pool-side-photo.jpg?v=e17c20c0"
+      }
+    ],
     "stages": {
       "w": 1600,
       "h": 1024,
@@ -1834,15 +1845,6 @@ window.PROJECTS = [
         "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/1-living-room-after.jpg?v=b2595271"
       },
       {
-        "name": "Bedroom",
-        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/2-bedroom-before.jpg?v=b02afa98",
-        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/2-bedroom-after.jpg?v=da20b8ce",
-        "w": 1300,
-        "h": 1336,
-        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/2-bedroom-before.jpg?v=b02afa98",
-        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/2-bedroom-after.jpg?v=da20b8ce"
-      },
-      {
         "name": "Kitchen",
         "before": "../../project-photos/3bhk-residence-mulund-west/before-after/3-kitchen-before.jpg?v=b2f6b92a",
         "after": "../../project-photos/3bhk-residence-mulund-west/before-after/3-kitchen-after.jpg?v=cb304fd3",
@@ -1850,6 +1852,98 @@ window.PROJECTS = [
         "h": 1335,
         "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/3-kitchen-before.jpg?v=b2f6b92a",
         "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/3-kitchen-after.jpg?v=cb304fd3"
+      },
+      {
+        "name": "Sofa side",
+        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/4-sofa-side-before.jpg?v=b933c8f3",
+        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/4-sofa-side-after.jpg?v=460b6a3e",
+        "w": 1600,
+        "h": 1238,
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/4-sofa-side-before.jpg?v=b933c8f3",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/4-sofa-side-after.jpg?v=460b6a3e"
+      },
+      {
+        "name": "Entrance",
+        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/5-entrance-before.jpg?v=4424dd7b",
+        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/5-entrance-after.jpg?v=ce4df1a7",
+        "w": 1600,
+        "h": 1411,
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/5-entrance-before.jpg?v=4424dd7b",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/5-entrance-after.jpg?v=ce4df1a7"
+      },
+      {
+        "name": "Second bedroom",
+        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/6-second-bedroom-before.jpg?v=2fd357d7",
+        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/6-second-bedroom-after.jpg?v=c87992da",
+        "w": 1179,
+        "h": 1047,
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/6-second-bedroom-before.jpg?v=2fd357d7",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/6-second-bedroom-after.jpg?v=c87992da"
+      },
+      {
+        "name": "Main bedroom",
+        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/7-main-bedroom-before.jpg?v=c58364b2",
+        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/7-main-bedroom-after.jpg?v=6b3fdc58",
+        "w": 1600,
+        "h": 940,
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/7-main-bedroom-before.jpg?v=c58364b2",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/7-main-bedroom-after.jpg?v=6b3fdc58"
+      },
+      {
+        "name": "Main bedroom window side",
+        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/8-main-bedroom-window-side-before.jpg?v=1624e98f",
+        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/8-main-bedroom-window-side-after.jpg?v=85350d04",
+        "w": 1600,
+        "h": 956,
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/8-main-bedroom-window-side-before.jpg?v=1624e98f",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/8-main-bedroom-window-side-after.jpg?v=85350d04"
+      }
+    ],
+    "renders": [
+      {
+        "name": "Living room",
+        "before": "../../project-photos/3bhk-residence-mulund-west/renders/1-living-room-render.jpg?v=dd7c1be2",
+        "after": "../../project-photos/3bhk-residence-mulund-west/renders/1-living-room-photo.jpg?v=a0d14bc0",
+        "w": 1600,
+        "h": 992,
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/1-living-room-render.jpg?v=dd7c1be2",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/1-living-room-photo.jpg?v=a0d14bc0"
+      },
+      {
+        "name": "Main bedroom TV wall",
+        "before": "../../project-photos/3bhk-residence-mulund-west/renders/2-main-bedroom-tv-wall-render.jpg?v=74fcef63",
+        "after": "../../project-photos/3bhk-residence-mulund-west/renders/2-main-bedroom-tv-wall-photo.jpg?v=6dfa4c04",
+        "w": 1600,
+        "h": 975,
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/2-main-bedroom-tv-wall-render.jpg?v=74fcef63",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/2-main-bedroom-tv-wall-photo.jpg?v=6dfa4c04"
+      },
+      {
+        "name": "Main bedroom",
+        "before": "../../project-photos/3bhk-residence-mulund-west/renders/3-main-bedroom-render.jpg?v=3381db60",
+        "after": "../../project-photos/3bhk-residence-mulund-west/renders/3-main-bedroom-photo.jpg?v=ef724a1e",
+        "w": 1600,
+        "h": 1012,
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/3-main-bedroom-render.jpg?v=3381db60",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/3-main-bedroom-photo.jpg?v=ef724a1e"
+      },
+      {
+        "name": "Second bedroom",
+        "before": "../../project-photos/3bhk-residence-mulund-west/renders/4-second-bedroom-render.jpg?v=2198dd70",
+        "after": "../../project-photos/3bhk-residence-mulund-west/renders/4-second-bedroom-photo.jpg?v=f6e99444",
+        "w": 1600,
+        "h": 1156,
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/4-second-bedroom-render.jpg?v=2198dd70",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/4-second-bedroom-photo.jpg?v=f6e99444"
+      },
+      {
+        "name": "Third bedroom",
+        "before": "../../project-photos/3bhk-residence-mulund-west/renders/5-third-bedroom-render.jpg?v=470a48e3",
+        "after": "../../project-photos/3bhk-residence-mulund-west/renders/5-third-bedroom-photo.jpg?v=fa4294bc",
+        "w": 1600,
+        "h": 1052,
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/5-third-bedroom-render.jpg?v=470a48e3",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/5-third-bedroom-photo.jpg?v=fa4294bc"
       }
     ],
     "folder": "3bhk-residence-mulund-west"
@@ -2035,6 +2129,26 @@ window.PROJECTS = [
         "afterSmall": "../../thumbs/project-photos/guest-house-borivali-east/before-after/4-bathroom-after.jpg?v=945c274b"
       }
     ],
+    "renders": [
+      {
+        "name": "Bedroom",
+        "before": "../../project-photos/guest-house-borivali-east/renders/1-bedroom-render.jpg?v=1fc5e65a",
+        "after": "../../project-photos/guest-house-borivali-east/renders/1-bedroom-photo.jpg?v=9b1001d6",
+        "w": 1600,
+        "h": 1036,
+        "beforeSmall": "../../thumbs/project-photos/guest-house-borivali-east/renders/1-bedroom-render.jpg?v=1fc5e65a",
+        "afterSmall": "../../thumbs/project-photos/guest-house-borivali-east/renders/1-bedroom-photo.jpg?v=9b1001d6"
+      },
+      {
+        "name": "Living room dining side",
+        "before": "../../project-photos/guest-house-borivali-east/renders/2-living-room-dining-side-render.jpg?v=fa2c56d2",
+        "after": "../../project-photos/guest-house-borivali-east/renders/2-living-room-dining-side-photo.jpg?v=ff480693",
+        "w": 1600,
+        "h": 1021,
+        "beforeSmall": "../../thumbs/project-photos/guest-house-borivali-east/renders/2-living-room-dining-side-render.jpg?v=fa2c56d2",
+        "afterSmall": "../../thumbs/project-photos/guest-house-borivali-east/renders/2-living-room-dining-side-photo.jpg?v=ff480693"
+      }
+    ],
     "folder": "guest-house-borivali-east"
   },
   {
@@ -2121,6 +2235,26 @@ window.PROJECTS = [
         "h": 1600,
         "beforeSmall": "../../thumbs/project-photos/2bhk-residence-dahisar-west/before-after/3-bathroom-before.jpg?v=43f1efe2",
         "afterSmall": "../../thumbs/project-photos/2bhk-residence-dahisar-west/before-after/3-bathroom-after.jpg?v=f11dafd3"
+      }
+    ],
+    "renders": [
+      {
+        "name": "TV wall and dining",
+        "before": "../../project-photos/2bhk-residence-dahisar-west/renders/1-tv-wall-and-dining-render.jpg?v=d1f9297f",
+        "after": "../../project-photos/2bhk-residence-dahisar-west/renders/1-tv-wall-and-dining-photo.jpg?v=27a53101",
+        "w": 1600,
+        "h": 1080,
+        "beforeSmall": "../../thumbs/project-photos/2bhk-residence-dahisar-west/renders/1-tv-wall-and-dining-render.jpg?v=d1f9297f",
+        "afterSmall": "../../thumbs/project-photos/2bhk-residence-dahisar-west/renders/1-tv-wall-and-dining-photo.jpg?v=27a53101"
+      },
+      {
+        "name": "Living room",
+        "before": "../../project-photos/2bhk-residence-dahisar-west/renders/2-living-room-render.jpg?v=2c10a63d",
+        "after": "../../project-photos/2bhk-residence-dahisar-west/renders/2-living-room-photo.jpg?v=71413f93",
+        "w": 1600,
+        "h": 1196,
+        "beforeSmall": "../../thumbs/project-photos/2bhk-residence-dahisar-west/renders/2-living-room-render.jpg?v=2c10a63d",
+        "afterSmall": "../../thumbs/project-photos/2bhk-residence-dahisar-west/renders/2-living-room-photo.jpg?v=71413f93"
       }
     ],
     "folder": "2bhk-residence-dahisar-west"
@@ -2466,6 +2600,26 @@ window.PROJECTS = [
       "../../thumbs/project-photos/bedroom-hinoo/02.jpg?v=5481d9a2",
       "../../thumbs/project-photos/bedroom-hinoo/03.jpg?v=ecf824e6"
     ],
+    "renders": [
+      {
+        "name": "Bed wall",
+        "before": "../../project-photos/bedroom-hinoo/renders/1-bed-wall-render.jpg?v=78dd5886",
+        "after": "../../project-photos/bedroom-hinoo/renders/1-bed-wall-photo.jpg?v=99a8d60a",
+        "w": 1600,
+        "h": 905,
+        "beforeSmall": "../../thumbs/project-photos/bedroom-hinoo/renders/1-bed-wall-render.jpg?v=78dd5886",
+        "afterSmall": "../../thumbs/project-photos/bedroom-hinoo/renders/1-bed-wall-photo.jpg?v=99a8d60a"
+      },
+      {
+        "name": "TV side",
+        "before": "../../project-photos/bedroom-hinoo/renders/2-tv-side-render.jpg?v=6bdf49d8",
+        "after": "../../project-photos/bedroom-hinoo/renders/2-tv-side-photo.jpg?v=c6e5a31b",
+        "w": 1600,
+        "h": 898,
+        "beforeSmall": "../../thumbs/project-photos/bedroom-hinoo/renders/2-tv-side-render.jpg?v=6bdf49d8",
+        "afterSmall": "../../thumbs/project-photos/bedroom-hinoo/renders/2-tv-side-photo.jpg?v=c6e5a31b"
+      }
+    ],
     "stages": {
       "w": 1568,
       "h": 1003,
@@ -2551,6 +2705,17 @@ window.PROJECTS = [
       "../../thumbs/assets/uploads/2025/09/6-14.jpg",
       "../../thumbs/assets/uploads/2025/09/7-9.jpg",
       "../../thumbs/assets/uploads/2025/09/8-7.jpg"
+    ],
+    "renders": [
+      {
+        "name": "Living room",
+        "before": "../../project-photos/2-5bhk-residence-andheri-west/renders/1-living-room-render.jpg?v=085eb99c",
+        "after": "../../project-photos/2-5bhk-residence-andheri-west/renders/1-living-room-photo.jpg?v=3895a4c7",
+        "w": 1600,
+        "h": 901,
+        "beforeSmall": "../../thumbs/project-photos/2-5bhk-residence-andheri-west/renders/1-living-room-render.jpg?v=085eb99c",
+        "afterSmall": "../../thumbs/project-photos/2-5bhk-residence-andheri-west/renders/1-living-room-photo.jpg?v=3895a4c7"
+      }
     ],
     "folder": "2-5bhk-residence-andheri-west"
   },

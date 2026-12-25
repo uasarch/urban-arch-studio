@@ -295,6 +295,7 @@ def pairs_in(folder, problems, sub=PAIRS, first="before", second="after"):
         size = photo_sizes([link(pair[second])])
         w, h = (int(n) for n in size[0].split("x")) if size else jpeg_size(pair[second]) or (4, 3)
         name = re.sub(r"[\s_-]+", " ", re.sub(r"^\d+[\s_-]*", "", key)).strip().capitalize() or "Before and after"
+        name = re.sub(r"\btv\b", "TV", name, flags=re.I)
         out.append({"name": name, "before": link(pair[first]), "after": link(pair[second]), "w": w, "h": h})
     return out
 
