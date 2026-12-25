@@ -1910,15 +1910,6 @@ window.PROJECTS = [
         "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/1-living-room-photo.jpg?v=a0d14bc0"
       },
       {
-        "name": "Main bedroom TV wall",
-        "before": "../../project-photos/3bhk-residence-mulund-west/renders/2-main-bedroom-tv-wall-render.jpg?v=74fcef63",
-        "after": "../../project-photos/3bhk-residence-mulund-west/renders/2-main-bedroom-tv-wall-photo.jpg?v=6dfa4c04",
-        "w": 1600,
-        "h": 975,
-        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/2-main-bedroom-tv-wall-render.jpg?v=74fcef63",
-        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/2-main-bedroom-tv-wall-photo.jpg?v=6dfa4c04"
-      },
-      {
         "name": "Main bedroom",
         "before": "../../project-photos/3bhk-residence-mulund-west/renders/3-main-bedroom-render.jpg?v=3381db60",
         "after": "../../project-photos/3bhk-residence-mulund-west/renders/3-main-bedroom-photo.jpg?v=ef724a1e",
