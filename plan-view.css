@@ -14,6 +14,7 @@
 .pv-furn .rel { stroke-width: 7; }
 .pv-door .arc { fill: none; stroke: color-mix(in srgb, var(--ink) 60%, var(--bg)); stroke-width: 2; }
 .pv-door .leaf { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
+.pv-door .way { fill: none; stroke: color-mix(in srgb, var(--ink) 75%, var(--bg)); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .pv-wall, .pv-in { fill: var(--ink); }
 .pv-wall { stroke: var(--ink); stroke-width: 1; }
 .pv-glass { fill: var(--bg); stroke: var(--ink); stroke-width: 2.5; }
