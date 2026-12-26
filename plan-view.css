@@ -28,6 +28,7 @@
 .pv-bar small { display: block; font-family: var(--body); font-size: .88rem; font-weight: 400; color: var(--muted); margin-top: 3px; }
 .pv-bar button { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 1rem; cursor: pointer; }
 .pv-bar button:hover { border-color: var(--ink); }
-@media (max-width: 1100px) { .pv-grid { grid-template-columns: 1fr; gap: 18px; } }
-@media (max-width: 600px) { .pv-names { font-size: 47px; } .pv-cam circle { r: 30px; } .pv-cam .in { r: 12px; } }
+@media (max-width: 1100px) { .pv-grid { gap: 18px; } .pv-names { font-size: 46px; } } /* tablets and phones held sideways: plan and photo stay side by side */
+@media (min-width: 901px) and (max-width: 1100px) { .pp-inner:has(.pv) { grid-template-columns: 1fr; gap: 28px; } .pp-inner:has(.pv) .pp-info { position: static; } } /* the project details go above, so the plan gets the full width */
+@media (max-width: 600px) { .pv-grid { grid-template-columns: 1fr; } .pv-svg { width: calc(100% + 20px); margin: 0 -10px; } .pv-names { font-size: 51px; } .pv-cam circle { r: 30px; } .pv-cam .in { r: 12px; } }
 @media (prefers-reduced-motion: reduce) { .pv-cam, .pv-photo img { transition: none; } }

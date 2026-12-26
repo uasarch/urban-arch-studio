@@ -344,7 +344,7 @@ def render(p, prev_p, next_p, chrome_parts):
     walk = plan(p)
     if walk:  # above the photos
         figures.insert(0, walk)
-        ba_css += '\n  <link rel="stylesheet" href="plan-view.css?v=1">'
+        ba_css += '\n  <link rel="stylesheet" href="plan-view.css?v=2">'
         ba_js += '\n  <script src="plan-view.js?v=1"></script>'
     photos = "\n".join(figures)
     ld = [{
