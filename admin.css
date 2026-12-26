@@ -461,3 +461,43 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 
 /* Payments: "Totals by vendor" under the Add vendor payment button */
 #vpByVendor h3 { margin: 40px 0 12px; font-size: 1.1rem; }
+
+/* Payments on a phone: each payment is a card with its headings beside the boxes, instead of a table that scrolls sideways */
+@media (max-width: 760px) {
+  .ad-seg:has([data-payseg]) { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 16px; }
+  .ad-seg [data-payseg] { padding: 6px 4px; min-height: 48px; border-radius: 12px; font-size: .85rem; line-height: 1.25; }
+  .ad-btn-row .ad-btn { max-width: 100%; min-height: 44px; white-space: normal; text-align: left; }
+  .ad-pay thead { display: none; }
+  .ad-pay, .ad-pay tbody, .ad-pay tfoot { display: block; }
+  .ad-pay tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .ad-pay td, .ad-pay td.calc, .ad-pay td.n, .ad-pay tfoot .ad-foot td { display: block; min-width: 0; padding: 0; border: 0; text-align: left; }
+  .ad-pay td:empty { display: none !important; }
+  .ad-pay td[data-l]::before { content: attr(data-l); display: block; margin-bottom: 4px; font-family: var(--body); font-size: .8rem; font-weight: 400; line-height: 1.4; color: var(--muted); }
+  .ad-pay td.wide, .ad-pay td.btns, .ad-pay td:not([data-l]) { grid-column: 1 / -1; }
+  .ad-pay tbody td:not([data-l]):not(.btns) { font-weight: 500; color: var(--ink); }
+  .ad-pay .ad-foot { border-width: 2px; }
+  .ad-pay input:not([type="checkbox"]) { min-width: 0; width: 100%; min-height: 44px; font-size: 16px; text-align: left; } /* under 16px an iPhone zooms in on tapping */
+  .ad-pay input[type="date"] { -webkit-appearance: none; appearance: none; padding-right: .4rem; }
+  .ad-pay input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+  .ad-pay input[type="checkbox"] { width: 24px !important; height: 24px; margin: 0; }
+  .ad-pay .ad-gst-tick { min-height: 44px; margin: -8px 0; }
+  .ad-pay .ad-tick { display: block; margin: 10px 0; }
+  .ad-pay .ad-icon { width: 44px; height: 44px; font-size: 1rem; }
+  .ad-pay td.ad-center .ad-icon { border: 1px solid var(--line); }
+  .ad-pay .ad-inv { gap: 8px; }
+  .ad-pay td.btns { padding-top: 8px; border-top: 1px solid var(--line); }
+  .ad-pay .ad-row-btns { align-items: center; gap: 4px; }
+  .ad-pay .ad-row-btns .ad-btn { min-height: 44px; margin-right: auto; }
+}
+
+/* the project's bar on a phone: back, saved or not, and Save on one line, the other buttons on a second */
+@media (max-width: 760px) {
+  #editView .ad-bar .container { gap: 6px 8px; }
+  #editView .ad-bar .ad-actions { display: contents; }
+  #editView .ad-bar .ad-back { min-height: 44px; }
+  #editView .ad-bar .ad-state { order: 0; flex: 1; width: auto; font-size: .75rem; line-height: 1.3; text-align: right; }
+  #editView .ad-bar .ad-btn { order: 3; flex: 1 1 auto; justify-content: center; min-height: 40px; padding: .3rem .4rem; gap: 6px; font-size: .78rem; white-space: nowrap; }
+  #editView .ad-bar #saveBtn { order: 1; flex: none; min-height: 44px; padding: .4rem 1.1rem; font-size: .9rem; }
+  #editView .ad-bar .container::after { content: ""; order: 2; width: 100%; height: 0; margin-top: -6px; }
+}
+@media (max-width: 389px) { #editView .ad-bar .ad-btn:not(#saveBtn) i { display: none; } .ad-pay input[type="date"] { padding-left: .4rem; } }

@@ -1022,26 +1022,26 @@
     const lock = ' readonly tabindex="-1" title="The last one is what is left of the total"', pctLock = ' readonly tabindex="-1" title="Worked out from the amounts"';
     return `
       <p class="ad-warn" id="${key}-warn"${pctOk(sum) || !list.length || am ? ' hidden' : ''}><i class="fa-solid fa-circle-exclamation"></i><span>The shares add up to <b data-calc="${key}-pct">${pct2(sum)}%</b>; they should add up to 100%.</span></p>
-      ${list.length ? `<div class="ad-table-wrap"><table class="ad-table">
+      ${list.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay">
         <thead><tr><th>${key === 'payments' ? 'Milestone' : 'Stage'}</th><th class="n">Share %</th><th class="n">Amount (₹)</th><th class="n">GST${gp ? ` ${gp}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Received on</th><th>Invoice</th><th></th></tr></thead>
         <tbody>${list.map((p, i) => { const k = `${key}:${i}`; return `
           <tr>
-            <td><input class="w-name" data-py="${k}:milestone" value="${esc(p.milestone)}" aria-label="${word}"></td>
-            <td><input type="number" min="0" max="100" step="any" class="w-pct" data-py="${k}:pct" value="${pct2(p.pct)}" aria-label="Share percent"${am ? pctLock : i === last ? lock : ''}></td>
-            <td><input type="number" min="0" step="1" class="w-num" data-py="${k}:amt" value="${Math.round(rows[i].base)}" aria-label="Amount before GST, in rupees"${am ? '' : i === last ? lock : base ? '' : ` disabled title="${key === 'payments' ? 'Fill in the BOQ first' : 'Type the design fee first'}"`}></td>
-            <td class="calc"><label class="ad-gst-tick" title="Charge GST on this ${word}"><input type="checkbox" data-py="${k}:gst"${p.noGst ? '' : ' checked'} aria-label="GST on ${esc(p.milestone || `this ${word}`)}"><span data-calc="${key}-g${i}">${rupees(rows[i].gst)}</span></label></td>
-            <td class="calc"><b data-calc="${key}-t${i}">${rupees(rows[i].total)}</b></td>
-            <td><input type="date" data-py="${k}:due" value="${esc(p.due || '')}" aria-label="Due date"></td>
-            <td><input type="date" data-py="${k}:paid" value="${esc(p.paid || '')}" aria-label="Date received"></td>
-            <td class="ad-center">${invCell(key, i, p)}</td>
-            <td><div class="ad-row-btns">
+            <td class="wide" data-l="${key === 'payments' ? 'Milestone' : 'Stage'} ${i + 1}"><input class="w-name" data-py="${k}:milestone" value="${esc(p.milestone)}" aria-label="${word}"></td>
+            <td data-l="Share %"><input type="number" inputmode="decimal" min="0" max="100" step="any" class="w-pct" data-py="${k}:pct" value="${pct2(p.pct)}" aria-label="Share percent"${am ? pctLock : i === last ? lock : ''}></td>
+            <td data-l="Amount (₹)"><input type="number" inputmode="numeric" min="0" step="1" class="w-num" data-py="${k}:amt" value="${Math.round(rows[i].base)}" aria-label="Amount before GST, in rupees"${am ? '' : i === last ? lock : base ? '' : ` disabled title="${key === 'payments' ? 'Fill in the BOQ first' : 'Type the design fee first'}"`}></td>
+            <td class="calc" data-l="GST${gp ? ` ${gp}%` : ''}"><label class="ad-gst-tick" title="Charge GST on this ${word}"><input type="checkbox" data-py="${k}:gst"${p.noGst ? '' : ' checked'} aria-label="GST on ${esc(p.milestone || `this ${word}`)}"><span data-calc="${key}-g${i}">${rupees(rows[i].gst)}</span></label></td>
+            <td class="calc" data-l="Total"><b data-calc="${key}-t${i}">${rupees(rows[i].total)}</b></td>
+            <td data-l="Due date"><input type="date" data-py="${k}:due" value="${esc(p.due || '')}" aria-label="Due date"></td>
+            <td data-l="Received on"><input type="date" data-py="${k}:paid" value="${esc(p.paid || '')}" aria-label="Date received"></td>
+            <td class="ad-center" data-l="Invoice">${invCell(key, i, p)}</td>
+            <td class="btns"><div class="ad-row-btns">
               <button class="ad-btn ghost small" data-paidtoday="${k}" type="button"${p.paid ? ' hidden' : ''}>Received today</button>
               ${am ? moveBtns(`data-pmove="${k}`, i, list.length, word) : i < last ? moveBtns(`data-pmove="${k}`, i, last, word) : ''}
               <button class="ad-icon del" data-delpay="${k}" type="button" aria-label="Delete ${word}"><i class="fa-solid fa-trash"></i></button>
             </div></td>
           </tr>`; }).join('')}
         </tbody>
-        <tfoot><tr class="ad-foot"><td>Total</td><td class="calc" data-calc="${key}-sumPct">${pct2(sum)}%</td><td class="calc" data-calc="${key}-sumAmt">${rupees(S('base'))}</td><td class="calc" data-calc="${key}-sumGst">${rupees(S('gst'))}</td><td class="calc"><b data-calc="${key}-sumTot">${rupees(S('total'))}</b></td><td colspan="4"></td></tr></tfoot></table></div>` : `<p class="pt-empty">No ${word}s yet.</p>`}`;
+        <tfoot><tr class="ad-foot"><td>Total</td><td class="calc" data-l="Share" data-calc="${key}-sumPct">${pct2(sum)}%</td><td class="calc" data-l="Before GST" data-calc="${key}-sumAmt">${rupees(S('base'))}</td><td class="calc" data-l="GST" data-calc="${key}-sumGst">${rupees(S('gst'))}</td><td class="calc" data-l="With GST"><b data-calc="${key}-sumTot">${rupees(S('total'))}</b></td><td colspan="4"></td></tr></tfoot></table></div>` : `<p class="pt-empty">No ${word}s yet.</p>`}`;
   }
   const DESIGN_TEMPLATE = [['Advance on signing', 20], ['Concept design approved', 25], ['Working drawings issued', 35], ['Site visits & handover', 20]];
   // an invoice attached to a payment row: kept in the drawings store under the project's folder, as p.inv {file, fname, size, mime}
@@ -1061,10 +1061,10 @@
     if (by.size < 1) return '';
     const L = [...by.values()].sort((a, b) => (b.paid + b.due) - (a.paid + a.due)), sum = k => L.reduce((s, g) => s + g[k], 0);
     return `<h3>Totals by vendor</h3>
-      <div class="ad-table-wrap"><table class="ad-table">
+      <div class="ad-table-wrap"><table class="ad-table ad-pay">
         <thead><tr><th>Vendor</th><th class="n">Payments</th><th class="n">Paid</th><th class="n">Still to pay</th><th class="n">Total</th></tr></thead>
-        <tbody>${L.map(g => `<tr><td>${esc(g.name)}</td><td class="n">${g.n}</td><td class="n">${rupees(g.paid)}</td><td class="n">${rupees(g.due)}</td><td class="n"><b>${rupees(g.paid + g.due)}</b></td></tr>`).join('')}</tbody>
-        <tfoot><tr class="ad-foot"><td>All vendors</td><td class="n">${cur.vendorPays.length}</td><td class="n">${rupees(sum('paid'))}</td><td class="n">${rupees(sum('due'))}</td><td class="n"><b>${rupees(sum('paid') + sum('due'))}</b></td></tr></tfoot>
+        <tbody>${L.map(g => `<tr><td>${esc(g.name)}</td><td class="n" data-l="Payments">${g.n}</td><td class="n" data-l="Paid">${rupees(g.paid)}</td><td class="n" data-l="Still to pay">${rupees(g.due)}</td><td class="n" data-l="Total"><b>${rupees(g.paid + g.due)}</b></td></tr>`).join('')}</tbody>
+        <tfoot><tr class="ad-foot"><td>All vendors</td><td class="n" data-l="Payments">${cur.vendorPays.length}</td><td class="n" data-l="Paid">${rupees(sum('paid'))}</td><td class="n" data-l="Still to pay">${rupees(sum('due'))}</td><td class="n" data-l="Total"><b>${rupees(sum('paid') + sum('due'))}</b></td></tr></tfoot>
       </table></div>`;
   }
   function showVendorSums() {
@@ -1120,24 +1120,24 @@
       const rows = cur.vendorPays.map(vendorRow), S = (k, f = () => true) => rows.reduce((s, r, i) => s + (f(cur.vendorPays[i]) ? r[k] : 0), 0);
       body = `
       <p class="ad-hint">Payments to vendors and contractors, such as a kitchen or furniture supplier. Tick “Client sees” for the ones the client pays or should know about; the others stay on this page for the studio only. Attach a vendor's invoice with the clip; the client sees it only on payments they can see.</p>
-      ${cur.vendorPays.length ? `<div class="ad-table-wrap"><table class="ad-table">
+      ${cur.vendorPays.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay">
         <thead><tr><th>Vendor</th><th>Work</th><th class="n">Amount (₹)</th><th class="n">GST %</th><th class="n">GST</th><th class="n">Total</th><th>Due date</th><th>Paid on</th><th>Invoice</th><th>Client sees</th><th></th></tr></thead>
         <tbody>${cur.vendorPays.map((v, i) => `
           <tr>
-            <td><input class="w-cat" data-vp="${i}:vendor" value="${esc(v.vendor || '')}" aria-label="Vendor" placeholder="Vendor name"></td>
-            <td><input class="w-cat" data-vp="${i}:work" value="${esc(v.work || '')}" aria-label="Work" placeholder="e.g. Modular kitchen"></td>
-            <td><input type="number" min="0" step="1" class="w-num" data-vp="${i}:amount" value="${+v.amount || ''}" aria-label="Amount before GST"></td>
-            <td><input type="number" min="0" max="100" step="any" class="w-pct" data-vp="${i}:gst" value="${+v.gst || ''}" aria-label="GST percent" placeholder="0"></td>
-            <td class="calc" data-calc="vp-g${i}">${rupees(rows[i].gst)}</td>
-            <td class="calc"><b data-calc="vp-t${i}">${rupees(rows[i].total)}</b></td>
-            <td><input type="date" data-vp="${i}:due" value="${esc(v.due || '')}" aria-label="Due date"></td>
-            <td><input type="date" data-vp="${i}:paid" value="${esc(v.paid || '')}" aria-label="Paid on"></td>
-            <td class="ad-center">${invCell('vendorPays', i, v)}</td>
-            <td class="ad-center"><input type="checkbox" class="ad-tick" data-vp="${i}:show"${v.show ? ' checked' : ''} aria-label="Client sees this payment"></td>
-            <td><div class="ad-row-btns">${moveBtns(`data-vmove="${i}`, i, cur.vendorPays.length, 'vendor payment')}<button class="ad-icon del" data-delvendor="${i}" type="button" aria-label="Delete vendor payment"><i class="fa-solid fa-trash"></i></button></div></td>
+            <td class="wide" data-l="Vendor"><input class="w-cat" data-vp="${i}:vendor" value="${esc(v.vendor || '')}" aria-label="Vendor" placeholder="Vendor name"></td>
+            <td class="wide" data-l="Work"><input class="w-cat" data-vp="${i}:work" value="${esc(v.work || '')}" aria-label="Work" placeholder="e.g. Modular kitchen"></td>
+            <td data-l="Amount (₹)"><input type="number" inputmode="numeric" min="0" step="1" class="w-num" data-vp="${i}:amount" value="${+v.amount || ''}" aria-label="Amount before GST"></td>
+            <td data-l="GST %"><input type="number" inputmode="decimal" min="0" max="100" step="any" class="w-pct" data-vp="${i}:gst" value="${+v.gst || ''}" aria-label="GST percent" placeholder="0"></td>
+            <td class="calc" data-l="GST" data-calc="vp-g${i}">${rupees(rows[i].gst)}</td>
+            <td class="calc" data-l="Total"><b data-calc="vp-t${i}">${rupees(rows[i].total)}</b></td>
+            <td data-l="Due date"><input type="date" data-vp="${i}:due" value="${esc(v.due || '')}" aria-label="Due date"></td>
+            <td data-l="Paid on"><input type="date" data-vp="${i}:paid" value="${esc(v.paid || '')}" aria-label="Paid on"></td>
+            <td class="ad-center" data-l="Invoice">${invCell('vendorPays', i, v)}</td>
+            <td class="ad-center" data-l="Client sees"><input type="checkbox" class="ad-tick" data-vp="${i}:show"${v.show ? ' checked' : ''} aria-label="Client sees this payment"></td>
+            <td class="btns"><div class="ad-row-btns">${moveBtns(`data-vmove="${i}`, i, cur.vendorPays.length, 'vendor payment')}<button class="ad-icon del" data-delvendor="${i}" type="button" aria-label="Delete vendor payment"><i class="fa-solid fa-trash"></i></button></div></td>
           </tr>`).join('')}
         </tbody>
-        <tfoot><tr class="ad-foot"><td colspan="2">Total</td><td class="calc" data-calc="vp-sumAmt">${rupees(S('base'))}</td><td></td><td class="calc" data-calc="vp-sumGst">${rupees(S('gst'))}</td><td class="calc"><b data-calc="vp-sumTot">${rupees(S('total'))}</b></td><td colspan="5" class="ad-muted">Client sees <b data-calc="vp-client">${rupees(S('total', v => v.show))}</b></td></tr></tfoot></table></div>` : '<p class="pt-empty">No vendor payments yet. Add them only if this project needs them.</p>'}
+        <tfoot><tr class="ad-foot"><td colspan="2">Total</td><td class="calc" data-l="Before GST" data-calc="vp-sumAmt">${rupees(S('base'))}</td><td></td><td class="calc" data-l="GST" data-calc="vp-sumGst">${rupees(S('gst'))}</td><td class="calc" data-l="With GST"><b data-calc="vp-sumTot">${rupees(S('total'))}</b></td><td colspan="5" class="ad-muted">Client sees <b data-calc="vp-client">${rupees(S('total', v => v.show))}</b></td></tr></tfoot></table></div>` : '<p class="pt-empty">No vendor payments yet. Add them only if this project needs them.</p>'}
       <div class="ad-btn-row"><button class="ad-btn ghost small ad-add" id="addVendor" type="button"><i class="fa-solid fa-plus"></i> Add vendor payment</button></div>
       <div id="vpByVendor">${vendorTotals()}</div>`;
     }
