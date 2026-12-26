@@ -695,7 +695,7 @@
   function roomCard(r, ri) {
     const open = roomOpen.has(r.id), name = esc(r.name || 'this room');
     return `
-      <div class="ad-group" data-room="${ri}">
+      <div class="ad-group ad-room" data-room="${ri}">
         <div class="ad-group-head">
           <button class="ad-icon" data-rmtoggle="${ri}" type="button" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${name}"><i class="fa-solid fa-chevron-${open ? 'down' : 'right'}"></i></button>
           <input class="ad-in" data-rm="${ri}:name" value="${esc(r.name)}" aria-label="Room name" placeholder="Room, e.g. Master bedroom">
@@ -712,27 +712,27 @@
         <div class="ad-room-open">
           <select class="ad-in" data-ro="${ri}:${oi}:kind" aria-label="Door or window"><option value="door"${o.kind === 'door' ? ' selected' : ''}>Door</option><option value="window"${o.kind === 'window' ? ' selected' : ''}>Window</option></select>
           ${sizeIn(`data-ro="${ri}:${oi}:w"`, o.w, 'Opening width in feet', 'Width')}<span>×</span>${sizeIn(`data-ro="${ri}:${oi}:h"`, o.h, 'Opening height in feet', 'Height')}<span>ft, number</span>
-          <input class="w-size" type="number" min="0" step="1" data-ro="${ri}:${oi}:n" value="${esc(o.n)}" aria-label="How many">
+          <input class="w-size" type="number" inputmode="numeric" min="0" step="1" data-ro="${ri}:${oi}:n" value="${esc(o.n)}" aria-label="How many">
           <button class="ad-icon del" data-rodel="${ri}:${oi}" type="button" aria-label="Delete opening"><i class="fa-solid fa-trash"></i></button>
         </div>`).join('')}
         <div class="ad-group-btns">${addBtn(`data-roadd="${ri}:door"`, 'Add door')}${addBtn(`data-roadd="${ri}:window"`, 'Add window')}</div>
         <p class="ad-room-facts" data-rmfacts="${ri}">${roomFacts(r)}</p>
         ${!r.lines.length ? '' : `
-        <div class="ad-table-wrap"><table class="ad-table ad-room-lines">
+        <div class="ad-table-wrap"><table class="ad-table ad-pay ad-room-lines">
           <thead><tr><th>Measured from</th><th>Item</th><th class="n">Wastage %</th><th class="n">Qty</th><th>Unit</th><th class="n">Rate (₹)</th><th class="n">Amount</th><th></th></tr></thead>
           <tbody>${r.lines.map((x, li) => { const k = `${ri}:${li}`; return `
             <tr>
-              <td><select data-rl="${k}:on" aria-label="Measured from">${Object.entries(ROOM_ON).map(([v, [t]]) => `<option value="${v}"${x.on === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
+              <td class="wide" data-l="Measured from"><select data-rl="${k}:on" aria-label="Measured from">${Object.entries(ROOM_ON).map(([v, [t]]) => `<option value="${v}"${x.on === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
                 ${x.on === 'size' ? `<div class="ad-room-wh">${sizeIn(`data-rl="${k}:w"`, x.w, 'Width in feet', 'Width')}<span>×</span>${sizeIn(`data-rl="${k}:h"`, x.h, 'Height in feet', 'Height')}</div>` : ''}
                 ${x.on === 'length' ? `<div class="ad-room-wh">${sizeIn(`data-rl="${k}:w"`, x.w, 'Length in feet', 'Length')}</div>` : ''}
                 ${x.on === 'count' ? `<div class="ad-room-wh"><input class="w-size" type="number" min="0" step="any" data-rl="${k}:n" value="${esc(x.n)}" aria-label="Number"></div>` : ''}</td>
-              <td><button class="ad-room-item" data-rlpick="${k}" type="button">${x.name ? `${esc(x.name)}<small>${esc([x.group, x.sub].filter(Boolean).join(' › '))}</small>` : 'Choose an item'}</button></td>
-              <td>${x.on === 'count' ? '' : `<input type="number" min="0" step="any" class="w-pct" data-rl="${k}:waste" value="${esc(x.waste)}" aria-label="Wastage percent">`}</td>
-              <td class="calc" data-rlqty="${k}">${num(lineQty(r, x))}</td>
-              <td>${esc(x.unit)}<small class="ad-room-warn">${esc(unitWarn(x))}</small></td>
-              <td><input type="number" min="0" step="any" class="w-num" data-rl="${k}:rate" value="${esc(x.rate)}" aria-label="Rate"${x.name ? '' : ' disabled'}></td>
-              <td class="calc" data-rlamt="${k}">${rupees(x.name ? lineQty(r, x) * (+x.rate || 0) : 0)}</td>
-              <td><button class="ad-icon del" data-rldel="${k}" type="button" aria-label="Delete line"><i class="fa-solid fa-trash"></i></button></td>
+              <td class="wide" data-l="Item"><button class="ad-room-item" data-rlpick="${k}" type="button">${x.name ? `${esc(x.name)}<small>${esc([x.group, x.sub].filter(Boolean).join(' › '))}</small>` : 'Choose an item'}</button></td>
+              <td data-l="Wastage %">${x.on === 'count' ? '' : `<input type="number" inputmode="decimal" min="0" step="any" class="w-pct" data-rl="${k}:waste" value="${esc(x.waste)}" aria-label="Wastage percent">`}</td>
+              <td class="calc" data-l="Qty" data-rlqty="${k}">${num(lineQty(r, x))}</td>
+              <td data-l="Unit">${esc(x.unit)}<small class="ad-room-warn">${esc(unitWarn(x))}</small></td>
+              <td data-l="Rate (₹)"><input type="number" inputmode="decimal" min="0" step="any" class="w-num" data-rl="${k}:rate" value="${esc(x.rate)}" aria-label="Rate"${x.name ? '' : ' disabled'}></td>
+              <td class="calc" data-l="Amount" data-rlamt="${k}">${rupees(x.name ? lineQty(r, x) * (+x.rate || 0) : 0)}</td>
+              <td class="btns"><button class="ad-icon del" data-rldel="${k}" type="button" aria-label="Delete line"><i class="fa-solid fa-trash"></i></button></td>
             </tr>`; }).join('')}</tbody></table></div>`}
         <div class="ad-group-btns">
           ${addBtn(`data-rladd="${ri}:size"`, 'Add joinery (width × height)')}${addBtn(`data-rladd="${ri}:count"`, 'Add lights, points or fittings')}${addBtn(`data-rladd="${ri}:floor"`, 'Add another finish')}
