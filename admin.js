@@ -551,17 +551,17 @@
   }
   const parentOf = path => { const p = String(path).split('.'); const i = +p.pop(); return [p.join('.'), i]; };
   const itemTable = (items, path) => !items.length ? '' : `
-          <div class="ad-table-wrap"><table class="ad-table">
+          <div class="ad-table-wrap"><table class="ad-table ad-pay ad-bq">
             <thead><tr><th>Item</th><th class="n">Qty</th><th>Unit</th><th class="n">Rate (₹)</th><th class="n">Amount</th><th class="n">% done</th><th></th></tr></thead>
             <tbody>${items.map((it, ii) => { const k = `${path}:${ii}`; return `
               <tr>
-                <td><input class="w-name" data-bi="${k}:0" value="${esc(it[0])}" aria-label="Item"></td>
-                <td><input type="number" min="0" step="any" class="w-num" data-bi="${k}:1" value="${esc(it[1])}" aria-label="Quantity"></td>
-                <td><input class="w-unit" data-bi="${k}:2" value="${esc(it[2])}" aria-label="Unit" list="units"></td>
-                <td><input type="number" min="0" step="any" class="w-num" data-bi="${k}:3" value="${esc(it[3])}" aria-label="Rate"></td>
-                <td class="calc" data-calc="i${k}">${rupees(amt(it))}</td>
-                <td><input type="number" min="0" max="100" step="5" class="w-pct" data-bi="${k}:4" value="${+it[4] || 0}" aria-label="Percent done"></td>
-                <td><div class="ad-row-btns">${apTag(path, ii)}<button class="ad-icon del" data-delitem="${k}" type="button" aria-label="Delete item"><i class="fa-solid fa-trash"></i></button></div></td>
+                <td class="wide"><input class="w-name" data-bi="${k}:0" value="${esc(it[0])}" aria-label="Item"></td>
+                <td data-l="Qty"><input type="number" inputmode="decimal" min="0" step="any" class="w-num" data-bi="${k}:1" value="${esc(it[1])}" aria-label="Quantity"></td>
+                <td data-l="Unit"><input class="w-unit" data-bi="${k}:2" value="${esc(it[2])}" aria-label="Unit" list="units"></td>
+                <td data-l="Rate (₹)"><input type="number" inputmode="decimal" min="0" step="any" class="w-num" data-bi="${k}:3" value="${esc(it[3])}" aria-label="Rate"></td>
+                <td class="calc" data-l="Amount" data-calc="i${k}">${rupees(amt(it))}</td>
+                <td data-l="% done"><input type="number" inputmode="numeric" min="0" max="100" step="5" class="w-pct" data-bi="${k}:4" value="${+it[4] || 0}" aria-label="Percent done"></td>
+                <td class="btns"><div class="ad-row-btns">${apTag(path, ii)}<button class="ad-icon del" data-delitem="${k}" type="button" aria-label="Delete item"><i class="fa-solid fa-trash"></i></button></div></td>
               </tr>`; }).join('')}
             </tbody></table></div>`;
   // up/down buttons; attr is left open so the direction can be appended
@@ -589,18 +589,25 @@
             ${addBtn(`data-addsub="${path}:${subsOf(node).length}"`, path.includes('.') ? 'Add sub-group inside' : 'Add sub-group')}
             ${below}
           </div>`;
+  // on a phone each group folds away under its name and total (admin.css); on a computer they are always open.
+  // They start folded, except an empty group (just added) or the only one; a group being worked in stays open.
+  const boqOpen = new WeakSet();
+  const boqShut = g => !boqOpen.has(g) && cur.boqDraft.length > 1 && allItems(g).length > 0;
   function tabBoq() {
     const t = totals({ ...cur, boq: cur.boqDraft });
     apView = data.approvalsOff ? null : window.portalBoq.status({ ...cur, boq: cur.boqDraft });
     $('edPanel').innerHTML = `
       <h2>Bill of quantities</h2>
       ${boqApPanel()}
-      <p class="ad-hint">Make a group for each trade (Carpentry, False ceiling…). Inside a group you can add items directly, or add sub-groups for rooms (Master bedroom, Guest bedroom…) with their own items. A sub-group can hold sub-groups of its own too (Wardrobe, Bed back panel…). You can add all the groups first and fill in the items later. Amounts work out from quantity × rate. “% done” drives the client's overall progress. Empty groups are not shown to the client. Changes to items reach the client only when you click “Send revision to client”, and then wait for the client's approval; “% done” goes to the client when you Save.</p>
+      <button class="ad-help-btn" data-help type="button" aria-expanded="false" aria-controls="boqHelp"><i class="fa-regular fa-circle-question"></i> How the BOQ works</button>
+      <p class="ad-hint ad-help" id="boqHelp">Make a group for each trade (Carpentry, False ceiling…). Inside a group you can add items directly, or add sub-groups for rooms (Master bedroom, Guest bedroom…) with their own items. A sub-group can hold sub-groups of its own too (Wardrobe, Bed back panel…). You can add all the groups first and fill in the items later. Amounts work out from quantity × rate. “% done” drives the client's overall progress. Empty groups are not shown to the client. Changes to items reach the client only when you click “Send revision to client”, and then wait for the client's approval; “% done” goes to the client when you Save.</p>
       ${cur.boqDraft.map((g, gi) => `
-        <div class="ad-group">
+        <div class="ad-group ad-boqg${boqShut(g) ? ' shut' : ''}" data-boqg="${gi}">
           <div class="ad-group-head">
+            <button class="ad-icon ad-fold" data-boqfold type="button" aria-expanded="${!boqShut(g)}" aria-label="Show the items of ${esc(g.group || 'this group')}"><i class="fa-solid fa-chevron-down"></i></button>
             <input class="ad-in" data-bg="${gi}" value="${esc(g.group)}" aria-label="Group name" placeholder="Group, e.g. Carpentry">
             <span class="ad-sub" data-calc="n${gi}">${rupees(sumOf(g))}</span>
+            <span class="ad-fold-n">${allItems(g).length} item${allItems(g).length === 1 ? '' : 's'}</span>
             ${moveBtns(`data-gmove="${gi}`, gi, cur.boqDraft.length, 'group')}
             <button class="ad-icon del" data-delgroup="${gi}" type="button" aria-label="Delete group"><i class="fa-solid fa-trash"></i></button>
           </div>
@@ -2200,6 +2207,14 @@
     const b = e.target.closest('button');
     if (!b) return;
     const d = b.dataset;
+    if (d.help !== undefined) { b.setAttribute('aria-expanded', b.nextElementSibling.classList.toggle('open')); return; }
+    const box = b.closest('[data-boqg]'), grp = box && cur.boqDraft[+box.dataset.boqg];
+    if (d.boqfold !== undefined) {
+      const shut = box.classList.toggle('shut');
+      if (shut) boqOpen.delete(grp); else boqOpen.add(grp);
+      b.setAttribute('aria-expanded', !shut); return;
+    }
+    if (grp && !d.gmove && !d.delgroup) boqOpen.add(grp); // adding or deleting inside it: still open afterwards
     if (d.boqsend !== undefined) { sendRevision(); return; }
     if (d.boqdiscard !== undefined) {
       if (confirm('Discard the BOQ changes not sent to the client? The BOQ goes back to what the client sees.')) restructure(() => { cur.boqDraft = JSON.parse(JSON.stringify(cur.boq)); roomsResync(); });

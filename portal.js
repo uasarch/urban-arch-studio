@@ -206,7 +206,7 @@
           <i class="fa-solid fa-chevron-down"></i>
         </summary>
         <div class="pt-table-wrap">
-          <table class="pt-table">
+          <table class="pt-table boq-t">
             <thead><tr><th>Item</th><th class="n">Qty</th><th>Unit</th><th class="n">Rate</th><th class="n">Amount</th><th class="n">Done</th></tr></thead>
             <tbody>${g.items.map((i, n) => `${window.portalBoq.heads(g.items, n).map(h => `
               <tr class="boq-sub${h.depth ? ' deep' : ''}" style="--d:${h.depth}"><td colspan="4">${esc(h.name)}</td><td class="n">${rupees(h.amount)}</td><td></td></tr>`).join('')}
@@ -238,7 +238,7 @@
           <i class="fa-solid fa-chevron-down"></i>
         </summary>
         <div class="pt-table-wrap">
-          <table class="pt-table">
+          <table class="pt-table boq-t">
             <thead><tr><th>Item</th><th class="n">Qty</th><th>Unit</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead>
             <tbody>${g.items.map((i, n) => `${window.portalBoq.heads(g.items, n).map(h => `
               <tr class="boq-sub${h.depth ? ' deep' : ''}" style="--d:${h.depth}"><td colspan="4">${esc(h.name)}</td><td class="n">${rupees(h.amount)}</td></tr>`).join('')}

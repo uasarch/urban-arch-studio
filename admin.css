@@ -501,3 +501,44 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
   #editView .ad-bar .container::after { content: ""; order: 2; width: 100%; height: 0; margin-top: -6px; }
 }
 @media (max-width: 389px) { #editView .ad-bar .ad-btn:not(#saveBtn) i { display: none; } .ad-pay input[type="date"] { padding-left: .4rem; } }
+
+/* BOQ on a phone: each item is a small block (name; quantity, unit, rate; amount, % done) and each group folds away */
+.ad-fold, .ad-fold-n, .ad-help-btn { display: none; }
+@media (max-width: 760px) {
+  .ad-btn-row + .ad-hint { margin-top: 10px; }
+  .ad-help-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 8px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .ad-help:not(.open) { display: none; }
+  .ad-dlbar span { flex: 1 0 100%; }
+  .ad-dlbar .ad-btn { flex: 1; justify-content: center; min-height: 44px; }
+  .ad-pick-bar { flex-wrap: wrap; gap: 4px 12px; }
+  .ad-pick-toggle { flex: 1 0 100%; flex-wrap: wrap; gap: 0 12px; }
+  .ad-pick-all { min-height: 44px; }
+  .ad-pick-tree label { align-items: center; padding-top: 9px; padding-bottom: 9px; }
+  .ad-pick-tree input { width: 20px; height: 20px; }
+
+  .ad-boqg { padding: 12px; }
+  .ad-boqg .ad-group-head { gap: 4px 8px; margin-bottom: 4px; }
+  .ad-boqg .ad-group-head .ad-in { flex: 1 1 100%; max-width: none; min-height: 44px; font-size: 16px; }
+  .ad-boqg > .ad-group-head .ad-in { flex: 1 1 calc(100% - 60px); }
+  .ad-boqg .ad-icon { width: 44px; height: 44px; font-size: 1rem; }
+  .ad-fold { display: block; flex: none; }
+  .ad-fold i { transition: transform .2s; }
+  .ad-boqg.shut .ad-fold i { transform: rotate(-90deg); }
+  .ad-fold-n { display: inline; margin-right: auto; font-size: .85rem; color: var(--muted); white-space: nowrap; }
+  .ad-boqg .ad-subgroup .ad-sub { margin-right: auto; }
+  .ad-boqg.shut { padding-bottom: 6px; }
+  .ad-boqg.shut > :not(.ad-group-head) { display: none; }
+  .ad-boqg .ad-subgroup { margin: 14px 0; padding: 4px 0 4px 10px; }
+  .ad-group-btns .ad-btn { min-height: 44px; }
+
+  .ad-bq tr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; margin: 0; padding: 14px 0; border-width: 1px 0 0; border-radius: 0; background: none; }
+  .ad-bq td.btns { grid-column: auto; align-self: end; padding: 0; border: 0; }
+  .ad-bq td.calc { font-size: 1rem; }
+  .ad-bq td:not(.wide) input { padding-left: .5rem; padding-right: .4rem; -moz-appearance: textfield; appearance: textfield; }
+  .ad-bq input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .ad-bq .ad-row-btns { flex-wrap: wrap-reverse; }
+
+  .ad-sum { justify-content: space-between; padding-left: 0; padding-right: 0; }
+  .ad-gst input { min-height: 44px; font-size: 16px; }
+}
+@media (max-width: 350px) { .ad-boqg .ad-group-head { column-gap: 2px; } .ad-boqg .ad-group-head .ad-icon:not(.ad-fold) { width: 38px; } .ad-fold-n { margin-left: 4px; } }
