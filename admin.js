@@ -371,11 +371,14 @@
         </fieldset>
         <label class="pt-field"><span>Client name</span><input data-d="client" value="${esc(P.client)}"></label>
         <label class="pt-field"><span>Location</span><input data-d="location" value="${esc(P.location)}" placeholder="Area, City"></label>
+        <label class="pt-field"><span>Project start date</span><input type="date" data-d="projectStart" value="${esc(P.projectStart)}"></label>
+        <label class="pt-field"><span>Work started on site</span><input type="date" data-d="siteStart" value="${esc(P.siteStart)}"></label>
         <label class="pt-field"><span>Handover date</span><input type="date" data-d="handover" value="${esc(P.handover)}"></label>
         <label class="pt-field"><span>Project lead</span><input data-d="architect" value="${esc(P.architect)}"></label>
         <label class="pt-field"><span>Client email</span><input data-d="email" value="${esc(P.email)}" inputmode="email" autocomplete="off" placeholder="name@example.com"></label>
         <label class="pt-field"><span>Client WhatsApp number</span><input data-d="phone" value="${esc(P.phone)}" type="tel" autocomplete="off" placeholder="10-digit mobile number"></label>
-        <p class="ad-hint full">Used by “Notify client”. For two email addresses, put a comma between them.</p>
+        <p class="ad-hint full">The client sees the start dates, with the days elapsed and remaining, only if you fill them in here. Days elapsed are counted from the day work started on site, and days remaining to the handover date.</p>
+        <p class="ad-hint full">The email and WhatsApp number are used by “Notify client”. For two email addresses, put a comma between them.</p>
         <h3>Client login</h3>
         ${loginSection()}
         <h3>What the client can download</h3>

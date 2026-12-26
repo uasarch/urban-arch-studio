@@ -3,6 +3,9 @@
 // The admin page (admin.html) edits a copy of this saved in the browser; see portalData() below.
 // Client logins are kept apart from projects, so one client can see several projects with one login:
 // each project names the login it belongs to (login.username).
+// The dates are written as if today were AS_IF: code below the sample moves them all by the same number of days, so the
+// demo always looks like a project in progress, with 30% of the days from siteStart to handover gone in the 3BHK and 10% in the garden. Keep it clean when editing: anything unpaid is due after AS_IF, stages
+// start and finish on time, and notes don't name a month.
 window.PORTAL_SAMPLE = {
   admin: { username: "admin", password: "admin123" },
   clients: [
@@ -19,19 +22,21 @@ window.PORTAL_SAMPLE = {
         location: "Lalpur, Ranchi",
         client: "Sample Client",
         architect: "Utkarsh Raipat",
-        handover: "2027-03-05",
+        projectStart: "2026-07-01",
+        siteStart: "2026-08-26",
+        handover: "2027-06-22",
         updated: "2026-11-24"
       },
       // planned and actual dates per stage; progress is % of the stage done
       stages: [
-        { name: "Design & approvals",       planned: ["2026-07-01", "2026-08-10"], actual: ["2026-07-01", "2026-08-18"], progress: 100 },
-        { name: "Demolition & civil",       planned: ["2026-08-11", "2026-09-15"], actual: ["2026-08-19", "2026-09-20"], progress: 100 },
-        { name: "Electrical & plumbing",    planned: ["2026-09-10", "2026-10-15"], actual: ["2026-09-18", "2026-10-20"], progress: 100 },
-        { name: "False ceiling",            planned: ["2026-10-10", "2026-11-10"], actual: ["2026-10-15", "2026-11-12"], progress: 100 },
-        { name: "Flooring & tiling",        planned: ["2026-11-01", "2026-12-05"], actual: ["2026-11-05", null],         progress: 60 },
-        { name: "Carpentry & furniture",    planned: ["2026-11-20", "2027-01-25"], actual: ["2026-11-24", null],         progress: 10 },
-        { name: "Painting & polish",        planned: ["2027-01-10", "2027-02-15"], actual: [null, null],                 progress: 0 },
-        { name: "Lights, fixtures & handover", planned: ["2027-02-10", "2027-03-05"], actual: [null, null],             progress: 0 }
+        { name: "Design & approvals",       planned: ["2026-07-01", "2026-08-20"], actual: ["2026-07-01", "2026-08-18"], progress: 100 },
+        { name: "Demolition & civil",       planned: ["2026-08-26", "2026-09-20"], actual: ["2026-08-26", "2026-09-18"], progress: 100 },
+        { name: "Electrical & plumbing",    planned: ["2026-09-10", "2026-10-15"], actual: ["2026-09-10", "2026-10-14"], progress: 100 },
+        { name: "False ceiling",            planned: ["2026-10-10", "2026-11-10"], actual: ["2026-10-10", "2026-11-10"], progress: 100 },
+        { name: "Flooring & tiling",        planned: ["2026-11-01", "2026-12-05"], actual: ["2026-11-01", null],         progress: 60 },
+        { name: "Carpentry & furniture",    planned: ["2026-11-20", "2027-03-31"], actual: ["2026-11-20", null],         progress: 10 },
+        { name: "Painting & polish",        planned: ["2027-03-15", "2027-05-20"], actual: [null, null],                 progress: 0 },
+        { name: "Lights, fixtures & handover", planned: ["2027-05-10", "2027-06-22"], actual: [null, null],             progress: 0 }
       ],
       // Bill of quantities: [item, qty, unit, rate (Rs), % executed]
       boq: [
@@ -76,26 +81,26 @@ window.PORTAL_SAMPLE = {
       ],
       // payment schedule as % of the contract value; paid = date paid
       payments: [
-        { milestone: "Booking advance",            pct: 10, due: "2026-07-01", paid: "2026-07-02" },
+        { milestone: "Booking advance",            pct: 10, due: "2026-07-01", paid: "2026-07-01" },
         { milestone: "Design sign-off",            pct: 10, due: "2026-08-20", paid: "2026-08-20" },
         { milestone: "Civil works complete",       pct: 20, due: "2026-09-25", paid: "2026-09-25" },
         { milestone: "Electrical & plumbing complete", pct: 15, due: "2026-10-25", paid: "2026-10-24" },
-        { milestone: "False ceiling complete",     pct: 10, due: "2026-11-20", paid: null },
+        { milestone: "False ceiling complete",     pct: 10, due: "2026-11-20", paid: "2026-11-19" },
         { milestone: "Flooring complete",          pct: 10, due: "2026-12-10", paid: null },
-        { milestone: "Carpentry complete",         pct: 15, due: "2027-01-30", paid: null },
-        { milestone: "Handover",                   pct: 10, due: "2027-03-05", paid: null }
+        { milestone: "Carpentry complete",         pct: 15, due: "2027-04-05", paid: null },
+        { milestone: "Handover",                   pct: 10, due: "2027-06-22", paid: null }
       ],
       updates: [
         { date: "2026-11-24", stage: "Carpentry & furniture",
-          note: "Final measurements for the modular kitchen and wardrobes taken on site. Factory production has started; delivery expected in the first week of January.",
+          note: "Final measurements for the modular kitchen and wardrobes taken on site. Factory production has started; delivery expected in about six weeks.",
           photos: ["assets/uploads/2025/09/4-15.jpg"] },
         { date: "2026-11-20", stage: "Flooring & tiling",
           note: "Living and dining tiles laid, about 70% of the flooring done. Toilet wall tiling is under way in the master bathroom.",
           photos: ["assets/uploads/2025/09/2-26.jpg", "assets/uploads/2025/09/1-29.jpg"] },
-        { date: "2026-11-12", stage: "False ceiling",
+        { date: "2026-11-10", stage: "False ceiling",
           note: "False ceiling finished and checked. Cove lighting channels are ready for fixtures.",
           photos: ["assets/uploads/2025/09/3-19.jpg"] },
-        { date: "2026-10-20", stage: "Electrical & plumbing",
+        { date: "2026-10-14", stage: "Electrical & plumbing",
           note: "Plumbing pressure test passed. All wiring points tested; distribution board upgraded.",
           photos: ["assets/uploads/2025/09/5-9.jpg"] }
       ],
@@ -117,22 +122,24 @@ window.PORTAL_SAMPLE = {
         location: "Kanke, Ranchi",
         client: "Sample Client",
         architect: "Utkarsh Raipat",
-        handover: "2027-02-20",
+        projectStart: "2026-09-01",
+        siteStart: "2026-11-12",
+        handover: "2027-03-12",
         updated: "2026-11-22"
       },
       stages: [
-        { name: "Site survey & concept",          planned: ["2026-09-01", "2026-09-25"], actual: ["2026-09-01", "2026-09-28"], progress: 100 },
-        { name: "Design development",             planned: ["2026-09-26", "2026-10-20"], actual: ["2026-09-29", "2026-10-24"], progress: 100 },
-        { name: "Earthwork & grading",            planned: ["2026-10-21", "2026-11-15"], actual: ["2026-10-26", null],         progress: 80 },
-        { name: "Hardscape (paving, paths, walls)", planned: ["2026-11-10", "2026-12-20"], actual: [null, null],             progress: 0 },
-        { name: "Irrigation & drainage",          planned: ["2026-12-01", "2026-12-31"], actual: [null, null],                 progress: 0 },
-        { name: "Softscape (planting & lawn)",    planned: ["2027-01-05", "2027-02-05"], actual: [null, null],                 progress: 0 },
-        { name: "Handover & maintenance",         planned: ["2027-02-06", "2027-02-20"], actual: [null, null],                 progress: 0 }
+        { name: "Site survey & concept",          planned: ["2026-09-01", "2026-09-25"], actual: ["2026-09-01", "2026-09-25"], progress: 100 },
+        { name: "Design development",             planned: ["2026-09-26", "2026-11-08"], actual: ["2026-09-26", "2026-11-07"], progress: 100 },
+        { name: "Earthwork & grading",            planned: ["2026-11-12", "2026-12-05"], actual: ["2026-11-12", null],         progress: 50 },
+        { name: "Hardscape (paving, paths, walls)", planned: ["2026-12-06", "2027-01-15"], actual: [null, null],             progress: 0 },
+        { name: "Irrigation & drainage",          planned: ["2027-01-05", "2027-01-28"], actual: [null, null],                 progress: 0 },
+        { name: "Softscape (planting & lawn)",    planned: ["2027-01-29", "2027-02-28"], actual: [null, null],                 progress: 0 },
+        { name: "Handover & maintenance",         planned: ["2027-03-01", "2027-03-12"], actual: [null, null],                 progress: 0 }
       ],
       boq: [
         { group: "Earthwork", items: [
           ["Site clearing & levelling", 1, "LS", 35000, 100],
-          ["Garden soil & compost, supply & spreading", 60, "cu m", 1800, 70]
+          ["Garden soil & compost, supply & spreading", 60, "cu m", 1800, 40]
         ]},
         { group: "Hardscape", items: [
           ["Stone paving, driveway & paths", 2200, "sq ft", 160, 0],
@@ -147,15 +154,15 @@ window.PORTAL_SAMPLE = {
         ]}
       ],
       payments: [
-        { milestone: "Booking advance",    pct: 15, due: "2026-09-01", paid: "2026-09-02" },
-        { milestone: "Design sign-off",    pct: 15, due: "2026-10-25", paid: "2026-10-27" },
-        { milestone: "Hardscape complete", pct: 35, due: "2026-12-22", paid: null },
-        { milestone: "Planting complete",  pct: 25, due: "2027-02-06", paid: null },
-        { milestone: "Handover",           pct: 10, due: "2027-02-20", paid: null }
+        { milestone: "Booking advance",    pct: 15, due: "2026-09-01", paid: "2026-09-01" },
+        { milestone: "Design sign-off",    pct: 15, due: "2026-11-10", paid: "2026-11-09" },
+        { milestone: "Hardscape complete", pct: 35, due: "2027-01-18", paid: null },
+        { milestone: "Planting complete",  pct: 25, due: "2027-03-02", paid: null },
+        { milestone: "Handover",           pct: 10, due: "2027-03-12", paid: null }
       ],
       updates: [
         { date: "2026-11-22", stage: "Earthwork & grading",
-          note: "Site levelled and garden soil spread over most of the lawn area. Paving stone samples ready for your approval on the next visit.",
+          note: "Site cleared and levelled, and the first loads of garden soil spread over the lawn area. Paving stone samples ready for your approval on the next visit.",
           photos: ["project-photos/oak-elegance-landscape/01.jpg"] }
       ],
       drawings: [
@@ -165,6 +172,27 @@ window.PORTAL_SAMPLE = {
     }
   ]
 };
+// BOQ approvals: the 3BHK's version 1 was approved, then the BOQ was revised and waits for approval again; the garden's
+// BOQ is approved as it is. Version 1 is today's BOQ with these differences (only items not started yet).
+(() => {
+  const [flat, garden] = window.PORTAL_SAMPLE.projects, copy = x => JSON.parse(JSON.stringify(x));
+  const approve = (p, boq, at) => { p.approvals = [{ id: `${p.id}-v1`, project_id: p.id, version: 1, boq, gst: null, client_username: "demo", signed_name: "Sample Client", approved_at: at }]; };
+  [flat, garden].forEach((p, k) => p.boq.forEach((g, gi) => g.items.forEach((i, n) => { i[5] = `s${k}-${gi}-${n}`; }))); // permanent item ids, so moved items still match
+  const v1 = copy(flat.boq), group = n => v1.find(g => g.group === n), item = (g, n) => group(g).items.find(i => i[0] === n);
+  item("Electrical", "Light fixtures, supply & fixing")[1] = 52;
+  item("Carpentry & furniture", "Beds with storage")[3] = 56000;
+  group("Carpentry & furniture").items = group("Carpentry & furniture").items.filter(i => i[0] !== "TV unit & living storage");
+  group("Carpentry & furniture").items.push(["Study table & bookshelf", 1, "LS", 48000, 0, "s0-study"]);
+  approve(flat, v1, "2026-08-08T11:30:00+05:30");
+  approve(garden, copy(garden.boq), "2026-11-06T16:15:00+05:30");
+})();
+// move every date in the sample so that AS_IF becomes today (see the note at the top)
+(() => {
+  const AS_IF = Date.UTC(2026, 10, 24), now = new Date();
+  const by = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - AS_IF;
+  const move = (m, y, mo, d) => new Date(Date.UTC(+y, mo - 1, +d) + by).toISOString().slice(0, 10);
+  window.PORTAL_SAMPLE = JSON.parse(JSON.stringify(window.PORTAL_SAMPLE).replace(/\b(\d{4})-(\d{2})-(\d{2})(?!\d)/g, move));
+})();
 // Prototype storage: the admin page saves edits in this browser (localStorage); the portal reads them back.
 window.PORTAL_KEY = "uas-portal-data-v1";
 // Older saved data kept the username and password on each project; move them into "clients".

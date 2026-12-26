@@ -110,6 +110,24 @@
   const empty = text => `<p class="pt-empty">${esc(text)}</p>`;
 
   /* ---------- Render ---------- */
+  // project start, start on site, handover, and the days gone and left. Only what the studio typed on the staff page
+  // (Details) is shown: no start date, no strip. Days elapsed and the bar count from the day work started on site
+  function renderDates(P) {
+    const start = P.projectStart || P.siteStart, site = day(P.siteStart), end = day(P.handover), box = $('ptDates');
+    box.hidden = !start;
+    if (!start) { box.innerHTML = ''; return; }
+    const gone = site ? Math.max(0, daysBetween(site, TODAY)) : 0, left = end ? Math.max(0, daysBetween(TODAY, end)) : 0;
+    const total = site && end ? daysBetween(site, end) : 0;
+    const cells = [
+      P.projectStart && ['Project start', fmtDate(P.projectStart)],
+      P.siteStart && [site > TODAY ? 'Work starts on site' : 'Work started on site', fmtDate(P.siteStart)],
+      end && ['Handover', fmtDate(P.handover)],
+      site && ['Days elapsed', gone.toLocaleString('en-IN'), site > TODAY ? 'Not started on site yet' : 'since work started on site'],
+      end && ['Days remaining', left.toLocaleString('en-IN'), end < TODAY ? 'The handover date has passed' : '']
+    ].filter(Boolean);
+    box.innerHTML = `<dl>${cells.map(([k, v, sub]) => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`).join('')}</dl>
+      ${total > 0 ? `<div class="pt-dates-bar" role="img" aria-label="${gone} days elapsed since work started on site, ${left} days remaining until handover"><span style="width:${Math.min(100, gone / total * 100)}%"></span></div>` : ''}`;
+  }
   function render() {
     const { P, groups, contract, gstPct, gst, total, payTotal, payState, srcBoq, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, active, behind, updates } = M;
     $('ptTitle').textContent = P.title || 'Your project';
@@ -143,6 +161,7 @@
         ${nextPay ? `<span class="kpi-sub">${dueNow.length > 1 ? `${dueNow.length} payments: ${dueNow.map(p => esc(p.milestone)).join(', ')}` : esc(nextPay.milestone)}</span>` : ''}
       </div>`;
 
+    renderDates(P);
     renderGantt();
     renderDrawings();
 
@@ -527,7 +546,7 @@
   const chgTag = (t, i) => !t ? '' : t.status === 'new' ? ' <span class="boq-tag new">New</span>'
     : ` <span class="boq-tag">Changed</span><small class="boq-was">Before: ${String(t.before.name).trim() !== String(i.name).trim() ? `“${esc(t.before.name)}”, ` : ''}${esc(qtyText(t.before))}</small>`;
   const apHistory = S => !S.list.length ? '' : `
-      <details class="boq-ap-hist"><summary>Approval history (${S.list.length})</summary><ul>${[...S.list].reverse().map(a => `
+      <details class="boq-ap-hist"${S.state === 'pending' ? ' open' : ''}><summary>Approval history (${S.list.length})</summary><ul>${[...S.list].reverse().map(a => `
         <li><span><b>Version ${esc(a.version)}</b> · ${esc(PB.when(a.approved_at))} · ${esc(a.signed_name)}</span><span class="n">${rupees(PB.value(a.boq, a.gst))}</span>
         ${noBoq(M.pr) ? '' : `<button class="pt-logout small" type="button" data-appdf="${esc(a.version)}" title="The BOQ as approved in version ${esc(a.version)}"><i class="fa-regular fa-file-pdf"></i> PDF</button>`}</li>`).join('')}</ul></details>`;
   function apPanel(S) {
@@ -548,8 +567,9 @@
     const what = [n('changed') && `${n('changed')} changed`, n('new') && `${n('new')} new`, D.removed.length && `${D.removed.length} removed`, S.gstChanged && `GST ${S.gstThen}% → ${S.gstNow}%`].filter(Boolean).join(' · ');
     return `
       <div class="boq-ap wait"><i class="fa-solid fa-file-signature"></i><div>
-        <b>${S.count} change${S.count === 1 ? '' : 's'} waiting for your approval</b>
-        <p>Since you approved version ${esc(S.last.version)} on ${esc(PB.when(S.last.approved_at))}: ${what}. ${totalWord}: ${rupees(S.valueThen)} approved, ${rupees(S.valueNow)} now.</p>
+        <b>BOQ revised: ${S.count} change${S.count === 1 ? '' : 's'} waiting for your approval</b>
+        <p class="boq-ap-prev"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Version ${esc(S.last.version)} approved on ${esc(PB.when(S.last.approved_at))} by ${esc(S.last.signed_name)}</p>
+        <p>The studio has revised the BOQ since then, so it needs your approval again, as version ${S.list.length + 1}: ${what}. ${totalWord}: ${rupees(S.valueThen)} approved, ${rupees(S.valueNow)} now.</p>
         ${D.removed.length ? `<div class="boq-ap-rem"><span>Removed since your approval</span><ul>${D.removed.map(r => `<li><s>${esc(r.name || 'Item')}</s> <small>${esc([r.group, r.sub].filter(Boolean).join(' › '))} · ${esc(qtyText(r))}</small></li>`).join('')}</ul></div>` : ''}
         ${D.count ? `<label class="boq-ap-only"><input type="checkbox" id="boqOnlyChg"${onlyChg ? ' checked' : ''}> Show only the changes</label>` : ''}
         ${acts}${apHistory(S)}</div></div>`;
