@@ -299,6 +299,8 @@ def pairs_in(folder, problems, sub=PAIRS, first="before", second="after"):
         w, h = (int(n) for n in size[0].split("x")) if size else jpeg_size(pair[second]) or (4, 3)
         name = re.sub(r"[\s_-]+", " ", re.sub(r"^\d+[\s_-]*", "", key)).strip().capitalize() or "Before and after"
         name = re.sub(r"\btv\b", "TV", name, flags=re.I)
+        # room names the user chose; a file name has no apostrophe: 6-daughters-bedroom-after.jpg
+        name = re.sub(r"\b(master|daughter|son)(s?) bedroom\b", lambda m: m[1].capitalize() + ("'s" if m[2] else "") + " Bedroom", name, flags=re.I)
         out.append({"name": name, "before": link(pair[first]), "after": link(pair[second]), "w": w, "h": h})
         if third and "render" in pair:
             out[-1]["render"] = link(pair["render"])

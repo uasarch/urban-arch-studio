@@ -1892,35 +1892,35 @@ window.PROJECTS = [
         "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/5-entrance-after.jpg?v=ce4df1a7"
       },
       {
-        "name": "Second bedroom",
-        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/6-second-bedroom-before.jpg?v=2fd357d7",
-        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/6-second-bedroom-after.jpg?v=c87992da",
+        "name": "Daughter's Bedroom",
+        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/6-daughters-bedroom-before.jpg?v=2fd357d7",
+        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/6-daughters-bedroom-after.jpg?v=c87992da",
         "w": 1179,
         "h": 1047,
-        "render": "../../project-photos/3bhk-residence-mulund-west/before-after/6-second-bedroom-render.jpg?v=9802b6c9",
-        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/6-second-bedroom-before.jpg?v=2fd357d7",
-        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/6-second-bedroom-after.jpg?v=c87992da",
-        "renderSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/6-second-bedroom-render.jpg?v=9802b6c9"
+        "render": "../../project-photos/3bhk-residence-mulund-west/before-after/6-daughters-bedroom-render.jpg?v=9802b6c9",
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/6-daughters-bedroom-before.jpg?v=2fd357d7",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/6-daughters-bedroom-after.jpg?v=c87992da",
+        "renderSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/6-daughters-bedroom-render.jpg?v=9802b6c9"
       },
       {
-        "name": "Main bedroom",
-        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/7-main-bedroom-before.jpg?v=c58364b2",
-        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/7-main-bedroom-after.jpg?v=6b3fdc58",
+        "name": "Master Bedroom",
+        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/7-master-bedroom-before.jpg?v=c58364b2",
+        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/7-master-bedroom-after.jpg?v=6b3fdc58",
         "w": 1600,
         "h": 940,
-        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/7-main-bedroom-before.jpg?v=c58364b2",
-        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/7-main-bedroom-after.jpg?v=6b3fdc58"
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/7-master-bedroom-before.jpg?v=c58364b2",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/7-master-bedroom-after.jpg?v=6b3fdc58"
       },
       {
-        "name": "Main bedroom window side",
-        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/8-main-bedroom-window-side-before.jpg?v=1624e98f",
-        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/8-main-bedroom-window-side-after.jpg?v=85350d04",
+        "name": "Master Bedroom window side",
+        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/8-master-bedroom-window-side-before.jpg?v=1624e98f",
+        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/8-master-bedroom-window-side-after.jpg?v=85350d04",
         "w": 1600,
         "h": 956,
-        "render": "../../project-photos/3bhk-residence-mulund-west/before-after/8-main-bedroom-window-side-render.jpg?v=3c96d867",
-        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/8-main-bedroom-window-side-before.jpg?v=1624e98f",
-        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/8-main-bedroom-window-side-after.jpg?v=85350d04",
-        "renderSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/8-main-bedroom-window-side-render.jpg?v=3c96d867"
+        "render": "../../project-photos/3bhk-residence-mulund-west/before-after/8-master-bedroom-window-side-render.jpg?v=3c96d867",
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/8-master-bedroom-window-side-before.jpg?v=1624e98f",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/8-master-bedroom-window-side-after.jpg?v=85350d04",
+        "renderSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/8-master-bedroom-window-side-render.jpg?v=3c96d867"
       }
     ],
     "renders": [
@@ -1934,13 +1934,13 @@ window.PROJECTS = [
         "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/1-living-room-photo.jpg?v=a0d14bc0"
       },
       {
-        "name": "Third bedroom",
-        "before": "../../project-photos/3bhk-residence-mulund-west/renders/5-third-bedroom-render.jpg?v=470a48e3",
-        "after": "../../project-photos/3bhk-residence-mulund-west/renders/5-third-bedroom-photo.jpg?v=fa4294bc",
+        "name": "Son's Bedroom",
+        "before": "../../project-photos/3bhk-residence-mulund-west/renders/5-sons-bedroom-render.jpg?v=470a48e3",
+        "after": "../../project-photos/3bhk-residence-mulund-west/renders/5-sons-bedroom-photo.jpg?v=fa4294bc",
         "w": 1600,
         "h": 1052,
-        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/5-third-bedroom-render.jpg?v=470a48e3",
-        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/5-third-bedroom-photo.jpg?v=fa4294bc"
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/5-sons-bedroom-render.jpg?v=470a48e3",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/renders/5-sons-bedroom-photo.jpg?v=fa4294bc"
       }
     ],
     "folder": "3bhk-residence-mulund-west"
