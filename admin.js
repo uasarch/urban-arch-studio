@@ -461,13 +461,13 @@
       const bad = s.planned[0] && s.planned[1] && s.planned[1] < s.planned[0];
       return `
       <tr${bad ? ' class="bad"' : ''}>
-        <td><input class="w-name" data-st="${i}:name" value="${esc(s.name)}" aria-label="Stage name"></td>
-        <td><input type="date" data-st="${i}:ps" value="${esc(s.planned[0] || '')}" aria-label="Planned start"></td>
-        <td><input type="date" data-st="${i}:pe" value="${esc(s.planned[1] || '')}" aria-label="Planned finish"></td>
-        <td><input type="date" data-st="${i}:as" value="${esc((s.actual || [])[0] || '')}" aria-label="Actual start"></td>
-        <td><input type="date" data-st="${i}:ae" value="${esc((s.actual || [])[1] || '')}" aria-label="Actual finish"></td>
-        <td><input type="number" min="0" max="100" step="5" class="w-pct" data-st="${i}:progress" value="${+s.progress || 0}" aria-label="Percent done"></td>
-        <td><div class="ad-row-btns">
+        <td class="wide" data-l="Stage ${i + 1}"><input class="w-name" data-st="${i}:name" value="${esc(s.name)}" aria-label="Stage name"></td>
+        <td data-l="Planned start"><input type="date" data-st="${i}:ps" value="${esc(s.planned[0] || '')}" aria-label="Planned start"></td>
+        <td data-l="Planned finish"><input type="date" data-st="${i}:pe" value="${esc(s.planned[1] || '')}" aria-label="Planned finish"></td>
+        <td data-l="Actual start"><input type="date" data-st="${i}:as" value="${esc((s.actual || [])[0] || '')}" aria-label="Actual start"></td>
+        <td data-l="Actual finish"><input type="date" data-st="${i}:ae" value="${esc((s.actual || [])[1] || '')}" aria-label="Actual finish"></td>
+        <td data-l="% done"><input type="number" inputmode="numeric" min="0" max="100" step="5" class="w-pct" data-st="${i}:progress" value="${+s.progress || 0}" aria-label="Percent done"></td>
+        <td class="btns"><div class="ad-row-btns">
           <button class="ad-icon" data-move="${i}:-1" type="button" aria-label="Move up"${i === 0 ? ' disabled' : ''}><i class="fa-solid fa-arrow-up"></i></button>
           <button class="ad-icon" data-move="${i}:1" type="button" aria-label="Move down"${i === cur.stages.length - 1 ? ' disabled' : ''}><i class="fa-solid fa-arrow-down"></i></button>
           <button class="ad-icon del" data-delstage="${i}" type="button" aria-label="Delete stage"><i class="fa-solid fa-trash"></i></button>
@@ -479,7 +479,7 @@
       <h2>Timeline</h2>
       <p class="ad-hint">Planned dates come from the schedule. Fill in actual dates as stages start and finish, and the % done as work moves. A stage at 100% counts as finished.</p>
       <p class="ad-warn" id="tlWarn"${bad ? '' : ' hidden'}><i class="fa-solid fa-circle-exclamation"></i>A stage finishes before it starts. Check its planned dates.</p>
-      ${cur.stages.length ? `<div class="ad-table-wrap"><table class="ad-table">
+      ${cur.stages.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay ad-stages">
         <thead><tr><th>Stage</th><th>Planned start</th><th>Planned finish</th><th>Actual start</th><th>Actual finish</th><th class="n">% done</th><th></th></tr></thead>
         <tbody>${rows}</tbody></table></div>` : '<p class="pt-empty">No stages yet.</p>'}
       <div class="ad-actions ad-add">
@@ -2083,16 +2083,16 @@
           <label class="ad-btn small ad-file"><i class="fa-solid fa-upload"></i> Choose files to upload<input type="file" id="dwFiles" multiple></label>
         </div>
       </div>
-      ${list.length ? `<div class="ad-table-wrap"><table class="ad-table">
+      ${list.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay ad-dw-list">
         <thead><tr><th>Drawing name</th><th>Type</th><th>Rev</th><th>Date</th><th>File</th><th></th></tr></thead>
         <tbody>${list.map(({ d, i }) => `
           <tr>
-            <td><input class="w-name" data-dw="${i}:name" value="${esc(d.name)}" aria-label="Drawing name"></td>
-            <td><input class="w-cat" data-dw="${i}:cat" value="${esc(d.cat || '')}" list="dwCats" aria-label="Type of drawing" autocomplete="off"></td>
-            <td><input class="w-unit" data-dw="${i}:rev" value="${esc(d.rev)}" aria-label="Revision"></td>
-            <td><input type="date" data-dw="${i}:date" value="${esc(d.date || '')}" aria-label="Date"></td>
-            <td class="ad-dw-file">${esc(d.fname || '')}<small>${esc(fileSize(d.size))}${d.file ? '' : ' · sample, no file'}</small></td>
-            <td><div class="ad-row-btns">
+            <td class="wide" data-l="Drawing name"><input class="w-name" data-dw="${i}:name" value="${esc(d.name)}" aria-label="Drawing name"></td>
+            <td class="wide" data-l="Type"><input class="w-cat" data-dw="${i}:cat" value="${esc(d.cat || '')}" list="dwCats" aria-label="Type of drawing" autocomplete="off"></td>
+            <td data-l="Revision"><input class="w-unit" data-dw="${i}:rev" value="${esc(d.rev)}" aria-label="Revision"></td>
+            <td data-l="Date"><input type="date" data-dw="${i}:date" value="${esc(d.date || '')}" aria-label="Date"></td>
+            <td class="ad-dw-file" data-l="File">${esc(d.fname || '')}<small>${esc(fileSize(d.size))}${d.file ? '' : ' · sample, no file'}</small></td>
+            <td class="btns"><div class="ad-row-btns">
               ${d.file ? `<button class="ad-icon" data-dwopen="${i}" type="button" aria-label="Download ${esc(d.name)}" title="Download"><i class="fa-solid fa-download"></i></button>` : ''}
               <button class="ad-icon del" data-deldw="${i}" type="button" aria-label="Delete drawing"><i class="fa-solid fa-trash"></i></button>
             </div></td>

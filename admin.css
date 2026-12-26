@@ -614,3 +614,17 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
   .ad-pay .ad-room-wh .w-size { flex: 1; width: auto; }
   .ad-cad-foot .w-size { min-height: 44px; font-size: 16px; }
 }
+
+/* Timeline and Drawings on a phone: the last line of each card holds % done (or the file) and the buttons */
+@media (max-width: 760px) {
+  .ad-pay.ad-stages td.btns, .ad-pay.ad-dw-list td.btns { grid-column: 2; align-self: end; padding: 0; border: 0; }
+  .ad-pay.ad-stages tr.bad { border-color: var(--bad); }
+  .ad-actions.ad-add .ad-btn { max-width: 100%; min-height: 44px; white-space: normal; text-align: left; }
+  .ad-dw-up { grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+  .ad-dw-up > .pt-field:first-child, .ad-dw-up > .pt-field:last-child { grid-column: 1 / -1; }
+  .ad-dw-up input:not([type="file"]) { min-width: 0; min-height: 48px; padding: .6rem .7rem; font-size: 16px; }
+  .ad-dw-up input[type="date"] { -webkit-appearance: none; appearance: none; }
+  .ad-dw-up input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+  .ad-dw-up .ad-file { width: 100%; min-height: 48px; }
+}
+@media (max-width: 389px) { .ad-dw-up .pt-field input[type="date"] { padding-left: .4rem; padding-right: .3rem; } }
