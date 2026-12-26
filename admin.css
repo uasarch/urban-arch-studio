@@ -545,21 +545,21 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 
 /* Work orders on a phone: each item and payment stage is a block with its headings beside the boxes */
 @media (max-width: 760px) {
-  .ad-wk .ad-in { min-height: 44px; font-size: 16px; }
-  .ad-wk .ad-in[type="date"] { -webkit-appearance: none; appearance: none; }
-  .ad-wk .ad-in[type="date"]::-webkit-date-and-time-value { text-align: left; }
+  :is(.ad-wk, .ad-by-card) .ad-in { min-height: 44px; font-size: 16px; }
+  :is(.ad-wk, .ad-by-card) .ad-in[type="date"] { -webkit-appearance: none; appearance: none; }
+  :is(.ad-wk, .ad-by-card) .ad-in[type="date"]::-webkit-date-and-time-value { text-align: left; }
   .ad-wk h3 { font-size: 1.1rem; margin: 28px 0 8px; }
   .ad-wo-gst input { width: 24px; height: 24px; }
-  .ad-wo-card { padding: 12px; }
+  :is(.ad-wo-card, .ad-by-card) { padding: 12px; }
   .ad-wk > .ad-buy-f { margin-top: 14px; }
-  .ad-wo-card .ad-buy-head { grid-template-columns: 32px minmax(0, 1fr) auto 44px; gap: 4px 8px; }
-  .ad-wo-card .ad-icon { width: 44px; height: 44px; font-size: 1rem; }
-  .ad-wo-card .ad-buy-head > .ad-icon:first-child { margin-left: -8px; }
-  .ad-wo-card .ad-buy-name { grid-column: 2 / 4; }
-  .ad-wo-card .ad-buy-amt { grid-column: 3 / -1; grid-row: 2; font-size: 1rem; }
-  .ad-wo-card .ad-buy-head > [data-bychip] { grid-column: 2; }
-  .ad-wo-card .ad-buy-act { grid-row: 3; }
-  .ad-wo-card .ad-buy-act .ad-btn { min-height: 44px; }
+  :is(.ad-wo-card, .ad-by-card) .ad-buy-head { grid-template-columns: 32px minmax(0, 1fr) auto 44px; gap: 4px 8px; }
+  :is(.ad-wo-card, .ad-by-card) .ad-icon { width: 44px; height: 44px; font-size: 1rem; }
+  :is(.ad-wo-card, .ad-by-card) .ad-buy-head > .ad-icon:first-child { margin-left: -8px; }
+  :is(.ad-wo-card, .ad-by-card) .ad-buy-name { grid-column: 2 / 4; }
+  :is(.ad-wo-card, .ad-by-card) .ad-buy-amt { grid-column: 3 / -1; grid-row: 2; font-size: 1rem; }
+  :is(.ad-wo-card, .ad-by-card) .ad-buy-head > [data-bychip] { grid-column: 2; }
+  :is(.ad-wo-card, .ad-by-card) .ad-buy-act { grid-row: 3; }
+  :is(.ad-wo-card, .ad-by-card) .ad-buy-act .ad-btn { min-height: 44px; }
   .ad-wo-card .ad-buy-form { grid-auto-flow: dense; } /* the date goes up beside the phone number */
   .ad-wo-card .ad-buy-form:not(.ad-wo-extra) > :is(:first-child, div:last-child, :has([data-wo$=":gstin"], [data-wo$=":work"])) { grid-column: 1 / -1; }
   .ad-pay.ad-wo-table tr, .ad-pay.ad-wo-stages tr { gap: 10px 8px; margin: 0; padding: 14px 0; border-width: 1px 0 0; border-radius: 0; background: none; }
@@ -574,4 +574,19 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
   .ad-pay input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   .ad-pay input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 }
-@media (max-width: 389px) { .ad-wk .ad-in[type="date"] { padding-left: .4rem; padding-right: .3rem; } }
+@media (max-width: 389px) { :is(.ad-wk, .ad-by-card) .ad-in[type="date"] { padding-left: .4rem; padding-right: .3rem; } }
+
+/* Purchases on a phone: the names and the vendor take the full width, the rest goes in pairs that belong together */
+@media (max-width: 760px) {
+  #buySegs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: 16px; }
+  #buySegs button { padding: 6px 2px; min-height: 48px; border-radius: 12px; font-size: .8rem; line-height: 1.25; }
+  .ad-by-card .ad-buy-f:has([data-by$=":name"], [data-by$=":room"], [data-by$=":phone"], [data-by$=":gst"], [data-venpick]) { grid-column: 1 / -1; }
+  .ad-by-card .ad-buy-f { align-content: end; } /* a heading on two lines keeps its box level with the one beside it */
+  .ad-by-card .ad-link { min-height: 32px; }
+  .ad-items { padding: 16px; }
+  .ad-items .ad-in { min-height: 44px; font-size: 16px; }
+  .ad-items-head .ad-icon { width: 44px; height: 44px; margin: -8px -8px -8px 0; font-size: 1rem; }
+  .ad-items .ad-cad-row { padding: 12px 0; }
+  .ad-items .ad-cad-row input { width: 22px; height: 22px; }
+  .ad-items .ad-cad-foot .ad-btn { min-height: 44px; }
+}

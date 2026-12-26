@@ -1299,14 +1299,14 @@
     return !x.bid ? '' : !it ? 'This item is no longer in the BOQ.' : (+it[1] || 0) !== +x.bq ? `The BOQ quantity is now ${num(+it[1] || 0)} ${it[2]} (it was ${num(+x.bq)}).` : '';
   };
   const buyField = (i, f, label, v, attrs = '') => `<label class="ad-buy-f"><span>${label}</span><input class="ad-in" data-by="${i}:${f}" value="${esc(v ?? '')}" ${attrs}></label>`;
-  const numAt = 'type="number" min="0" step="any"';
+  const numAt = 'type="number" inputmode="decimal" min="0" step="any"';
   // the quantity in the other unit: pieces when it is bought by area, area when it is bought by the piece
   const altLabel = x => (byPack(x) ? `${puOf(x)} in all` : `${plural(packOf(x))} in all`);
   const altVal = x => (+x.per > 0 && +x.qty ? round2(byPack(x) ? x.qty * x.per : x.qty / x.per) : '');
   function buyRow(x, i) {
     const open = buyOpen.has(x.id), name = esc(x.name || 'this purchase'), note = buyBoqNote(x);
     return `
-      <div class="ad-group ad-buy">
+      <div class="ad-group ad-buy ad-by-card">
         <div class="ad-buy-head">
           <button class="ad-icon" data-bytoggle="${i}" type="button" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${name}"><i class="fa-solid fa-chevron-${open ? 'down' : 'right'}"></i></button>
           <div class="ad-buy-name"><b data-byname="${i}">${esc(x.name || 'Untitled item')}</b><small data-bysub="${i}">${buySub(x)}</small></div>
@@ -1333,7 +1333,7 @@
           <label class="ad-buy-f"><span data-byaltl="${i}">${altLabel(x)}</span><input class="ad-in" data-byalt="${i}" ${numAt} value="${altVal(x)}"${+x.per > 0 ? '' : ' disabled placeholder="Enter the area of one first"'}></label>
           ${buyField(i, 'gst', 'GST %', x.gst || '', `${numAt} max="100" placeholder="0"`)}
           ${buyField(i, 'need', 'Needed on site', x.need, 'type="date"')}
-          ${buyField(i, 'lead', 'Delivery time (days)', x.lead || '', 'type="number" min="0" step="1"')}
+          ${buyField(i, 'lead', 'Delivery time (days)', x.lead || '', 'type="number" inputmode="numeric" min="0" step="1"')}
           ${buyField(i, 'ordered', 'Ordered on', x.ordered, 'type="date"')}
           ${buyField(i, 'due', 'Promised delivery', x.due, 'type="date"')}
           ${buyField(i, 'gotQty', 'Quantity received', x.gotQty || '', numAt)}
