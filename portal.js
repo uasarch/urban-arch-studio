@@ -1240,6 +1240,11 @@
 
   // Come back to where this tab was. A real client's login is remembered by the browser; the staff page's
   // "View as client" opens this page with mode 'staff' and the project to show.
+  // the phone's back swipe: closes a pop-up or the assistant first, then goes back to the choice of projects (back.js)
+  if (window.UASBack) window.UASBack([
+    { on: $('dashView'), open: () => !$('dashView').hidden && !$('allProjects').hidden, close: () => $('allProjects').click() },
+    { on: $('ask'), open: () => $('ask').classList.contains('open'), close: () => $('askClose').click() },
+    ...[...document.querySelectorAll('dialog')].map(window.UASBack.dialog)]);
   $('loginView').hidden = true; // until we know whether someone is already logged in
   (async () => {
     const saved = session.get() || {};

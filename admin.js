@@ -3073,6 +3073,10 @@
 
   // already logged in on this browser? go straight to the list
   showView(null);
+  // the phone's back swipe: closes a pop-up first, then goes back to the list of projects (back.js)
+  if (window.UASBack) window.UASBack([
+    ...views.filter(v => v !== 'loginView' && v !== 'listView').map(v => ({ on: $(v), open: () => !$(v).hidden, close: () => $(v === 'editView' ? 'backToList' : 'openList').click() })),
+    ...document.querySelectorAll('dialog')].map(x => (x.nodeName ? window.UASBack.dialog(x) : x)));
   (async () => {
     try {
       if (DB && await DB.user('staff') && await DB.isStaff('staff')) { await reload(); await splitRows(); renderList(); showView('listView'); loadEnq().catch(() => {}); firstLogins(); loadAllBuys().catch(() => {}); loadTold().catch(() => {}); loadTodos().catch(() => {}); fromClientView(); return; }

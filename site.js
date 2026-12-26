@@ -567,6 +567,10 @@
       say(x.status === 400 || /invalid/i.test(x.message) ? 'That username and password don\'t match.' : /fetch|network/i.test(x.message) ? 'Couldn\'t reach the server. Check your internet connection and try again.' : x.message);
     } finally { btn.disabled = false; }
   });
+  // the phone's back swipe: closes a pop-up first, then goes back to the list of projects (back.js)
+  if (window.UASBack) window.UASBack([
+    { on: $('projView'), open: () => !$('projView').hidden, close: () => $('back').click() },
+    ...[...document.querySelectorAll('dialog')].map(window.UASBack.dialog)]);
   (async () => {
     try { if (DB && await DB.user('staff') && await DB.isStaff('staff')) return await start(); } catch (x) { console.warn(x); }
     showView('loginView');

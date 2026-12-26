@@ -21,7 +21,8 @@
   PROJECTS.forEach(p => [...(p.beforeAfter || []), ...(p.renders || [])].forEach(x => { x.before = x.before.replace(/^(\.\.\/)+/, ''); x.after = x.after.replace(/^(\.\.\/)+/, ''); }));
   PROJECTS.forEach(p => p.stages && p.stages.items.forEach(x => { x.src = x.src.replace(/^(\.\.\/)+/, ''); }));
   const thumb = (p, n = 0) => (p.thumbs && p.thumbs[n]) || p.images[n]; // small copy for cards (thumbs/)
-  const setURL = u => { try { history.replaceState(null, '', u); } catch (e) { /* ignore */ } };
+  let backSync = () => {}; // back.js: the phone's back swipe closes the open project
+  const setURL = u => { try { history.replaceState(null, '', u); } catch (e) { /* ignore */ } backSync(); };
   const store = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
@@ -899,6 +900,9 @@
     else if (DIMS.some(d => d.key === k)) { dim = DIMS.find(d => d.key === k); value = v || 'all'; }
     render();
   };
+  if (window.UASBack) backSync = window.UASBack([
+    { open: () => inlineId() !== null, close: () => closeInline() },
+    { open: () => pv.classList.contains('open'), close: closeProject }]);
   window.addEventListener('hashchange', fromHash);
   render();
   fromHash();
