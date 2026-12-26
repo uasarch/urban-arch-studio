@@ -1836,13 +1836,15 @@ window.PROJECTS = [
     ],
     "beforeAfter": [
       {
-        "name": "Living room",
-        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/1-living-room-before.jpg?v=447a10a1",
-        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/1-living-room-after.jpg?v=b2595271",
+        "name": "Living room TV wall",
+        "before": "../../project-photos/3bhk-residence-mulund-west/before-after/1-living-room-tv-wall-before.jpg?v=447a10a1",
+        "after": "../../project-photos/3bhk-residence-mulund-west/before-after/1-living-room-tv-wall-after.jpg?v=b2595271",
         "w": 1800,
         "h": 1459,
-        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/1-living-room-before.jpg?v=447a10a1",
-        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/1-living-room-after.jpg?v=b2595271"
+        "render": "../../project-photos/3bhk-residence-mulund-west/before-after/1-living-room-tv-wall-render.jpg?v=f030c91a",
+        "beforeSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/1-living-room-tv-wall-before.jpg?v=447a10a1",
+        "afterSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/1-living-room-tv-wall-after.jpg?v=b2595271",
+        "renderSmall": "../../thumbs/project-photos/3bhk-residence-mulund-west/before-after/1-living-room-tv-wall-render.jpg?v=f030c91a"
       },
       {
         "name": "Kitchen",
