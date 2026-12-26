@@ -1128,9 +1128,9 @@
     else {
       const rows = cur.vendorPays.map(vendorRow), S = (k, f = () => true) => rows.reduce((s, r, i) => s + (f(cur.vendorPays[i]) ? r[k] : 0), 0);
       body = `
-      <p class="ad-hint">Payments to vendors and contractors, such as a kitchen or furniture supplier. Tick “Client sees” for the ones the client pays or should know about; the others stay on this page for the studio only. Attach a vendor's invoice with the clip; the client sees it only on payments they can see.</p>
-      ${cur.vendorPays.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay">
-        <thead><tr><th>Vendor</th><th>Work</th><th class="n">Amount (₹)</th><th class="n">GST %</th><th class="n">GST</th><th class="n">Total</th><th>Due date</th><th>Paid on</th><th>Invoice</th><th>Client sees</th><th></th></tr></thead>
+      <p class="ad-hint">Payments to vendors and contractors, such as a kitchen or furniture supplier. Tick “Client sees” for the ones the client pays or should know about; the others stay on this page for the studio only. Attach a vendor's invoice with the clip; the client sees it only on payments they can see. “Paid by” (cash or online) is for the studio only; the client never sees it.</p>
+      ${cur.vendorPays.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay ad-vp">
+        <thead><tr><th>Vendor</th><th>Work</th><th class="n">Amount (₹)</th><th class="n">GST %</th><th class="n">GST</th><th class="n">Total</th><th>Due date</th><th>Paid on</th><th>Paid by</th><th>Invoice</th><th>Client sees</th><th></th></tr></thead>
         <tbody>${cur.vendorPays.map((v, i) => `
           <tr>
             <td class="wide" data-l="Vendor"><input class="w-cat" data-vp="${i}:vendor" value="${esc(v.vendor || '')}" aria-label="Vendor" placeholder="Vendor name"></td>
@@ -1141,12 +1141,13 @@
             <td class="calc" data-l="Total"><b data-calc="vp-t${i}">${rupees(rows[i].total)}</b></td>
             <td data-l="Due date"><input type="date" data-vp="${i}:due" value="${esc(v.due || '')}" aria-label="Due date"></td>
             <td data-l="Paid on"><input type="date" data-vp="${i}:paid" value="${esc(v.paid || '')}" aria-label="Paid on"></td>
+            <td data-l="Paid by"><select class="w-mode" data-vp="${i}:mode" aria-label="Paid by, cash or online">${[['', 'Not set'], ['cash', 'Cash'], ['online', 'Online']].map(([k, t]) => `<option value="${k}"${(v.mode || '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></td>
             <td class="ad-center" data-l="Invoice">${invCell('vendorPays', i, v)}</td>
             <td class="ad-center" data-l="Client sees"><input type="checkbox" class="ad-tick" data-vp="${i}:show"${v.show ? ' checked' : ''} aria-label="Client sees this payment"></td>
             <td class="btns"><div class="ad-row-btns">${moveBtns(`data-vmove="${i}`, i, cur.vendorPays.length, 'vendor payment')}<button class="ad-icon del" data-delvendor="${i}" type="button" aria-label="Delete vendor payment"><i class="fa-solid fa-trash"></i></button></div></td>
           </tr>`).join('')}
         </tbody>
-        <tfoot><tr class="ad-foot"><td colspan="2">Total</td><td class="calc" data-l="Before GST" data-calc="vp-sumAmt">${rupees(S('base'))}</td><td></td><td class="calc" data-l="GST" data-calc="vp-sumGst">${rupees(S('gst'))}</td><td class="calc" data-l="With GST"><b data-calc="vp-sumTot">${rupees(S('total'))}</b></td><td colspan="5" class="ad-muted">Client sees <b data-calc="vp-client">${rupees(S('total', v => v.show))}</b></td></tr></tfoot></table></div>` : '<p class="pt-empty">No vendor payments yet. Add them only if this project needs them.</p>'}
+        <tfoot><tr class="ad-foot"><td colspan="2">Total</td><td class="calc" data-l="Before GST" data-calc="vp-sumAmt">${rupees(S('base'))}</td><td></td><td class="calc" data-l="GST" data-calc="vp-sumGst">${rupees(S('gst'))}</td><td class="calc" data-l="With GST"><b data-calc="vp-sumTot">${rupees(S('total'))}</b></td><td colspan="6" class="ad-muted">Client sees <b data-calc="vp-client">${rupees(S('total', v => v.show))}</b></td></tr></tfoot></table></div>` : '<p class="pt-empty">No vendor payments yet. Add them only if this project needs them.</p>'}
       <div class="ad-btn-row"><button class="ad-btn ghost small ad-add" id="addVendor" type="button"><i class="fa-solid fa-plus"></i> Add vendor payment</button></div>
       <div id="vpByVendor">${vendorTotals()}</div>`;
     }
@@ -1811,7 +1812,7 @@
     const old = {}; let at = -1;
     for (let i = L.length - 1; i >= 0; i--) if (mine(L[i]) && !locked(L[i])) { const [v] = L.splice(i, 1); if (v.ws != null) old[v.ws] = v; at = i; }
     const add = st.map((p, k) => paidStage(p, k) ? null : { vendor: o.vendor, work: [orderNo(o), o.work, p.name].filter(Boolean).join(', '),
-      amount: round2(base * (+p.pct || 0) / 100), gst: pct, due: (old[k] || {}).due || null, paid: null, show: !!(old[k] || {}).show, wo: o.id, ws: k }).filter(Boolean);
+      amount: round2(base * (+p.pct || 0) / 100), gst: pct, due: (old[k] || {}).due || null, paid: null, mode: (old[k] || {}).mode || '', show: !!(old[k] || {}).show, wo: o.id, ws: k }).filter(Boolean);
     L.splice(at < 0 ? L.length : at, 0, ...add);
     const again = !!o.paysAdded; o.paysAdded = true; o.paysRev = +o.rev || 0;
     return `${add.length} payment${add.length === 1 ? '' : 's'} ${again ? 'updated' : 'added'} on the Payments tab, under Payments to vendors${again ? '' : ', hidden from the client'}.${kept.length ? ` ${kept.length} already paid ${kept.length === 1 ? 'stays' : 'stay'} as ${kept.length === 1 ? 'it was' : 'they were'}.` : ''} Enter the due dates there, then Save.`;

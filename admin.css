@@ -319,6 +319,17 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 #matPerNote { margin: 0; }
 .ad-wk-note.muted { color: var(--muted); }
 .ad-table select.w-unit { width: 108px; }
+/* payments to vendors: narrower boxes, so all twelve columns fit the page */
+@media (min-width: 761px) {
+  .ad-vp th { letter-spacing: .05em; }
+  .ad-vp th, .ad-vp td, .ad-vp td.calc { padding-left: 3px; padding-right: 3px; }
+  .ad-vp input, .ad-vp select { padding-left: .45rem; padding-right: .4rem; }
+  .ad-vp input[type="date"] { min-width: 0; width: 126px; }
+  .ad-table.ad-vp input.w-cat { min-width: 124px; }
+  .ad-vp .w-num { width: 88px; }
+  .ad-vp .w-pct { width: 54px; }
+  .ad-table select.w-mode { width: 84px; }
+}
 /* work order items: ten columns, narrow enough to show the amount without scrolling sideways */
 .ad-wo-gst { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: .9rem; cursor: pointer; }
 .ad-wo-gst input { width: 18px; height: 18px; accent-color: var(--ink); }
@@ -477,6 +488,7 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
   .ad-pay tbody td:not([data-l]):not(.btns) { font-weight: 500; color: var(--ink); }
   .ad-pay .ad-foot { border-width: 2px; }
   .ad-pay input:not([type="checkbox"]) { min-width: 0; width: 100%; min-height: 44px; font-size: 16px; text-align: left; } /* under 16px an iPhone zooms in on tapping */
+  .ad-pay select.w-mode { width: 100%; min-height: 44px; font-size: 16px; }
   .ad-pay input[type="date"] { -webkit-appearance: none; appearance: none; padding-right: .4rem; }
   .ad-pay input[type="date"]::-webkit-date-and-time-value { text-align: left; }
   .ad-pay input[type="checkbox"] { width: 24px !important; height: 24px; margin: 0; }
