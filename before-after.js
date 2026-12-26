@@ -5,7 +5,13 @@
   // phones get the small copy of a photo
   const from = (big, small, w) => `src="${esc(big)}"` + (small ? ` srcset="${esc(small.replace(/^(\.\.\/)+/, ''))} 960w, ${esc(big)} ${w}w" sizes="(max-width: 600px) 300px, 1080px"` : '');
   const soon = () => { setTimeout(() => wire()); return ''; }; // once the HTML is in the page
-  const sliders = (p, list, id, title, a, b) => (list || []).length ? soon() + `<section class="ba-set" id="${id}"><h3 class="ba-title">${title}</h3><div class="ba-grid">${list.map(x => `
+  // before, render and after in one picture, with two lines
+  const two = (p, x) => {
+    const n = esc(x.name), t = esc(p.title), line = '<span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span>';
+    return `
+    <figure class="ba-fig${x.w > x.h * 1.15 ? ' ba-wide' : ''}"><div class="ba ba-two" style="aspect-ratio:${x.w}/${x.h}"><img ${from(x.after, x.afterSmall, x.w)} alt="${n} after, ${t}"><span class="ba-b ba-r"><img ${from(x.render, x.renderSmall, x.w)} alt="${n} render, ${t}"></span><span class="ba-b"><img ${from(x.before, x.beforeSmall, x.w)} alt="${n} before, ${t}"></span><span class="ba-tag b">Before</span><span class="ba-mid"><span class="ba-tag">Render</span></span><span class="ba-tag a">After</span>${line}${line}<input class="ba-range" type="range" min="0" max="100" value="33" aria-label="${n}: line between the before photo and the render"><input class="ba-range" type="range" min="0" max="100" value="67" aria-label="${n}: line between the render and the after photo"></div><figcaption><span>${n}</span><span class="ba-btns"><button type="button" class="ba-btn" data-to="100,100">Before</button><button type="button" class="ba-btn" data-to="0,100">Render</button><button type="button" class="ba-btn" data-to="0,0">After</button></span></figcaption></figure>`;
+  };
+  const sliders = (p, list, id, title, a, b) => (list || []).length ? soon() + `<section class="ba-set" id="${id}"><h3 class="ba-title">${title}</h3><div class="ba-grid">${list.map(x => x.render ? two(p, x) : `
     <figure class="ba-fig${x.w > x.h * 1.15 ? ' ba-wide' : ''}"><div class="ba" style="aspect-ratio:${x.w}/${x.h}"><img ${from(x.after, x.afterSmall, x.w)} alt="${esc(x.name)} ${b === 'Reality' ? 'photo' : b.toLowerCase()}, ${esc(p.title)}"><span class="ba-b"><img ${from(x.before, x.beforeSmall, x.w)} alt="${esc(x.name)} ${a.toLowerCase()}, ${esc(p.title)}"></span><span class="ba-tag b">${a}</span><span class="ba-tag a">${b}</span><span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span><input class="ba-range" type="range" min="0" max="100" value="50" aria-label="${esc(x.name)}: how much of the ${a === 'Before' ? 'before photo' : a.toLowerCase()} shows"></div><figcaption><span>${esc(x.name)}</span><span class="ba-btns"><button type="button" class="ba-btn" data-to="100">${a}</button><button type="button" class="ba-btn" data-to="0">${b}</button></span></figcaption></figure>`).join('')}</div></section>` : '';
   window.uasBeforeAfter = p => sliders(p, p.beforeAfter, 'before-after', 'Before and after', 'Before', 'After');
   window.uasRenders = p => sliders(p, p.renders, 'renders', 'Render vs reality', 'Render', 'Reality'); // the 3D render and the finished place
@@ -22,7 +28,13 @@
   const state = el => {
     let s = all.get(el);
     if (s) return s;
-    if (el.classList.contains('ba')) {
+    if (el.classList.contains('ba-two')) {
+      const [r, b] = el.querySelectorAll('.ba-b');
+      s = { el, slider: true, two: true, max: 100, k: 0, p: [33.33, 66.67], pos: 33.33, layers: [b, r], lines: [...el.querySelectorAll('.ba-line')],
+        ranges: [...el.querySelectorAll('.ba-range')], mid: el.querySelector('.ba-mid'), tags: [el.querySelector('.ba-tag.b'), el.querySelector('.ba-mid .ba-tag'), el.querySelector('.ba-tag.a')],
+        btns: [...el.parentNode.querySelectorAll('.ba-btn')] };
+      s.range = s.ranges[0];
+    } else if (el.classList.contains('ba')) {
       const b = el.querySelector('.ba-b');
       s = { el, slider: true, max: 100, pos: 50, b, bi: b.firstElementChild, line: el.querySelector('.ba-line'), range: el.querySelector('.ba-range'),
         tb: el.querySelector('.ba-tag.b'), ta: el.querySelector('.ba-tag.a'), btns: [...el.parentNode.querySelectorAll('.ba-btn')] };
@@ -37,8 +49,40 @@
     return s;
   };
 
+  // two lines: the one being moved is s.k; it takes the other along when it runs into it
+  const pick = (s, k) => { s.k = k; s.pos = s.to = s.p[k]; s.range = s.ranges[k]; };
+  const nearest = (s, x) => { const [a, b] = s.p; return a === b ? +(x >= a) : +(Math.abs(x - b) < Math.abs(x - a)); };
+  const drawTwo = s => {
+    const [a, b] = s.p;
+    s.p.forEach((v, i) => {
+      s.layers[i].style.transform = `translate3d(${v - 100}%,0,0)`;
+      s.layers[i].firstElementChild.style.transform = `translate3d(${100 - v}%,0,0)`;
+      s.lines[i].style.transform = `translate3d(${v}%,0,0)`;
+      s.ranges[i].value = v;
+    });
+    s.mid.style.transform = `translate3d(${(a + b) / 2}%,0,0)`;
+    [a >= 22, b - a >= 24, b <= 78].forEach((on, i) => { s.tags[i].style.visibility = on ? '' : 'hidden'; });
+    const at = [a, b].map(v => (v < 2 ? 0 : v > 98 ? 100 : -1)).join();
+    s.btns.forEach(x => x.setAttribute('aria-pressed', x.dataset.to === at));
+  };
+  const glideTwo = (s, to) => { // both lines at once, for the buttons
+    stop(s);
+    const from = [...s.p];
+    let t0 = 0;
+    const step = t => {
+      t0 = t0 || t;
+      const k = still.matches ? 1 : Math.min(1, (t - t0) / 500), e = 1 - (1 - k) ** 3;
+      s.p = from.map((v, i) => (k < 1 ? v + (to[i] - v) * e : to[i]));
+      s.pos = s.to = s.p[s.k];
+      drawTwo(s);
+      s.raf = k < 1 ? requestAnimationFrame(step) : 0;
+    };
+    s.raf = requestAnimationFrame(step);
+  };
+
   const draw = (s, v) => {
     s.pos = v = clamp(v, 0, s.max);
+    if (s.two) { s.p = s.k ? [Math.min(s.p[0], v), v] : [v, Math.max(s.p[1], v)]; drawTwo(s); return; }
     if (s.slider) {
       s.b.style.transform = `translate3d(${v - 100}%,0,0)`;
       s.bi.style.transform = `translate3d(${100 - v}%,0,0)`;
@@ -110,7 +154,10 @@
     const go = hit('.st-go'); // phones: the two arrows under the photo
     if (go) { const s = view(go); glide(s, clamp(s.n + +go.dataset.by, 0, s.max), 500); }
     const to = hit('.ba-btn'); // phones: the Before and After buttons
-    if (to) glide(state(to.closest('.ba-fig').querySelector('.ba')), +to.dataset.to, 500);
+    if (to) {
+      const s = state(to.closest('.ba-fig').querySelector('.ba'));
+      if (s.two) glideTwo(s, to.dataset.to.split(',').map(Number)); else glide(s, +to.dataset.to, 500);
+    }
   });
 
   /* A finger: nothing moves until it goes sideways, so scrolling the page over a photo leaves it alone.
@@ -133,6 +180,7 @@
     const el = e.target.closest && e.target.closest('.ba, .st-view');
     if (!el || e.button || drag) return;
     const s = state(el), r = el.getBoundingClientRect(), mouse = e.pointerType === 'mouse';
+    if (s.two) { stop(s); pick(s, nearest(s, (e.clientX - r.left) / r.width * 100)); }
     drag = { s, id: e.pointerId, mouse, on: mouse, x: e.clientX, y: e.clientY, now: e.clientX, left: r.left, w: r.width, step: clamp(r.width / 3.5, 90, 200), seen: [] };
     if (mouse) { el.setPointerCapture(e.pointerId); e.preventDefault(); if (s.slider) stop(s); later(); }
   });
@@ -144,6 +192,7 @@
       drag.far = drag.far || Math.max(dx, dy) > 8; // more than a tap
       if (dx < 6 || dx < dy * .8) return; // (going up or down, the page scrolls and the browser ends this)
       stop(drag.s);
+      if (drag.s.two && drag.s.p[1] - drag.s.p[0] > 90) pick(drag.s, e.clientX > drag.x ? 0 : 1); // only the render shows: bring in the photo from the side the finger comes from
       drag.on = true;
       drag.x = e.clientX;
       drag.from = drag.s.pos;
@@ -169,7 +218,7 @@
   };
   document.addEventListener('pointerup', end);
   document.addEventListener('pointercancel', end);
-  document.addEventListener('input', e => { if (e.target.matches('.ba-range')) { const s = state(e.target.closest('.ba')); stop(s); draw(s, +e.target.value); } });
+  document.addEventListener('input', e => { if (e.target.matches('.ba-range')) { const s = state(e.target.closest('.ba')); stop(s); if (s.two) pick(s, s.ranges.indexOf(e.target)); draw(s, +e.target.value); } });
 
   // every slider and set of stages: the page stays put while a finger moves it, and its photos are made ready in time
   const near = 'IntersectionObserver' in window && new IntersectionObserver(es => es.forEach(e => {

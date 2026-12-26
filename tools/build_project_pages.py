@@ -59,7 +59,7 @@ def load_projects():
                 if k in x:
                     x[k] = re.sub(r"^(\.\./)+", "", x[k])
         for x in p.get("beforeAfter", []) + p.get("renders", []):
-            for k in ("before", "after", "beforeSmall", "afterSmall"):
+            for k in ("before", "after", "render", "beforeSmall", "afterSmall", "renderSmall"):
                 if k in x:
                     x[k] = re.sub(r"^(\.\./)+", "", x[k])
         p["thumbs"] = [re.sub(r"^(\.\./)+", "", u) for u in p.get("thumbs", [])]
@@ -178,8 +178,8 @@ def alt_text(p, n):
     return f"{p['title']}{where}: photo {n + 1}"
 
 
-BA_CSS = '<link rel="stylesheet" href="before-after.css?v=6">'
-BA_JS = '<script src="before-after.js?v=8"></script>'
+BA_CSS = '<link rel="stylesheet" href="before-after.css?v=7">'
+BA_JS = '<script src="before-after.js?v=9"></script>'
 
 
 def photo_src(big, small, w, wait=False):
@@ -193,6 +193,8 @@ def photo_src(big, small, w, wait=False):
 def slider(p, x, lazy=False, caption=None, names=("Before", "After")):
     """One before / after slider (the same HTML as before-after.js writes on the Projects page)."""
     load = ' loading="lazy"' if lazy else ""
+    if x.get("render"):
+        return slider_two(p, x, load, caption)
     a, b = names
     shows = "before photo" if a == "Before" else a.lower()
     return (f'<figure class="ba-fig{" ba-wide" if x["w"] > x["h"] * 1.15 else ""}">'
@@ -206,6 +208,24 @@ def slider(p, x, lazy=False, caption=None, names=("Before", "After")):
             f'<figcaption><span>{caption or esc(x["name"])}</span>'
             f'<span class="ba-btns"><button type="button" class="ba-btn" data-to="100">{a}</button><button type="button" class="ba-btn" data-to="0">{b}</button></span>'
             f'</figcaption></figure>')
+
+
+def slider_two(p, x, load="", caption=None):
+    """Before, render and after in one picture, with two handles (the same HTML as before-after.js writes)."""
+    name, title = esc(x["name"]), esc(p["title"])
+    line = '<span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span>'
+    return (f'<figure class="ba-fig{" ba-wide" if x["w"] > x["h"] * 1.15 else ""}">'
+            f'<div class="ba ba-two" style="aspect-ratio:{x["w"]}/{x["h"]}">'
+            f'<img {photo_src(x["after"], x.get("afterSmall"), x["w"])} alt="{name} after, {title}"{load}>'
+            f'<span class="ba-b ba-r"><img {photo_src(x["render"], x.get("renderSmall"), x["w"])} alt="{name} render, {title}"{load}></span>'
+            f'<span class="ba-b"><img {photo_src(x["before"], x.get("beforeSmall"), x["w"])} alt="{name} before, {title}"{load}></span>'
+            f'<span class="ba-tag b">Before</span><span class="ba-mid"><span class="ba-tag">Render</span></span><span class="ba-tag a">After</span>'
+            f'{line}{line}'
+            f'<input class="ba-range" type="range" min="0" max="100" value="33" aria-label="{name}: line between the before photo and the render">'
+            f'<input class="ba-range" type="range" min="0" max="100" value="67" aria-label="{name}: line between the render and the after photo"></div>'
+            f'<figcaption><span>{caption or name}</span>'
+            f'<span class="ba-btns"><button type="button" class="ba-btn" data-to="100,100">Before</button><button type="button" class="ba-btn" data-to="0,100">Render</button>'
+            f'<button type="button" class="ba-btn" data-to="0,0">After</button></span></figcaption></figure>')
 
 
 def stage_view(p, later=False):

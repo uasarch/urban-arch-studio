@@ -12,6 +12,15 @@
 .ba-b { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transform: translate3d(-50%,0,0); will-change: transform; }
 .ba-set .ba .ba-b img { transform: translate3d(50%,0,0); will-change: transform; }
 .ba-line { position: absolute; inset: 0; pointer-events: none; transform: translate3d(50%,0,0); will-change: transform; }
+/* before, render and after in one picture: two lines, and the render between them */
+.ba-two .ba-b { transform: translate3d(-66.67%,0,0); }
+.ba-set .ba-two .ba-b img { transform: translate3d(66.67%,0,0); }
+.ba-two .ba-b.ba-r { transform: translate3d(-33.33%,0,0); }
+.ba-set .ba-two .ba-b.ba-r img { transform: translate3d(33.33%,0,0); }
+.ba-two .ba-line { transform: translate3d(33.33%,0,0); }
+.ba-two .ba-line + .ba-line { transform: translate3d(66.67%,0,0); }
+.ba-mid { position: absolute; inset: 0; pointer-events: none; transform: translate3d(50%,0,0); will-change: transform; }
+.ba-mid .ba-tag { left: 0; transform: translateX(-50%); }
 .ba-line::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #fff; }
 .ba-line i { position: absolute; top: 50%; left: 0; display: grid; place-items: center; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: #fff; color: #010c11; font-size: .95rem; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
 .ba-tag { position: absolute; top: 14px; padding: 5px 12px; border-radius: 999px; background: rgba(1,12,17,.72); color: #fff; font-size: .82rem; line-height: 1.4; pointer-events: none; }

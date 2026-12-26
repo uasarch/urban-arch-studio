@@ -18,7 +18,7 @@
   const pin = p => +p.pin > 0 ? +p.pin : Infinity;
   const pad = n => String(n).padStart(2, '0');
   // before / after photos: paths from the top of the site, as script.js does for the other photos
-  PROJECTS.forEach(p => [...(p.beforeAfter || []), ...(p.renders || [])].forEach(x => { x.before = x.before.replace(/^(\.\.\/)+/, ''); x.after = x.after.replace(/^(\.\.\/)+/, ''); }));
+  PROJECTS.forEach(p => [...(p.beforeAfter || []), ...(p.renders || [])].forEach(x => { x.before = x.before.replace(/^(\.\.\/)+/, ''); x.after = x.after.replace(/^(\.\.\/)+/, ''); if (x.render) x.render = x.render.replace(/^(\.\.\/)+/, ''); }));
   PROJECTS.forEach(p => p.stages && p.stages.items.forEach(x => { x.src = x.src.replace(/^(\.\.\/)+/, ''); }));
   const thumb = (p, n = 0) => (p.thumbs && p.thumbs[n]) || p.images[n]; // small copy for cards (thumbs/)
   let backSync = () => {}; // back.js: the phone's back swipe closes the open project
