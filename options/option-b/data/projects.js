@@ -548,12 +548,14 @@ window.PROJECTS = [
     "beforeAfter": [
       {
         "name": "Pool side",
-        "before": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-before.jpg?v=2c3cd6b3",
-        "after": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-after.jpg?v=22674a8d",
+        "before": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-before.jpg?v=ffc2f34e",
+        "after": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-after.jpg?v=e0cc579e",
         "w": 1800,
-        "h": 1104,
-        "beforeSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/1-pool-side-before.jpg?v=2c3cd6b3",
-        "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/1-pool-side-after.jpg?v=22674a8d"
+        "h": 1010,
+        "render": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-render.jpg?v=70d1e96d",
+        "beforeSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/1-pool-side-before.jpg?v=ffc2f34e",
+        "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/1-pool-side-after.jpg?v=e0cc579e",
+        "renderSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/1-pool-side-render.jpg?v=70d1e96d"
       },
       {
         "name": "Family lounge",
@@ -563,17 +565,6 @@ window.PROJECTS = [
         "h": 898,
         "beforeSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/2-family-lounge-before.jpg?v=cdfb1e97",
         "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/2-family-lounge-after.jpg?v=9ba1c1d9"
-      }
-    ],
-    "renders": [
-      {
-        "name": "Pool side",
-        "before": "../../project-photos/reve-your-serene-abode/renders/1-pool-side-render.jpg?v=6e7831b2",
-        "after": "../../project-photos/reve-your-serene-abode/renders/1-pool-side-photo.jpg?v=e17c20c0",
-        "w": 1600,
-        "h": 962,
-        "beforeSmall": "../../thumbs/project-photos/reve-your-serene-abode/renders/1-pool-side-render.jpg?v=6e7831b2",
-        "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/renders/1-pool-side-photo.jpg?v=e17c20c0"
       }
     ],
     "stages": {
