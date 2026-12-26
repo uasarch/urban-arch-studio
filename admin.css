@@ -329,7 +329,13 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
   .ad-vp .w-num { width: 88px; }
   .ad-vp .w-pct { width: 54px; }
   .ad-table select.w-mode { width: 84px; }
+  .ad-vp .ad-icon { width: 27px; }
+  .ad-vp tr:has(+ .ad-vp-note) td { border-bottom: 0; }
+  .ad-vp .ad-vp-note td { padding: 0 3px 12px; }
 }
+.ad-vp-cmt.has { color: var(--ink); }
+.ad-vp-note textarea { display: block; width: 100%; min-height: 56px; max-height: 240px; field-sizing: content; resize: vertical; font: inherit; font-size: .9rem; line-height: 1.45; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: .5rem .6rem; outline: none; }
+.ad-vp-note textarea:focus { border-color: var(--ink); }
 /* work order items: ten columns, narrow enough to show the amount without scrolling sideways */
 .ad-wo-gst { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: .9rem; cursor: pointer; }
 .ad-wo-gst input { width: 18px; height: 18px; accent-color: var(--ink); }
@@ -488,6 +494,9 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
   .ad-pay tbody td:not([data-l]):not(.btns) { font-weight: 500; color: var(--ink); }
   .ad-pay .ad-foot { border-width: 2px; }
   .ad-pay input:not([type="checkbox"]) { min-width: 0; width: 100%; min-height: 44px; font-size: 16px; text-align: left; } /* under 16px an iPhone zooms in on tapping */
+  .ad-vp tr:has(+ .ad-vp-note) { margin-bottom: 0; border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; }
+  .ad-vp .ad-vp-note { border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding-top: 0; }
+  .ad-vp-note textarea { font-size: 16px; }
   .ad-pay select.w-mode { width: 100%; min-height: 44px; font-size: 16px; }
   .ad-pay input[type="date"] { -webkit-appearance: none; appearance: none; padding-right: .4rem; }
   .ad-pay input[type="date"]::-webkit-date-and-time-value { text-align: left; }

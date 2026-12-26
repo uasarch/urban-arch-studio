@@ -975,6 +975,8 @@
      designPays = the design fee, instalments as shares of a typed lump sum (project.designFee, with its own GST project.designGst)
      vendorPays = payments to vendors, typed amounts; each one is either shown to the client or kept for the studio */
   let paySeg = 'contract';
+  // the comment box of a vendor payment: opened or closed with its button; one with a comment starts open
+  const vpNotes = new WeakMap(), vpNoteOpen = v => vpNotes.has(v) ? vpNotes.get(v) : !!(v.note || '').trim();
   const SCHED = {
     payments: { base: () => totals(cur).payBase, gstPct: () => totals(cur).gstPct, word: 'instalment' },
     designPays: { base: () => Math.max(0, +cur.project.designFee || 0), gstPct: () => Math.max(0, +cur.project.designGst || 0), word: 'stage' }
@@ -1131,7 +1133,7 @@
     else {
       const rows = cur.vendorPays.map(vendorRow), S = (k, f = () => true) => rows.reduce((s, r, i) => s + (f(cur.vendorPays[i]) ? r[k] : 0), 0);
       body = `
-      <p class="ad-hint">Payments to vendors and contractors, such as a kitchen or furniture supplier. Tick “Client sees” for the ones the client pays or should know about; the others stay on this page for the studio only. Attach a vendor's invoice with the clip; the client sees it only on payments they can see. “Paid by” (cash or online) is for the studio only; the client never sees it.</p>
+      <p class="ad-hint">Payments to vendors and contractors, such as a kitchen or furniture supplier. Tick “Client sees” for the ones the client pays or should know about; the others stay on this page for the studio only. Attach a vendor's invoice with the clip; the client sees it only on payments they can see. “Paid by” (cash or online) and comments (the speech bubble on each payment) are for the studio only; the client never sees them.</p>
       ${cur.vendorPays.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay ad-vp">
         <thead><tr><th>Vendor</th><th>Work</th><th class="n">Amount (₹)</th><th class="n">GST %</th><th class="n">GST</th><th class="n">Total</th><th>Due date</th><th>Paid on</th><th>Paid by</th><th>Invoice</th><th>Client sees</th><th></th></tr></thead>
         <tbody>${cur.vendorPays.map((v, i) => `
@@ -1147,8 +1149,9 @@
             <td data-l="Paid by"><select class="w-mode" data-vp="${i}:mode" aria-label="Paid by, cash or online">${[['', 'Not set'], ['cash', 'Cash'], ['online', 'Online']].map(([k, t]) => `<option value="${k}"${(v.mode || '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></td>
             <td class="ad-center" data-l="Invoice">${invCell('vendorPays', i, v)}</td>
             <td class="ad-center" data-l="Client sees"><input type="checkbox" class="ad-tick" data-vp="${i}:show"${v.show ? ' checked' : ''} aria-label="Client sees this payment"></td>
-            <td class="btns"><div class="ad-row-btns">${moveBtns(`data-vmove="${i}`, i, cur.vendorPays.length, 'vendor payment')}<button class="ad-icon del" data-delvendor="${i}" type="button" aria-label="Delete vendor payment"><i class="fa-solid fa-trash"></i></button></div></td>
-          </tr>`).join('')}
+            <td class="btns"><div class="ad-row-btns"><button class="ad-icon ad-vp-cmt${(v.note || '').trim() ? ' has' : ''}" data-vnote="${i}" type="button" aria-expanded="${vpNoteOpen(v)}" aria-label="Comment on this payment" title="${vpNoteOpen(v) ? 'Hide the comment' : 'Write a comment'}"><i class="fa-${(v.note || '').trim() ? 'solid' : 'regular'} fa-comment"></i></button>${moveBtns(`data-vmove="${i}`, i, cur.vendorPays.length, 'vendor payment')}<button class="ad-icon del" data-delvendor="${i}" type="button" aria-label="Delete vendor payment"><i class="fa-solid fa-trash"></i></button></div></td>
+          </tr>${vpNoteOpen(v) ? `
+          <tr class="ad-vp-note"><td class="wide" colspan="12" data-l="Comment (studio only)"><textarea rows="2" data-vp="${i}:note" aria-label="Comment on this payment, studio only" placeholder="Write a comment. Only the studio sees it.">${esc(v.note || '')}</textarea></td></tr>` : ''}`).join('')}
         </tbody>
         <tfoot><tr class="ad-foot"><td colspan="2">Total</td><td class="calc" data-l="Before GST" data-calc="vp-sumAmt">${rupees(S('base'))}</td><td></td><td class="calc" data-l="GST" data-calc="vp-sumGst">${rupees(S('gst'))}</td><td class="calc" data-l="With GST"><b data-calc="vp-sumTot">${rupees(S('total'))}</b></td><td colspan="6" class="ad-muted">Client sees <b data-calc="vp-client">${rupees(S('total', v => v.show))}</b></td></tr></tfoot></table></div>` : '<p class="pt-empty">No vendor payments yet. Add them only if this project needs them.</p>'}
       <div class="ad-btn-row"><button class="ad-btn ghost small ad-add" id="addVendor" type="button"><i class="fa-solid fa-plus"></i> Add vendor payment</button></div>
@@ -1815,7 +1818,7 @@
     const old = {}; let at = -1;
     for (let i = L.length - 1; i >= 0; i--) if (mine(L[i]) && !locked(L[i])) { const [v] = L.splice(i, 1); if (v.ws != null) old[v.ws] = v; at = i; }
     const add = st.map((p, k) => paidStage(p, k) ? null : { vendor: o.vendor, work: [orderNo(o), o.work, p.name].filter(Boolean).join(', '),
-      amount: round2(base * (+p.pct || 0) / 100), gst: pct, due: (old[k] || {}).due || null, paid: null, mode: (old[k] || {}).mode || '', show: !!(old[k] || {}).show, wo: o.id, ws: k }).filter(Boolean);
+      amount: round2(base * (+p.pct || 0) / 100), gst: pct, due: (old[k] || {}).due || null, paid: null, mode: (old[k] || {}).mode || '', note: (old[k] || {}).note || '', show: !!(old[k] || {}).show, wo: o.id, ws: k }).filter(Boolean);
     L.splice(at < 0 ? L.length : at, 0, ...add);
     const again = !!o.paysAdded; o.paysAdded = true; o.paysRev = +o.rev || 0;
     return `${add.length} payment${add.length === 1 ? '' : 's'} ${again ? 'updated' : 'added'} on the Payments tab, under Payments to vendors${again ? '' : ', hidden from the client'}.${kept.length ? ` ${kept.length} already paid ${kept.length === 1 ? 'stays' : 'stay'} as ${kept.length === 1 ? 'it was' : 'they were'}.` : ''} Enter the due dates there, then Save.`;
@@ -2188,6 +2191,7 @@
       if (f === 'show') x.show = el.checked;
       else if (f === 'amount' || f === 'gst') x[f] = v === '' ? 0 : Math.max(0, +v || 0);
       else x[f] = f === 'due' || f === 'paid' ? v || null : v;
+      if (f === 'note') { vpNotes.set(x, true); const b = document.querySelector(`[data-vnote="${i}"]`), has = !!v.trim(); b.classList.toggle('has', has); b.firstElementChild.className = `fa-${has ? 'solid' : 'regular'} fa-comment`; }
       showVendorSums();
     }
     else return;
@@ -2295,6 +2299,11 @@
     else if (b.id === 'addVendor') {
       restructure(() => cur.vendorPays.push({ vendor: '', work: '', amount: 0, gst: 0, due: null, paid: null, show: true }));
       document.querySelector(`[data-vp="${cur.vendorPays.length - 1}:vendor"]`)?.focus();
+    }
+    else if (d.vnote) { // only shows or hides the box, so nothing to save
+      const v = cur.vendorPays[+d.vnote], open = !vpNoteOpen(v);
+      vpNotes.set(v, open); renderEditor();
+      document.querySelector(open ? `[data-vp="${d.vnote}:note"]` : `[data-vnote="${d.vnote}"]`)?.focus();
     }
     else if (d.vmove) restructure(() => { const [i, s] = d.vmove.split(':').map(Number); swap(cur.vendorPays, i, i + s); });
     else if (d.delvendor) { if (confirm('Delete this vendor payment?')) restructure(() => cur.vendorPays.splice(+d.delvendor, 1)); }

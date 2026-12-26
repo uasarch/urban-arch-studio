@@ -27,15 +27,15 @@
   // a row from the database <-> a project as the portal and admin pages use it
   const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], designPays: [], vendorPays: [], updates: [], drawings: [], rooms: [], snags: [], changes: [] }, r.data, { id: r.id, rowAt: r.updated_at, login: { username: r.client_username } });
   // What goes in the project's row. A client's login can read its whole row, so nothing private may be in it: rooms,
-  // vendor payments the client isn't shown, how a vendor was paid (mode: cash or online), and BOQ changes made after the client approved are left out (see loadPrivate).
+  // vendor payments the client isn't shown, how a vendor was paid (mode: cash or online) or commented on (note), and BOQ changes made after the client approved are left out (see loadPrivate).
   // boqDraft goes in only while the client is shown it, as a tentative schedule (draftShown; portalBoq.payState).
   // split marks a row written this way; a row without it still has everything in it.
-  const toData = (p, draftShown) => ({ split: 1, snags: p.snags || [], changes: p.changes || [], project: p.project || {}, stages: p.stages || [], boq: p.boq || [], boqDraft: (draftShown && p.boqDraft) || null, payments: p.payments || [], designPays: p.designPays || [], vendorPays: (p.vendorPays || []).filter(v => v.show).map(({ mode, ...v }) => v), updates: p.updates || [], drawings: p.drawings || [] });
+  const toData = (p, draftShown) => ({ split: 1, snags: p.snags || [], changes: p.changes || [], project: p.project || {}, stages: p.stages || [], boq: p.boq || [], boqDraft: (draftShown && p.boqDraft) || null, payments: p.payments || [], designPays: p.designPays || [], vendorPays: (p.vendorPays || []).filter(v => v.show).map(({ mode, note, ...v }) => v), updates: p.updates || [], drawings: p.drawings || [] });
   const privFile = id => `private/${id}.json`, privText = new Map(); // project id -> { ver, text } as last read or written here
   // writes the project's private file if it changed, and notes its new version on the project
   async function savePrivate(p) {
     const priv = { vendorPays: p.vendorPays || [], rooms: p.rooms || [], boqDraft: p.boqDraft || null };
-    if (!p.privVer && !priv.rooms.length && !priv.boqDraft && priv.vendorPays.every(v => v.show && !v.mode)) return; // nothing private yet
+    if (!p.privVer && !priv.rooms.length && !priv.boqDraft && priv.vendorPays.every(v => v.show && !v.mode && !v.note)) return; // nothing private yet
     const text = JSON.stringify(priv), was = privText.get(p.id);
     if (was && was.text === text) return;
     p.privVer = await window.UASDB.saveStudioFile(privFile(p.id), priv, p.privVer || null);
