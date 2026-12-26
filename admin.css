@@ -411,6 +411,7 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
   .ad-staff-in .ad-nav-studio [aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
   .ad-nav-studio .ad-nav-out { margin-left: 0; }
 }
+@media (min-width: 761px) and (max-width: 1330px) { .ad-staff-in .nav { gap: 28px; padding: 0 40px; } } /* the menu button in line with the fold-out menu */
 @media (max-width: 760px) { .ad-staff-in .nav-links { padding: 8px 16px 16px; } }
 
 /* home screen: project cards open on a click; download menus */
