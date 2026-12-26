@@ -248,6 +248,8 @@
     $('edTitle').textContent = cur.project.title || 'Untitled project';
     $('edEyebrow').textContent = cur.sample ? 'Project · sample data' : 'Project';
     document.querySelectorAll('#edTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+    const on = document.querySelector('#edTabs [aria-selected="true"]'), bar = $('edTabs'); // on a phone the tabs scroll sideways: bring the open one into view
+    if (on && (on.offsetLeft < bar.offsetLeft + bar.scrollLeft || on.offsetLeft + on.offsetWidth > bar.offsetLeft + bar.scrollLeft + bar.clientWidth)) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
     ({ details: tabDetails, timeline: tabTimeline, rooms: tabRooms, boq: tabBoq, payments: tabPayments, purchases: tabPurchases, changes: tabChanges, orders: tabOrders, updates: tabUpdates, drawings: tabDrawings })[tab]();
     const part = DL_PARTS[tab];
     if (part) $('edPanel').insertAdjacentHTML('afterbegin', `
@@ -1668,7 +1670,7 @@
     const t = orderSums(o), name = orderNo(o), off = o.state !== 'draft', wa = waNum(o.phone);
     const btn = (attr, icon, text, cls = 'ghost ') => `<button class="ad-btn ${cls}small" ${attr}="${i}" type="button"><i class="fa-solid ${icon}"></i> ${text}</button>`;
     return `
-      <div class="ad-group ad-buy">
+      <div class="ad-group ad-buy ad-wo-card">
         <div class="ad-buy-head">
           ${workToggle('orders', o, i, name)}
           <div class="ad-buy-name"><b data-woname="${i}">${name} · ${esc(o.vendor || 'No vendor yet')}</b><small data-wosub="${i}">${orderSub(o)}</small></div>
@@ -1694,19 +1696,19 @@
               <label class="ad-wo-gst"><input type="checkbox" data-wo="${i}:gstOn"${t.pct ? ' checked' : ''}> Charge GST on this order</label></div>
           </div>
           <h3>Items</h3>
-          ${o.items.length ? `<div class="ad-table-wrap"><table class="ad-table ad-wo-table">
+          ${o.items.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay ad-wo-table">
             <thead><tr><th>Item</th><th>Where / spec</th><th class="n">Qty</th><th>Unit</th><th>Sold as</th><th class="n">Each one is</th><th class="n">Total in other unit</th><th class="n">Rate (₹) / per</th><th class="n">Amount</th><th></th></tr></thead>
             <tbody>${o.items.map((x, k) => `<tr>
-              <td><input class="w-name" data-wi="${i}:${k}:name" value="${esc(x.name)}" aria-label="Item"><small class="ad-wk-note" data-winote="${i}:${k}">${esc(itemNote(x))}</small></td>
-              <td><input class="w-cat" data-wi="${i}:${k}:spec" value="${esc(x.spec || '')}" aria-label="Where or specification"></td>
-              <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:qty" value="${x.qty || ''}" aria-label="Quantity"></td>
-              <td>${unitSelect(`data-wi="${i}:${k}:unit"`, x.unit)}</td>
-              <td><input class="w-unit" data-wi="${i}:${k}:pack" value="${esc(x.pack || '')}" list="matPacks" placeholder="sheet" aria-label="Sold as"></td>
-              <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:per" value="${x.per || ''}" aria-label="Each one is"><input class="w-unit" data-wi="${i}:${k}:pu" value="${esc(x.pu || '')}" list="matUnits" placeholder="sq ft" aria-label="Measured in"></td>
-              <td class="n"><input class="w-num" type="number" min="0" step="any" data-wialt="${i}:${k}" value="${altVal(x)}" aria-label="${esc(altLabel(x))}"${+x.per > 0 ? '' : ' disabled'}><small class="ad-wk-note muted" data-wialtl="${i}:${k}">${esc(woAltText(x))}</small></td>
-              <td class="n"><input class="w-num" type="number" min="0" step="any" data-wi="${i}:${k}:rate" value="${x.rate || ''}" aria-label="Vendor rate"><input class="w-unit" data-wi="${i}:${k}:ru" value="${esc(x.ru || '')}" list="matUnits" placeholder="${esc(x.unit || 'unit')}" aria-label="Rate is per"></td>
-              <td class="calc" data-wiamt="${i}:${k}">${rupees(lineAmt(x))}</td>
-              <td><button class="ad-icon del" data-widel="${i}:${k}" type="button" aria-label="Delete ${esc(x.name || 'item')}"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div>` : '<p class="pt-empty">No items yet.</p>'}
+              <td class="wide" data-l="Item ${k + 1}"><input class="w-name" data-wi="${i}:${k}:name" value="${esc(x.name)}" aria-label="Item"><small class="ad-wk-note" data-winote="${i}:${k}">${esc(itemNote(x))}</small></td>
+              <td class="wide" data-l="Where / spec"><input class="w-cat" data-wi="${i}:${k}:spec" value="${esc(x.spec || '')}" aria-label="Where or specification"></td>
+              <td class="n" data-l="Qty"><input class="w-num" type="number" inputmode="decimal" min="0" step="any" data-wi="${i}:${k}:qty" value="${x.qty || ''}" aria-label="Quantity"></td>
+              <td data-l="Unit">${unitSelect(`data-wi="${i}:${k}:unit"`, x.unit)}</td>
+              <td data-l="Sold as"><input class="w-unit" data-wi="${i}:${k}:pack" value="${esc(x.pack || '')}" list="matPacks" placeholder="sheet" aria-label="Sold as"></td>
+              <td class="n duo" data-l="Each one is"><input class="w-num" type="number" inputmode="decimal" min="0" step="any" data-wi="${i}:${k}:per" value="${x.per || ''}" aria-label="Each one is"><input class="w-unit" data-wi="${i}:${k}:pu" value="${esc(x.pu || '')}" list="matUnits" placeholder="sq ft" aria-label="Measured in"></td>
+              <td class="n" data-l="Total in other unit"><input class="w-num" type="number" inputmode="decimal" min="0" step="any" data-wialt="${i}:${k}" value="${altVal(x)}" aria-label="${esc(altLabel(x))}"${+x.per > 0 ? '' : ' disabled'}><small class="ad-wk-note muted" data-wialtl="${i}:${k}">${esc(woAltText(x))}</small></td>
+              <td class="n duo" data-l="Rate (₹) / per"><input class="w-num" type="number" inputmode="decimal" min="0" step="any" data-wi="${i}:${k}:rate" value="${x.rate || ''}" aria-label="Vendor rate"><input class="w-unit" data-wi="${i}:${k}:ru" value="${esc(x.ru || '')}" list="matUnits" placeholder="${esc(x.unit || 'unit')}" aria-label="Rate is per"></td>
+              <td class="calc" data-l="Amount" data-wiamt="${i}:${k}">${rupees(lineAmt(x))}</td>
+              <td class="btns"><button class="ad-icon del" data-widel="${i}:${k}" type="button" aria-label="Delete ${esc(x.name || 'item')}"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div>` : '<p class="pt-empty">No items yet.</p>'}
           <div class="ad-btn-row">${btn('data-wolib', 'fa-swatchbook', 'Add from the library')}${btn('data-wofrom', 'fa-list', 'Add from the BOQ')}${btn('data-woitem', 'fa-plus', 'Add another item')}</div>
           <div class="ad-buy-form ad-wo-extra">
             ${wkField('wo', i, 'transport', 'Transport cost (₹), if any', o.transport || '', `${numAt} placeholder="0"`)}
@@ -1714,13 +1716,13 @@
           </div>
           <div data-wofoot="${i}">${orderFoot(o)}</div>
           <h3>Payment stages</h3>
-          ${o.stages.length ? `<div class="ad-table-wrap"><table class="ad-table">
+          ${o.stages.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay ad-wo-stages">
             <thead><tr><th>Stage</th><th class="n">Share %</th><th class="n">Amount</th><th></th></tr></thead>
             <tbody>${o.stages.map((p, k) => `<tr>
-              <td><input class="w-name" data-ws="${i}:${k}:name" value="${esc(p.name)}" aria-label="Payment stage"></td>
-              <td class="n"><input class="w-num" type="number" min="0" max="100" step="any" data-ws="${i}:${k}:pct" value="${p.pct || ''}" aria-label="Share in percent"></td>
-              <td class="calc" data-wsamt="${i}:${k}">${rupees(t.total * (+p.pct || 0) / 100)}</td>
-              <td><button class="ad-icon del" data-wsdel="${i}:${k}" type="button" aria-label="Delete ${esc(p.name || 'stage')}"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div>` : ''}
+              <td class="wide" data-l="Stage ${k + 1}"><input class="w-name" data-ws="${i}:${k}:name" value="${esc(p.name)}" aria-label="Payment stage"></td>
+              <td class="n" data-l="Share %"><input class="w-num" type="number" inputmode="decimal" min="0" max="100" step="any" data-ws="${i}:${k}:pct" value="${p.pct || ''}" aria-label="Share in percent"></td>
+              <td class="calc" data-l="Amount" data-wsamt="${i}:${k}">${rupees(t.total * (+p.pct || 0) / 100)}</td>
+              <td class="btns"><button class="ad-icon del" data-wsdel="${i}:${k}" type="button" aria-label="Delete ${esc(p.name || 'stage')}"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div>` : ''}
           <p class="ad-wk-note" data-wsnote="${i}">${stageNote(o)}</p>
           <div class="ad-btn-row">${btn('data-wostage', 'fa-plus', 'Add a stage')}</div>
           <label class="ad-buy-f"><span>Terms, printed on the order. A new order starts with the terms of the last one in this project.</span><textarea class="ad-in" data-wo="${i}:terms" rows="8">${esc(o.terms || '')}</textarea></label>
