@@ -66,6 +66,8 @@
 .ad-table td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .ad-table th.n, .ad-table td.n { text-align: right; }
 .ad-table td.calc { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; padding-right: 10px; }
+/* Roboto is loaded up to 500; the default bold (700) is faked by the browser and the digits run together */
+.ad-table b { font-weight: 500; color: var(--ink); }
 .ad-table input, .ad-table select, .ad-in { width: 100%; min-width: 0; font: inherit; font-size: .9rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: .45rem .6rem; outline: none; }
 .ad-table input:focus, .ad-table select:focus, .ad-in:focus, .ad-form input:focus, .ad-form textarea:focus, .ad-form select:focus { border-color: var(--ink); }
 .ad-table input[type="number"] { text-align: right; }
@@ -456,3 +458,6 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-reach-ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: .8rem; color: var(--muted); }
 .ad-reach-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 48px; margin-top: 40px; }
 @media (max-width: 760px) { .ad-reach-grid { grid-template-columns: 1fr; } .ad-reach-sums { gap: 14px; } .ad-reach-day { padding: 0 .5px; } }
+
+/* Payments: "Totals by vendor" under the Add vendor payment button */
+#vpByVendor h3 { margin: 40px 0 12px; font-size: 1.1rem; }
