@@ -37,10 +37,12 @@
     .map(i => P[i]);
 
   // the sliders a project has (before / after, stages, render / photo), for the Sliders tab, the tag on its card and the button in its panel
+  // a before / render / after slider belongs to both kinds: it shows under each of them, but only once (with before / after) when all are shown together
+  const withRender = p => (p.beforeAfter || []).filter(x => x.render);
   const SLIDERS = {
     'Before and after': { has: p => p.beforeAfter, html: p => uasBeforeAfter(p), to: 'before-after', icon: 'fa-left-right', text: 'See before and after' },
     'How it was built': { has: p => p.stages, html: p => uasStages(p), to: 'stages', icon: 'fa-helmet-safety', text: 'See how it was built' },
-    'Render vs reality': { has: p => p.renders, html: p => uasRenders(p), to: 'renders', icon: 'fa-left-right', text: 'See render vs reality' }
+    'Render vs reality': { has: p => p.renders || withRender(p).length, html: (p, alone) => uasRenders(alone ? { ...p, renders: [...(p.renders || []), ...withRender(p)] } : p), to: 'renders', icon: 'fa-left-right', text: 'See render vs reality' }
   };
   const changes = p => Object.keys(SLIDERS).filter(k => SLIDERS[k].has(p));
   const KINDS = ['How it was built', 'Before and after', 'Render vs reality']; // in the order a project shows them
@@ -103,7 +105,7 @@
   // Sliders tab: each project's name with its sliders, or just the kind picked. No ids: a project opened over the page has them.
   const renderSliders = list => list.map(p => {
     const kinds = KINDS.filter(k => SLIDERS[k].has(p) && (value === 'all' || slug(k) === value));
-    const html = kinds.map(k => SLIDERS[k].html(p)).join('').replace(/(<section[^>]*) id="[^"]*"/g, '$1').replace(/<img (?![^>]*loading=)/g, '<img loading="lazy" ');
+    const html = kinds.map(k => SLIDERS[k].html(p, value !== 'all')).join('').replace(/(<section[^>]*) id="[^"]*"/g, '$1').replace(/<img (?![^>]*loading=)/g, '<img loading="lazy" ');
     return `
     <article class="tr-item">
       <div class="tr-info">
