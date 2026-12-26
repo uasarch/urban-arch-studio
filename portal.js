@@ -69,7 +69,7 @@
     const vendors = (pr.vendorPays || []).map((v, i) => ({ ...v, src: `vendorPays:${i}` })).filter(v => v.show).map(v => {
       const base = Math.max(0, +v.amount || 0), g = base * Math.max(0, +v.gst || 0) / 100;
       return { ...v, milestone: [v.vendor, v.work].filter(Boolean).join(' · ') || 'Vendor', gstPct: Math.max(0, +v.gst || 0), base, gst: g, amount: base + g, status: statusOf(v) };
-    });
+    }).reverse().sort((a, b) => (b.paid || b.due || '9999-99-99').localeCompare(a.paid || a.due || '9999-99-99')); // newest first, by date paid, or due until then; no date on top (as on the staff page)
     const payTotal = payBase + payGst * (1 - pays.filter(p => p.noGst).reduce((s, p) => s + (+p.pct || 0), 0) / 100); // what the client pays
     const paid = pays.filter(p => p.status === 'paid').reduce((s, p) => s + p.amount, 0);
     const isDue = p => p.status === 'overdue' || p.status === 'due';
@@ -278,7 +278,7 @@
       <thead><tr><th>${first}</th>${share ? '<th class="n">Share</th>' : ''}<th class="n">Amount</th><th class="n">${gstHead}</th><th class="n">Total</th><th>Due date</th><th>Status</th>${hasInv(rows) ? '<th>Invoice</th>' : ''}</tr></thead>
       <tbody>${rows.map(p => `
         <tr><td class="strong">${esc(p.milestone)}</td>${share ? `<td class="n">${+(+p.pct || 0).toFixed(2)}%</td>` : ''}<td class="n">${rupees(p.base)}</td><td class="n">${p.gst ? rupees(p.gst) : 'No GST'}${!share && p.gstPct ? `<small class="muted"> (${+p.gstPct.toFixed(2)}%)</small>` : ''}</td><td class="n strong">${rupees(p.amount)}</td>
-        <td>${fmtDate(p.due)}</td><td>${payChip(p)}</td>${hasInv(rows) ? invTd(p) : ''}</tr>`).join('')}
+        <td>${fmtDate(p.due) || '–'}</td><td>${payChip(p)}</td>${hasInv(rows) ? invTd(p) : ''}</tr>`).join('')}
       </tbody>
       <tfoot><tr class="pay-foot"><td class="strong">Total</td>${share ? `<td class="n">${+rows.reduce((s, p) => s + (+p.pct || 0), 0).toFixed(2)}%</td>` : ''}<td class="n">${rupees(rows.reduce((s, p) => s + p.base, 0))}</td><td class="n">${rupees(rows.reduce((s, p) => s + p.gst, 0))}</td><td class="n strong">${rupees(rows.reduce((s, p) => s + p.amount, 0))}</td><td colspan="${hasInv(rows) ? 3 : 2}"></td></tr></tfoot>
     </table></div>`;

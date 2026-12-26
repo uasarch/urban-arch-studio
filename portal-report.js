@@ -122,7 +122,8 @@
     // the design fee (a lump sum split into stages) and the vendor payments shown to the client
     const fee = Math.max(0, +P.designFee || 0), feeGstPct = Math.max(0, +P.designGst || 0);
     const design = fee ? (pr.designPays || []).map(p => { const base = fee * (+p.pct || 0) / 100, g = p.noGst ? 0 : base * feeGstPct / 100; return { ...p, base, gst: g, amount: base + g, status: statusOf(p) }; }) : [];
-    const vendors = (pr.vendorPays || []).filter(v => v.show).map(v => { const base = Math.max(0, +v.amount || 0), g = base * Math.max(0, +v.gst || 0) / 100; return { ...v, gstPct: Math.max(0, +v.gst || 0), base, gst: g, amount: base + g, status: statusOf(v) }; });
+    const vendors = (pr.vendorPays || []).filter(v => v.show).map(v => { const base = Math.max(0, +v.amount || 0), g = base * Math.max(0, +v.gst || 0) / 100; return { ...v, gstPct: Math.max(0, +v.gst || 0), base, gst: g, amount: base + g, status: statusOf(v) }; })
+      .reverse().sort((a, b) => (b.paid || b.due || '9999-99-99').localeCompare(a.paid || a.due || '9999-99-99')); // newest first, by date paid, or due until then; no date on top (as on the staff page)
     const isDue = p => p.status === 'Overdue' || p.status === 'Due soon';
     const paid = pays.filter(p => p.status === 'Paid').reduce((s, p) => s + p.amount, 0);
     const due = [...pays, ...design, ...vendors].filter(isDue).reduce((s, p) => s + p.amount, 0);
