@@ -1059,21 +1059,24 @@
     : `<label class="ad-icon ad-file ad-inv-up" title="Attach invoice (PDF or photo)"><i class="fa-solid fa-paperclip"></i><input type="file" data-invup="${key}:${i}" accept=".pdf,image/*" aria-label="Attach invoice"></label>`;
   const invFiles = p => ['payments', 'designPays', 'vendorPays'].flatMap(k => (p[k] || []).map(x => x.inv && x.inv.file).filter(Boolean));
   const vendorRow = v => { const base = Math.max(0, +v.amount || 0), g = base * Math.max(0, +v.gst || 0) / 100; return { base, gst: g, total: base + g }; };
-  // the vendor payments added up for each vendor (names matched ignoring case and spaces): paid, still to pay, total
+  // the vendor payments added up for each vendor (names matched ignoring case and spaces): paid (by cash, online, or not set), still to pay, total
   function vendorTotals() {
     const by = new Map();
     cur.vendorPays.forEach(v => {
       const name = String(v.vendor || '').trim().replace(/\s+/g, ' '), k = name.toLowerCase() || '—', t = vendorRow(v).total;
-      const g = by.get(k) || by.set(k, { name: name || 'No vendor name', n: 0, paid: 0, due: 0 }).get(k);
-      g.n++; if (v.paid) g.paid += t; else g.due += t;
+      const g = by.get(k) || by.set(k, { name: name || 'No vendor name', n: 0, paid: 0, cash: 0, online: 0, unset: 0, due: 0 }).get(k);
+      g.n++; if (v.paid) { g.paid += t; g[v.mode === 'cash' || v.mode === 'online' ? v.mode : 'unset'] += t; } else g.due += t;
     });
     if (by.size < 1) return '';
     const L = [...by.values()].sort((a, b) => (b.paid + b.due) - (a.paid + a.due)), sum = k => L.reduce((s, g) => s + g[k], 0);
+    const cols = [['paid', 'Paid'], ['cash', 'Paid by cash'], ['online', 'Paid online'], ...(sum('unset') ? [['unset', 'Paid, mode not set']] : []), ['due', 'Still to pay']];
+    const cells = f => cols.map(([k, t]) => `<td class="n" data-l="${t}">${rupees(f(k))}</td>`).join('');
     return `<h3>Totals by vendor</h3>
+      <p class="ad-hint">A payment counts as paid once it has a “Paid on” date.</p>
       <div class="ad-table-wrap"><table class="ad-table ad-pay">
-        <thead><tr><th>Vendor</th><th class="n">Payments</th><th class="n">Paid</th><th class="n">Still to pay</th><th class="n">Total</th></tr></thead>
-        <tbody>${L.map(g => `<tr><td>${esc(g.name)}</td><td class="n" data-l="Payments">${g.n}</td><td class="n" data-l="Paid">${rupees(g.paid)}</td><td class="n" data-l="Still to pay">${rupees(g.due)}</td><td class="n" data-l="Total"><b>${rupees(g.paid + g.due)}</b></td></tr>`).join('')}</tbody>
-        <tfoot><tr class="ad-foot"><td>All vendors</td><td class="n" data-l="Payments">${cur.vendorPays.length}</td><td class="n" data-l="Paid">${rupees(sum('paid'))}</td><td class="n" data-l="Still to pay">${rupees(sum('due'))}</td><td class="n" data-l="Total"><b>${rupees(sum('paid') + sum('due'))}</b></td></tr></tfoot>
+        <thead><tr><th>Vendor</th><th class="n">Payments</th>${cols.map(([, t]) => `<th class="n">${t}</th>`).join('')}<th class="n">Total</th></tr></thead>
+        <tbody>${L.map(g => `<tr><td>${esc(g.name)}</td><td class="n" data-l="Payments">${g.n}</td>${cells(k => g[k])}<td class="n" data-l="Total"><b>${rupees(g.paid + g.due)}</b></td></tr>`).join('')}</tbody>
+        <tfoot><tr class="ad-foot"><td>All vendors</td><td class="n" data-l="Payments">${cur.vendorPays.length}</td>${cells(sum)}<td class="n" data-l="Total"><b>${rupees(sum('paid') + sum('due'))}</b></td></tr></tfoot>
       </table></div>`;
   }
   function showVendorSums() {
