@@ -565,6 +565,33 @@ window.PROJECTS = [
         "h": 898,
         "beforeSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/2-family-lounge-before.jpg?v=cdfb1e97",
         "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/2-family-lounge-after.jpg?v=9ba1c1d9"
+      },
+      {
+        "name": "Dining hall",
+        "before": "../../project-photos/reve-your-serene-abode/before-after/3-dining-hall-before.jpg?v=9740ccb9",
+        "after": "../../project-photos/reve-your-serene-abode/before-after/3-dining-hall-after.jpg?v=59ebccb7",
+        "w": 1404,
+        "h": 1042,
+        "beforeSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/3-dining-hall-before.jpg?v=9740ccb9",
+        "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/3-dining-hall-after.jpg?v=59ebccb7"
+      },
+      {
+        "name": "Family sitting room",
+        "before": "../../project-photos/reve-your-serene-abode/before-after/4-family-sitting-room-before.jpg?v=9150e92e",
+        "after": "../../project-photos/reve-your-serene-abode/before-after/4-family-sitting-room-after.jpg?v=1c84c680",
+        "w": 1600,
+        "h": 961,
+        "beforeSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/4-family-sitting-room-before.jpg?v=9150e92e",
+        "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/4-family-sitting-room-after.jpg?v=1c84c680"
+      },
+      {
+        "name": "Entrance porch",
+        "before": "../../project-photos/reve-your-serene-abode/before-after/5-entrance-porch-before.jpg?v=a0d8373d",
+        "after": "../../project-photos/reve-your-serene-abode/before-after/5-entrance-porch-after.jpg?v=7e1d535d",
+        "w": 1600,
+        "h": 1199,
+        "beforeSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/5-entrance-porch-before.jpg?v=a0d8373d",
+        "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/5-entrance-porch-after.jpg?v=7e1d535d"
       }
     ],
     "stages": {
