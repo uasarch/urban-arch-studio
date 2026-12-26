@@ -281,6 +281,36 @@ def chrome():
     return header, footer, css, js
 
 
+PLANS = Path(__file__).parent / "plans"  # <project id>.json: a floor plan to tap, and where each photo was taken
+
+
+def plan(p):
+    """The floor plan with the photos of each room (plan-view.js), first in the photo column; "" without a plan."""
+    f = PLANS / f"{p['id']}.json"
+    if not f.is_file():
+        return ""
+    d = json.loads(f.read_text(encoding="utf-8"))
+    at = {Path(src.split("?")[0]).stem: n for n, src in enumerate(p["images"])}
+    shots = []
+    for s in d["shots"]:
+        n = at.get(f"{s['photo']:02d}")
+        if n is None:  # a photo that was removed
+            continue
+        small, m = (p.get("thumbs") or [])[n:n + 1], re.match(r"(\d+)x(\d+)", (p.get("sizes") or [""] * 99)[n])
+        x = {k: s[k] for k in ("room", "name", "x", "y", "a")} | {"src": p["images"][n]}
+        if small and m:
+            w, h = int(m[1]), int(m[2])
+            x["set"] = f"{small[0]} {min(w, round(960 * w / max(w, h)))}w, {p['images'][n]} {w}w"
+        shots.append(x)
+    data = json.dumps(shots, ensure_ascii=False).replace("<", "\\u003c")
+    return (f'        <section class="pv" id="plan" data-start="{esc(d["start"])}"><h2>Walk through the home</h2>'
+            f'<p class="pv-hint">Tap a room on the plan to see it. The marker shows where each photo was taken from.</p>'
+            f'<div class="pv-grid"><div>{d["svg"]}</div><div><div class="pv-photo"></div><div class="pv-bar"><p aria-live="polite"><b></b><small></small></p>'
+            f'<button type="button" data-step="-1" aria-label="Previous photo"><i class="fa-solid fa-arrow-left"></i></button>'
+            f'<button type="button" data-step="1" aria-label="Next photo"><i class="fa-solid fa-arrow-right"></i></button></div></div></div>'
+            f'<script type="application/json">{data}</script></section>')
+
+
 def render(p, prev_p, next_p, chrome_parts):
     header, footer, css_attr, js_attr = chrome_parts
     url = f"{SITE}/projects/{p['id']}/"
@@ -311,6 +341,11 @@ def render(p, prev_p, next_p, chrome_parts):
         figures[1:1] = extras
         ba_css = "\n  " + BA_CSS
         ba_js = "\n  " + BA_JS
+    walk = plan(p)
+    if walk:  # above the photos
+        figures.insert(0, walk)
+        ba_css += '\n  <link rel="stylesheet" href="plan-view.css?v=1">'
+        ba_js += '\n  <script src="plan-view.js?v=1"></script>'
     photos = "\n".join(figures)
     ld = [{
         "@context": "https://schema.org", "@type": "CreativeWork", "name": p["title"],

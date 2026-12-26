@@ -587,11 +587,11 @@ window.PROJECTS = [
       {
         "name": "Entrance porch",
         "before": "../../project-photos/reve-your-serene-abode/before-after/5-entrance-porch-before.jpg?v=a0d8373d",
-        "after": "../../project-photos/reve-your-serene-abode/before-after/5-entrance-porch-after.jpg?v=7e1d535d",
-        "w": 1600,
-        "h": 1199,
+        "after": "../../project-photos/reve-your-serene-abode/before-after/5-entrance-porch-after.jpg?v=265085ed",
+        "w": 1448,
+        "h": 1086,
         "beforeSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/5-entrance-porch-before.jpg?v=a0d8373d",
-        "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/5-entrance-porch-after.jpg?v=7e1d535d"
+        "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/5-entrance-porch-after.jpg?v=265085ed"
       }
     ],
     "stages": {

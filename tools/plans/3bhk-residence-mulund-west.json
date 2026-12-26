@@ -1,0 +1,182 @@
+{
+ "start": "living",
+ "shots": [
+  {
+   "room": "entrance",
+   "name": "Entrance",
+   "photo": 13,
+   "x": 143.0,
+   "y": 1195.0,
+   "a": -80
+  },
+  {
+   "room": "living",
+   "name": "Living Room",
+   "photo": 1,
+   "x": 725.0,
+   "y": 325.0,
+   "a": -216
+  },
+  {
+   "room": "living",
+   "name": "Living Room",
+   "photo": 18,
+   "x": 150.0,
+   "y": 610.0,
+   "a": -22
+  },
+  {
+   "room": "living",
+   "name": "Living Room",
+   "photo": 14,
+   "x": 560.0,
+   "y": 560.0,
+   "a": -176
+  },
+  {
+   "room": "living",
+   "name": "Living Room",
+   "photo": 15,
+   "x": 400.0,
+   "y": 605.0,
+   "a": -172
+  },
+  {
+   "room": "dining",
+   "name": "Dining",
+   "photo": 16,
+   "x": 725.0,
+   "y": 585.0,
+   "a": -184
+  },
+  {
+   "room": "dining",
+   "name": "Dining",
+   "photo": 17,
+   "x": 370.0,
+   "y": 645.0,
+   "a": -268
+  },
+  {
+   "room": "kitchen",
+   "name": "Kitchen",
+   "photo": 21,
+   "x": 460.0,
+   "y": 915.0,
+   "a": 48
+  },
+  {
+   "room": "kitchen",
+   "name": "Kitchen",
+   "photo": 19,
+   "x": 280.0,
+   "y": 995.0,
+   "a": 4
+  },
+  {
+   "room": "kitchen",
+   "name": "Kitchen",
+   "photo": 20,
+   "x": 650.0,
+   "y": 995.0,
+   "a": -182
+  },
+  {
+   "room": "kitchen",
+   "name": "Kitchen",
+   "photo": 22,
+   "x": 750.0,
+   "y": 1020.0,
+   "a": -176
+  },
+  {
+   "room": "bed2",
+   "name": "Daughter's Bedroom",
+   "photo": 6,
+   "x": 1065.0,
+   "y": 485.0,
+   "a": -146
+  },
+  {
+   "room": "bed2",
+   "name": "Daughter's Bedroom",
+   "photo": 7,
+   "x": 1045.0,
+   "y": 482.0,
+   "a": -164
+  },
+  {
+   "room": "bed2",
+   "name": "Daughter's Bedroom",
+   "photo": 8,
+   "x": 930.0,
+   "y": 220.0,
+   "a": -190
+  },
+  {
+   "room": "main",
+   "name": "Master Bedroom",
+   "photo": 2,
+   "x": 1590.0,
+   "y": 480.0,
+   "a": -158
+  },
+  {
+   "room": "main",
+   "name": "Master Bedroom",
+   "photo": 3,
+   "x": 1305.0,
+   "y": 370.0,
+   "a": 0
+  },
+  {
+   "room": "main",
+   "name": "Master Bedroom",
+   "photo": 4,
+   "x": 1300.0,
+   "y": 505.0,
+   "a": -25
+  },
+  {
+   "room": "main",
+   "name": "Master Bedroom",
+   "photo": 5,
+   "x": 1430.0,
+   "y": 470.0,
+   "a": -182
+  },
+  {
+   "room": "bed3",
+   "name": "Son's Bedroom",
+   "photo": 11,
+   "x": 1590.0,
+   "y": 870.0,
+   "a": -118
+  },
+  {
+   "room": "bed3",
+   "name": "Son's Bedroom",
+   "photo": 9,
+   "x": 1405.0,
+   "y": 820.0,
+   "a": -80
+  },
+  {
+   "room": "bed3",
+   "name": "Son's Bedroom",
+   "photo": 10,
+   "x": 1630.0,
+   "y": 860.0,
+   "a": -58
+  },
+  {
+   "room": "bed3",
+   "name": "Son's Bedroom",
+   "photo": 12,
+   "x": 1695.0,
+   "y": 790.0,
+   "a": -92
+  }
+ ],
+ "svg": "<svg class=\"pv-svg\" viewBox=\"0 0 1840 1190\" role=\"group\" aria-label=\"Floor plan. Choose a room to see its photos\"><path class=\"pv-floor\" d=\"M60.0,1170.0L810.0,1170.0L810.0,865.0L1040.0,865.0L1040.0,895.0L1300.0,895.0L1300.0,940.0L1760.0,940.0L1760.0,600.0L1810.0,600.0L1810.0,295.0L1640.0,295.0L1640.0,160.0L1260.0,160.0L1260.0,230.0L1110.0,230.0L1110.0,160.0L765.0,160.0L765.0,285.0L60.0,285.0Z M114.0,280.0L445.0,280.0L445.0,130.0L114.0,130.0Z\"/><polygon class=\"pv-room\" data-room=\"entrance\" tabindex=\"0\" role=\"button\" aria-label=\"Entrance, 1 photo\" points=\"79.0,1152.0 234.1,1152.0 234.1,870.2 193.4,870.2 193.4,860.0 79.0,860.0\"/><polygon class=\"pv-room\" data-room=\"living\" tabindex=\"0\" role=\"button\" aria-label=\"Living Room, 4 photos\" points=\"71.0,660.0 622.0,660.0 622.0,849.9 749.7,849.9 757.3,712.7 830.0,712.7 830.0,606.0 747.1,606.0 747.1,295.0 71.0,295.0\"/><polygon class=\"pv-room\" data-room=\"dining\" tabindex=\"0\" role=\"button\" aria-label=\"Dining, 2 photos\" points=\"79.0,860.0 193.4,860.0 193.4,867.7 622.0,867.7 622.0,660.0 71.0,660.0 71.0,715.0 79.0,715.0\"/><polygon class=\"pv-room\" data-room=\"kitchen\" tabindex=\"0\" role=\"button\" aria-label=\"Kitchen, 4 photos\" points=\"234.1,1121.7 798.0,1121.7 798.0,895.6 790.3,895.6 790.3,882.9 665.9,882.9 665.9,913.4 620.2,913.4 620.2,867.7 536.3,867.7 536.3,880.4 234.1,880.4\"/><polygon class=\"pv-room\" data-room=\"bed2\" tabindex=\"0\" role=\"button\" aria-label=\"Daughter's Bedroom, 3 photos\" points=\"776.0,591.0 1091.0,591.0 1091.0,171.0 776.0,171.0\"/><polygon class=\"pv-room\" data-room=\"main\" tabindex=\"0\" role=\"button\" aria-label=\"Master Bedroom, 4 photos\" points=\"1106.0,591.0 1631.0,591.0 1631.0,171.0 1271.0,171.0 1271.0,497.0 1106.0,497.0\"/><polygon class=\"pv-room\" data-room=\"bed3\" tabindex=\"0\" role=\"button\" aria-label=\"Son's Bedroom, 4 photos\" points=\"1330.0,920.0 1750.0,920.0 1750.0,606.0 1235.0,606.0 1235.0,713.0 1330.0,713.0\"/><g class=\"pv-furn\"><rect x=\"409.3\" y=\"303.8\" width=\"221.0\" height=\"88.9\" rx=\"10\"/><rect x=\"409.3\" y=\"303.8\" width=\"221.0\" height=\"27.9\" rx=\"5\"/><rect x=\"650.6\" y=\"410.5\" width=\"88.9\" height=\"193.0\" rx=\"10\"/><rect x=\"711.6\" y=\"410.5\" width=\"27.9\" height=\"193.0\" rx=\"5\"/><rect x=\"528.7\" y=\"425.7\" width=\"81.3\" height=\"61.0\" rx=\"4\"/><rect x=\"503.3\" y=\"471.4\" width=\"66.1\" height=\"55.9\" rx=\"4\"/><rect x=\"279.8\" y=\"430.8\" width=\"45.7\" height=\"142.2\" rx=\"16\"/><circle cx=\"528.7\" cy=\"573.0\" r=\"18\"/><circle cx=\"589.7\" cy=\"573.0\" r=\"18\"/><rect x=\"69.0\" y=\"400.3\" width=\"43.2\" height=\"254.0\"/><rect x=\"69.0\" y=\"293.6\" width=\"43.2\" height=\"106.7\"/><path d=\"M69.0 369.8L112.2 369.8\"/><rect x=\"71.5\" y=\"440.9\" width=\"10.2\" height=\"172.8\"/><rect x=\"625.2\" y=\"804.2\" width=\"122.0\" height=\"45.7\"/><path d=\"M625.2 819.4L747.2 819.4\"/><rect x=\"620.2\" y=\"804.2\" width=\"5.0\" height=\"45.7\"/><rect x=\"747.2\" y=\"712.7\" width=\"10.1\" height=\"137.2\"/><circle cx=\"102.0\" cy=\"689.9\" r=\"22\"/><circle cx=\"102.0\" cy=\"689.9\" r=\"9\"/><rect x=\"287.4\" y=\"791.5\" width=\"50.8\" height=\"48.2\" rx=\"10\"/><rect x=\"287.4\" y=\"664.5\" width=\"50.8\" height=\"48.2\" rx=\"10\"/><rect x=\"348.4\" y=\"791.5\" width=\"50.8\" height=\"48.2\" rx=\"10\"/><rect x=\"348.4\" y=\"664.5\" width=\"50.8\" height=\"48.2\" rx=\"10\"/><rect x=\"409.3\" y=\"791.5\" width=\"50.8\" height=\"48.2\" rx=\"10\"/><rect x=\"409.3\" y=\"664.5\" width=\"50.8\" height=\"48.2\" rx=\"10\"/><rect x=\"259.5\" y=\"700.0\" width=\"213.3\" height=\"104.2\" rx=\"8\" class=\"t\"/><path d=\"M196.0 865.1L536.3 865.1\" class=\"rel\"/><rect x=\"193.4\" y=\"870.2\" width=\"40.7\" height=\"81.3\" rx=\"4\"/><rect x=\"193.4\" y=\"1040.4\" width=\"40.7\" height=\"111.7\" rx=\"4\"/><rect x=\"234.1\" y=\"1055.6\" width=\"60.9\" height=\"66.1\"/><rect x=\"295.0\" y=\"1055.6\" width=\"58.5\" height=\"66.1\"/><rect x=\"353.5\" y=\"1055.6\" width=\"266.7\" height=\"66.1\"/><rect x=\"620.2\" y=\"1045.5\" width=\"177.8\" height=\"76.2\"/><rect x=\"444.9\" y=\"1060.7\" width=\"91.4\" height=\"53.3\" rx=\"4\"/><circle cx=\"465.2\" cy=\"1088.6\" r=\"11\"/><circle cx=\"513.5\" cy=\"1088.6\" r=\"11\"/><rect x=\"645.6\" y=\"1053.1\" width=\"78.7\" height=\"40.6\" rx=\"4\"/><rect x=\"236.6\" y=\"882.9\" width=\"88.9\" height=\"66.0\"/><rect x=\"333.1\" y=\"880.4\" width=\"203.2\" height=\"60.9\"/><rect x=\"620.2\" y=\"913.4\" width=\"45.7\" height=\"25.4\"/><rect x=\"668.4\" y=\"882.9\" width=\"63.5\" height=\"58.4\" rx=\"3\"/><rect x=\"734.5\" y=\"882.9\" width=\"60.9\" height=\"58.4\" rx=\"3\"/><circle cx=\"700.2\" cy=\"913.4\" r=\"18\"/><circle cx=\"764.9\" cy=\"913.4\" r=\"18\"/><rect x=\"785.3\" y=\"245.4\" width=\"208.2\" height=\"175.2\" rx=\"6\"/><rect x=\"785.3\" y=\"240.3\" width=\"10.1\" height=\"185.4\"/><rect x=\"800.5\" y=\"338.1\" width=\"40.6\" height=\"72.4\" rx=\"8\"/><rect x=\"800.5\" y=\"255.5\" width=\"40.6\" height=\"72.4\" rx=\"8\"/><path d=\"M861.5 420.6L861.5 245.4\"/><rect x=\"790.3\" y=\"425.7\" width=\"40.7\" height=\"50.8\" rx=\"5\"/><rect x=\"790.3\" y=\"186.9\" width=\"40.7\" height=\"53.4\" rx=\"5\"/><rect x=\"775.1\" y=\"545.1\" width=\"208.3\" height=\"45.7\"/><path d=\"M827.2 590.8L827.2 545.1\"/><path d=\"M879.2 590.8L879.2 545.1\"/><path d=\"M931.3 590.8L931.3 545.1\"/><rect x=\"1049.4\" y=\"245.4\" width=\"40.7\" height=\"149.8\" rx=\"4\"/><rect x=\"1280.6\" y=\"232.7\" width=\"218.4\" height=\"193.0\" rx=\"6\"/><rect x=\"1280.6\" y=\"227.6\" width=\"10.1\" height=\"203.2\"/><rect x=\"1295.8\" y=\"334.3\" width=\"40.6\" height=\"81.2\" rx=\"8\"/><rect x=\"1295.8\" y=\"242.8\" width=\"40.6\" height=\"81.3\" rx=\"8\"/><path d=\"M1356.8 425.7L1356.8 232.7\"/><rect x=\"1280.6\" y=\"430.8\" width=\"45.7\" height=\"40.6\" rx=\"8\"/><rect x=\"1280.6\" y=\"186.9\" width=\"45.7\" height=\"40.7\" rx=\"8\"/><rect x=\"1354.2\" y=\"534.9\" width=\"276.9\" height=\"55.9\"/><path d=\"M1409.6 590.8L1409.6 534.9\"/><path d=\"M1465.0 590.8L1465.0 534.9\"/><path d=\"M1520.3 590.8L1520.3 534.9\"/><path d=\"M1575.7 590.8L1575.7 534.9\"/><rect x=\"1595.5\" y=\"242.8\" width=\"35.6\" height=\"193.1\" rx=\"14\"/><rect x=\"1506.6\" y=\"613.7\" width=\"167.7\" height=\"213.3\" rx=\"6\"/><rect x=\"1501.5\" y=\"613.7\" width=\"177.8\" height=\"10.1\"/><rect x=\"1516.8\" y=\"628.9\" width=\"68.6\" height=\"40.6\" rx=\"8\"/><rect x=\"1595.5\" y=\"628.9\" width=\"68.6\" height=\"40.6\" rx=\"8\"/><path d=\"M1506.6 689.9L1674.3 689.9\"/><rect x=\"1430.4\" y=\"608.6\" width=\"58.4\" height=\"35.5\" rx=\"8\"/><rect x=\"1687.0\" y=\"621.3\" width=\"43.1\" height=\"43.2\" rx=\"8\"/><rect x=\"1328.8\" y=\"712.7\" width=\"61.0\" height=\"208.3\"/><path d=\"M1328.8 851.6L1389.8 851.6\"/><path d=\"M1328.8 782.1L1389.8 782.1\"/><path d=\"M1372.0 608.6L1488.8 608.6\" class=\"rel\"/><rect x=\"1468.5\" y=\"890.5\" width=\"210.8\" height=\"30.5\"/><rect x=\"1679.3\" y=\"880.4\" width=\"48.3\" height=\"40.6\"/><ellipse cx=\"1190.0\" cy=\"345.0\" rx=\"26\" ry=\"18\"/><ellipse cx=\"1765.0\" cy=\"445.0\" rx=\"26\" ry=\"18\"/><ellipse cx=\"1205.0\" cy=\"842.0\" rx=\"18\" ry=\"26\"/><ellipse cx=\"985.0\" cy=\"795.0\" rx=\"18\" ry=\"26\"/><rect x=\"1205.0\" y=\"430.0\" width=\"47.0\" height=\"45.0\" rx=\"6\"/><rect x=\"1748.0\" y=\"525.0\" width=\"44.0\" height=\"47.0\" rx=\"6\"/><rect x=\"1250.0\" y=\"835.0\" width=\"48.0\" height=\"40.0\" rx=\"6\"/><rect x=\"864.0\" y=\"807.0\" width=\"42.0\" height=\"38.0\" rx=\"6\"/><path d=\"M1106.0 322.0L1254.0 322.0\"/><path d=\"M1646.0 395.0L1793.0 395.0\"/><path d=\"M1152.0 877.0L1152.0 730.0\"/><circle cx=\"280.0\" cy=\"205.0\" r=\"30\"/><rect x=\"180.0\" y=\"180.0\" width=\"50.0\" height=\"50.0\" rx=\"14\"/><rect x=\"330.0\" y=\"180.0\" width=\"50.0\" height=\"50.0\" rx=\"14\"/></g><g class=\"pv-door\"><path class=\"arc\" d=\"M89.3 1048.0A104.1 104.1 0 0 1 193.4 1152.1\"/><path class=\"leaf\" d=\"M89.3 1152.1L89.3 1048.0L93.9 1048.0L93.9 1152.1Z\"/><path class=\"arc\" d=\"M1082.4 491.7A99.1 99.1 0 0 0 983.4 590.8\"/><path class=\"leaf\" d=\"M1082.4 590.8L1082.4 491.7L1077.9 491.7L1077.9 590.8Z\"/><path class=\"arc\" d=\"M1105.3 489.2A101.6 101.6 0 0 1 1206.9 590.8\"/><path class=\"leaf\" d=\"M1105.3 590.8L1105.3 489.2L1109.9 489.2L1109.9 590.8Z\"/><path class=\"arc\" d=\"M1321.2 616.2A86.4 86.4 0 0 1 1234.8 702.6\"/><path class=\"leaf\" d=\"M1234.8 616.2L1321.2 616.2L1321.2 620.8L1234.8 620.8Z\"/><path class=\"arc\" d=\"M1717.4 509.5A73.7 73.7 0 0 0 1643.8 435.9\"/><path class=\"leaf\" d=\"M1643.8 509.5L1717.4 509.5L1717.4 504.9L1643.8 504.9Z\"/><path class=\"arc\" d=\"M1184.0 476.5A78.7 78.7 0 0 0 1105.3 397.8\"/><path class=\"leaf\" d=\"M1105.3 476.5L1184.0 476.5L1184.0 471.9L1105.3 471.9Z\"/><path class=\"arc\" d=\"M1308.5 801.6A73.7 73.7 0 0 1 1234.8 728.0\"/><path class=\"leaf\" d=\"M1308.5 728.0L1308.5 801.6L1303.9 801.6L1303.9 728.0Z\"/><path class=\"arc\" d=\"M919.9 728.0A76.2 76.2 0 0 1 843.7 804.2\"/><path class=\"leaf\" d=\"M843.7 728.0L919.9 728.0L919.9 732.5L843.7 732.5Z\"/><rect x=\"226.5\" y=\"992.1\" width=\"3.5\" height=\"48.3\" class=\"leaf\"/><rect x=\"231.5\" y=\"951.5\" width=\"3.6\" height=\"48.2\" class=\"leaf\"/><rect x=\"536.3\" y=\"874.3\" width=\"45.8\" height=\"3.5\" class=\"leaf\"/><rect x=\"574.4\" y=\"869.2\" width=\"45.8\" height=\"3.5\" class=\"leaf\"/></g><g class=\"pv-wall\"><rect x=\"8.0\" y=\"105.7\" width=\"106.7\" height=\"187.9\"/><rect x=\"46.1\" y=\"293.6\" width=\"22.9\" height=\"421.7\"/><rect x=\"38.5\" y=\"715.3\" width=\"40.6\" height=\"436.8\"/><rect x=\"28.3\" y=\"1152.1\" width=\"61.0\" height=\"22.9\"/><rect x=\"734.5\" y=\"57.4\" width=\"40.6\" height=\"236.2\"/><rect x=\"759.9\" y=\"293.6\" width=\"15.2\" height=\"312.4\"/><rect x=\"747.2\" y=\"293.6\" width=\"12.7\" height=\"312.4\"/><rect x=\"775.1\" y=\"590.8\" width=\"208.3\" height=\"15.2\"/><rect x=\"1082.4\" y=\"590.8\" width=\"22.9\" height=\"15.2\"/><rect x=\"1090.1\" y=\"476.5\" width=\"15.2\" height=\"114.3\"/><rect x=\"1090.1\" y=\"242.8\" width=\"15.2\" height=\"155.0\"/><rect x=\"1090.1\" y=\"57.4\" width=\"30.4\" height=\"185.4\"/><rect x=\"1239.9\" y=\"57.4\" width=\"30.5\" height=\"185.4\"/><rect x=\"1120.5\" y=\"220.0\" width=\"33.1\" height=\"22.8\"/><rect x=\"1209.4\" y=\"220.0\" width=\"30.5\" height=\"22.8\"/><rect x=\"1105.3\" y=\"481.6\" width=\"165.1\" height=\"15.2\"/><rect x=\"1255.2\" y=\"242.8\" width=\"15.2\" height=\"238.8\"/><rect x=\"1206.9\" y=\"590.8\" width=\"424.2\" height=\"15.2\"/><rect x=\"1219.6\" y=\"606.0\" width=\"15.2\" height=\"10.2\"/><rect x=\"1219.6\" y=\"702.6\" width=\"15.2\" height=\"10.1\"/><rect x=\"1631.1\" y=\"575.6\" width=\"193.0\" height=\"30.4\"/><rect x=\"1631.1\" y=\"509.5\" width=\"12.7\" height=\"66.1\"/><rect x=\"1631.1\" y=\"306.3\" width=\"12.7\" height=\"129.6\"/><rect x=\"1631.1\" y=\"9.1\" width=\"27.9\" height=\"297.2\"/><rect x=\"1659.0\" y=\"283.5\" width=\"28.0\" height=\"22.8\"/><rect x=\"1747.9\" y=\"283.5\" width=\"45.7\" height=\"22.8\"/><rect x=\"1793.6\" y=\"171.7\" width=\"30.5\" height=\"403.9\"/><rect x=\"843.7\" y=\"712.7\" width=\"177.8\" height=\"15.3\"/><rect x=\"828.4\" y=\"712.7\" width=\"15.3\" height=\"15.3\"/><rect x=\"828.4\" y=\"804.2\" width=\"15.3\" height=\"27.9\"/><rect x=\"1021.5\" y=\"712.7\" width=\"40.6\" height=\"195.6\"/><rect x=\"1062.1\" y=\"712.7\" width=\"172.7\" height=\"15.3\"/><rect x=\"1308.5\" y=\"712.7\" width=\"20.3\" height=\"15.3\"/><rect x=\"1313.6\" y=\"728.0\" width=\"15.2\" height=\"193.0\"/><rect x=\"1062.1\" y=\"877.8\" width=\"111.8\" height=\"30.5\"/><rect x=\"1234.8\" y=\"877.8\" width=\"78.8\" height=\"30.5\"/><rect x=\"1285.6\" y=\"921.0\" width=\"485.2\" height=\"30.5\"/><rect x=\"1285.6\" y=\"877.8\" width=\"43.2\" height=\"73.7\"/><rect x=\"1747.9\" y=\"824.5\" width=\"22.9\" height=\"96.5\"/><rect x=\"861.5\" y=\"847.3\" width=\"40.6\" height=\"25.4\"/><rect x=\"960.5\" y=\"847.3\" width=\"61.0\" height=\"25.4\"/><rect x=\"790.3\" y=\"832.1\" width=\"71.2\" height=\"63.5\"/><rect x=\"757.3\" y=\"804.2\" width=\"71.1\" height=\"45.7\"/><rect x=\"620.2\" y=\"849.9\" width=\"45.7\" height=\"63.5\"/><rect x=\"665.9\" y=\"849.9\" width=\"124.4\" height=\"33.0\"/><rect x=\"798.0\" y=\"1055.6\" width=\"22.8\" height=\"119.4\"/><rect x=\"229.0\" y=\"1121.7\" width=\"569.0\" height=\"53.3\"/><rect x=\"193.4\" y=\"1152.1\" width=\"35.6\" height=\"22.9\"/><rect x=\"620.2\" y=\"1106.4\" width=\"45.7\" height=\"15.3\"/><rect x=\"234.1\" y=\"867.7\" width=\"302.2\" height=\"12.7\"/><rect x=\"114.0\" y=\"124.0\" width=\"338.0\" height=\"15.0\"/><rect x=\"437.0\" y=\"124.0\" width=\"15.0\" height=\"171.0\"/></g><g class=\"pv-glass\"><rect x=\"114.7\" y=\"270.8\" width=\"322.6\" height=\"22.8\"/><rect x=\"450.0\" y=\"270.8\" width=\"284.5\" height=\"22.8\"/><rect x=\"775.1\" y=\"148.8\" width=\"315.0\" height=\"22.9\"/><rect x=\"1270.4\" y=\"148.8\" width=\"360.7\" height=\"22.9\"/><rect x=\"1747.9\" y=\"606.0\" width=\"22.9\" height=\"218.5\"/><rect x=\"798.0\" y=\"895.6\" width=\"22.8\" height=\"160.0\"/><rect x=\"1153.6\" y=\"220.0\" width=\"55.8\" height=\"22.8\"/><rect x=\"1687.0\" y=\"283.5\" width=\"60.9\" height=\"22.8\"/><rect x=\"1173.9\" y=\"877.8\" width=\"60.9\" height=\"30.5\"/><rect x=\"902.1\" y=\"847.3\" width=\"58.4\" height=\"25.4\"/></g><path class=\"pv-in\" d=\"M143.0 1164.0l-16 24h32z\"/><g class=\"pv-cam\" aria-hidden=\"true\"><path d=\"M0 0L190 -95A212 212 0 0 1 190 95Z\"/><circle r=\"22\"/><circle class=\"in\" r=\"9\"/></g><g class=\"pv-names\"><text data-for=\"entrance\"><tspan x=\"156.0\" y=\"1005.0\">Entry</tspan></text><text data-for=\"living\"><tspan x=\"412.0\" y=\"440.0\">Living</tspan><tspan x=\"412.0\" y=\"492.0\">Room</tspan></text><text data-for=\"dining\"><tspan x=\"366.0\" y=\"762.0\">Dining</tspan></text><text data-for=\"kitchen\"><tspan x=\"516.0\" y=\"1012.0\">Kitchen</tspan></text><text data-for=\"bed2\"><tspan x=\"932.6\" y=\"372.5\">Daughter's</tspan><tspan x=\"932.6\" y=\"424.5\">Bedroom</tspan></text><text data-for=\"main\"><tspan x=\"1450.7\" y=\"372.5\">Master</tspan><tspan x=\"1450.7\" y=\"424.5\">Bedroom</tspan></text><text data-for=\"bed3\"><tspan x=\"1550.0\" y=\"760.0\">Son's</tspan><tspan x=\"1550.0\" y=\"812.0\">Bedroom</tspan></text></g></svg>"
+}

@@ -46,6 +46,7 @@
   };
   const changes = p => Object.keys(SLIDERS).filter(k => SLIDERS[k].has(p));
   const KINDS = ['How it was built', 'Before and after', 'Render vs reality']; // in the order a project shows them
+  const PLANS = ['3bhk-residence-mulund-west']; // projects with a floor plan on their page (tools/plans/)
   const mainSlider = p => KINDS.find(k => SLIDERS[k].has(p));
   const groups = (d, p) => [].concat(d.get(p) || []);
 
@@ -767,6 +768,7 @@
           ${FACTS.filter(([, k]) => p[k]).map(([l, k], n) => `<div style="--d:${n + 3}"><dt>${l}</dt><dd>${esc(p[k])}</dd></div>`).join('')}
         </dl>
         ${mainSlider(p) ? (x => `<button class="pd-ba" data-to="${x.to}" type="button" style="--d:9"><i class="fa-solid ${x.icon}" aria-hidden="true"></i> ${x.text}</button>`)(SLIDERS[mainSlider(p)]) : ''}
+        ${PLANS.includes(p.id) ? `<a class="pd-ba" href="projects/${p.id}/#plan" style="--d:9"><i class="fa-solid fa-vector-square" aria-hidden="true"></i> Walk through the plan</a>` : ''}
         ${slides.length > 1 ? `
         <div class="pd-nav" style="--d:9">
           <button class="pd-arrow prev" aria-label="Previous photo"><i class="fa-solid fa-arrow-left"></i></button>
@@ -845,7 +847,7 @@
     e.stopPropagation();
     if (e.target.closest('.pd-close')) return closeInline();
     if (e.target.closest('.pd-arrow')) return goPhoto(e.target.closest('.prev') ? -1 : 1);
-    const ba = e.target.closest('.pd-ba');
+    const ba = e.target.closest('.pd-ba[data-to]');
     if (ba) { openProject(openId); document.getElementById(ba.dataset.to).scrollIntoView({ block: 'start' }); return; }
     const img = e.target.closest('.pd-strip img');
     if (img) openProject(openId, +img.dataset.i); // a photo opens the full project view at that photo
