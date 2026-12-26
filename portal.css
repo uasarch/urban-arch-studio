@@ -125,8 +125,9 @@
 .g-bar:hover, .g-bar:focus-visible { filter: brightness(.85); }
 .g-bar:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
 .g-today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--bad); pointer-events: none; z-index: 2; }
-.g-months .g-today { top: 0; bottom: -10px; }
-.g-months .g-today::before { content: "Today"; position: absolute; top: -2px; left: 6px; font-size: .72rem; color: var(--bad-text); font-family: var(--head); white-space: nowrap; }
+/* the Today label has its own line above the month names, with a short tick, so neither can cover a month */
+.g-months .g-today { top: -7px; bottom: auto; height: 6px; }
+.g-months .g-today::before { content: "Today"; position: absolute; bottom: 7px; left: 1px; transform: translateX(-50%); font-size: .72rem; font-style: normal; line-height: 1; color: var(--bad-text); font-family: var(--head); white-space: nowrap; }
 .g-body { position: relative; }
 .pt-tip { position: fixed; z-index: 80; pointer-events: none; background: var(--ink); color: var(--on-ink); font-size: .82rem; line-height: 1.5; padding: 8px 12px; border-radius: 8px; max-width: 260px; box-shadow: 0 8px 24px -10px rgba(0,0,0,.4); }
 .pt-tip b { font-weight: 500; }
