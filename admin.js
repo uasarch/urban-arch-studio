@@ -1028,6 +1028,8 @@
     put(`${key}-sumAmt`, rupees(sum.base)); put(`${key}-sumGst`, rupees(sum.gst)); put(`${key}-sumTot`, rupees(sum.total));
     const w = $(`${key}-warn`); if (w) w.hidden = pctOk(sum.pct) || byAmount(key);
   }
+  // the names the studio bills in, for each design fee stage (p.billTo). The first is the usual one: a stage without billTo is billed in it
+  const BILL_NAMES = ['Urban Arch Studio', 'Urban Creations', 'Utkarsh Raipat'];
   // the instalment table shared by the contract and the design fee
   function schedTable(key) {
     const list = cur[key], last = list.length - 1, base = SCHED[key].base(), gp = SCHED[key].gstPct(), word = SCHED[key].word;
@@ -1035,12 +1037,12 @@
     fixLast(key);
     if (last >= 0 && Math.abs((+before || 0) - list[last].pct) > 1e-9) setDirty(true);
     const sum = list.reduce((s, p) => s + (+p.pct || 0), 0), rows = list.map(p => payRow(key, p)), S = k => rows.reduce((s, r) => s + r[k], 0);
-    const am = byAmount(key);
+    const am = byAmount(key), bills = key === 'designPays';
     const lock = ' readonly tabindex="-1" title="The last one is what is left of the total"', pctLock = ' readonly tabindex="-1" title="Worked out from the amounts"';
     return `
       <p class="ad-warn" id="${key}-warn"${pctOk(sum) || !list.length || am ? ' hidden' : ''}><i class="fa-solid fa-circle-exclamation"></i><span>The shares add up to <b data-calc="${key}-pct">${pct2(sum)}%</b>; they should add up to 100%.</span></p>
-      ${list.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay">
-        <thead><tr><th>${key === 'payments' ? 'Milestone' : 'Stage'}</th><th class="n">Share %</th><th class="n">Amount (₹)</th><th class="n">GST${gp ? ` ${gp}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Received on</th><th>Invoice</th><th></th></tr></thead>
+      ${list.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay${bills ? ' ad-df' : ''}">
+        <thead><tr><th>${key === 'payments' ? 'Milestone' : 'Stage'}</th><th class="n">Share %</th><th class="n">Amount (₹)</th><th class="n">GST${gp ? ` ${gp}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Received on</th>${bills ? '<th>Billed to</th>' : ''}<th>Invoice</th><th></th></tr></thead>
         <tbody>${list.map((p, i) => { const k = `${key}:${i}`; return `
           <tr>
             <td class="wide" data-l="${key === 'payments' ? 'Milestone' : 'Stage'} ${i + 1}"><input class="w-name" data-py="${k}:milestone" value="${esc(p.milestone)}" aria-label="${word}"></td>
@@ -1049,7 +1051,8 @@
             <td class="calc" data-l="GST${gp ? ` ${gp}%` : ''}"><label class="ad-gst-tick" title="Charge GST on this ${word}"><input type="checkbox" data-py="${k}:gst"${p.noGst ? '' : ' checked'} aria-label="GST on ${esc(p.milestone || `this ${word}`)}"><span data-calc="${key}-g${i}">${rupees(rows[i].gst)}</span></label></td>
             <td class="calc" data-l="Total"><b data-calc="${key}-t${i}">${rupees(rows[i].total)}</b></td>
             <td data-l="Due date"><input type="date" data-py="${k}:due" value="${esc(p.due || '')}" aria-label="Due date"></td>
-            <td data-l="Received on"><input type="date" data-py="${k}:paid" value="${esc(p.paid || '')}" aria-label="Date received"></td>
+            <td data-l="Received on"><input type="date" data-py="${k}:paid" value="${esc(p.paid || '')}" aria-label="Date received"></td>${bills ? `
+            <td class="wide" data-l="Billed to"><select class="w-bill" data-py="${k}:billTo" aria-label="Billed to, for ${esc(p.milestone || `this ${word}`)}">${BILL_NAMES.map((n, j) => `<option value="${j ? n : ''}"${(p.billTo || '') === (j ? n : '') ? ' selected' : ''}>${n}</option>`).join('')}</select></td>` : ''}
             <td class="ad-center" data-l="Invoice">${invCell(key, i, p)}</td>
             <td class="btns"><div class="ad-row-btns">
               <button class="ad-btn ghost small" data-paidtoday="${k}" type="button"${p.paid ? ' hidden' : ''}>Received today</button>
@@ -1058,7 +1061,7 @@
             </div></td>
           </tr>`; }).join('')}
         </tbody>
-        <tfoot><tr class="ad-foot"><td>Total</td><td class="calc" data-l="Share" data-calc="${key}-sumPct">${pct2(sum)}%</td><td class="calc" data-l="Before GST" data-calc="${key}-sumAmt">${rupees(S('base'))}</td><td class="calc" data-l="GST" data-calc="${key}-sumGst">${rupees(S('gst'))}</td><td class="calc" data-l="With GST"><b data-calc="${key}-sumTot">${rupees(S('total'))}</b></td><td colspan="4"></td></tr></tfoot></table></div>` : `<p class="pt-empty">No ${word}s yet.</p>`}`;
+        <tfoot><tr class="ad-foot"><td>Total</td><td class="calc" data-l="Share" data-calc="${key}-sumPct">${pct2(sum)}%</td><td class="calc" data-l="Before GST" data-calc="${key}-sumAmt">${rupees(S('base'))}</td><td class="calc" data-l="GST" data-calc="${key}-sumGst">${rupees(S('gst'))}</td><td class="calc" data-l="With GST"><b data-calc="${key}-sumTot">${rupees(S('total'))}</b></td><td colspan="${bills ? 5 : 4}"></td></tr></tfoot></table></div>` : `<p class="pt-empty">No ${word}s yet.</p>`}`;
   }
   const DESIGN_TEMPLATE = [['Advance on signing', 20], ['Concept design approved', 25], ['Working drawings issued', 35], ['Site visits & handover', 20]];
   // an invoice attached to a payment row: kept in the drawings store under the project's folder, as p.inv {file, fname, size, mime}
@@ -1124,7 +1127,7 @@
     else if (paySeg === 'design') {
       const fee = SCHED.designPays.base(), dg = SCHED.designPays.gstPct();
       body = `
-      <p class="ad-hint">The design fee is separate from the BOQ. Type the fee before GST, then split it into stages by share or amount, as with the contract. The client sees it in its own section. Leave the fee empty if this project has no separate design fee.</p>
+      <p class="ad-hint">The design fee is separate from the BOQ. Type the fee before GST, then split it into stages by share or amount, as with the contract. The client sees it in its own section. “Billed to” is the name you bill that stage in; it is for the studio only and isn't shown to the client. Leave the fee empty if this project has no separate design fee.</p>
       <div class="ad-form ad-fee">
         <label class="pt-field"><span>Design fee before GST (₹)</span><input type="number" min="0" step="1" data-df="designFee" value="${fee || ''}" placeholder="e.g. 300000"></label>
         <label class="pt-field"><span>GST on design fee (%)</span><input type="number" min="0" max="100" step="any" data-df="designGst" value="${dg || ''}" placeholder="e.g. 18"></label>
@@ -2180,6 +2183,7 @@
       if (f === 'amt' && byAmount(key)) p.amt = Math.max(0, +v || 0);
       else if (f === 'amt') { const c = SCHED[key].base(); p.pct = c ? Math.max(0, +v || 0) / c * 100 : 0; if (key === 'payments') p.amt = Math.max(0, +v || 0); }
       else if (f === 'gst') { if (el.checked) delete p.noGst; else p.noGst = true; }
+      else if (f === 'billTo') { if (v) p.billTo = v; else delete p.billTo; }
       else p[f] = f === 'pct' ? (v === '' ? 0 : +v) : (v || (f === 'milestone' ? '' : null));
       if (f === 'pct' && key === 'payments') p.amt = SCHED.payments.base() * (+p.pct || 0) / 100; // a typed share fixes the amount it is today
       if (f === 'pct' || f === 'amt' || f === 'gst') balancePays(key, el);

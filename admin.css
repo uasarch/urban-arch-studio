@@ -319,6 +319,21 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 #matPerNote { margin: 0; }
 .ad-wk-note.muted { color: var(--muted); }
 .ad-table select.w-unit { width: 108px; }
+.ad-table select.w-bill { width: 158px; }
+/* design fee stages: narrower boxes, so the Billed to column fits the page too */
+@media (min-width: 761px) {
+  .ad-df th { letter-spacing: .05em; }
+  .ad-df th, .ad-df td, .ad-df td.calc { padding-left: 3px; padding-right: 3px; }
+  .ad-df input, .ad-df select { padding-left: .5rem; padding-right: .4rem; }
+  .ad-df input[type="date"] { min-width: 0; width: 124px; }
+  .ad-table.ad-df input.w-name { min-width: 180px; }
+  .ad-df .w-num { width: 82px; }
+  .ad-df .w-pct { width: 52px; }
+  .ad-table.ad-df select.w-bill { width: 150px; padding-left: .35rem; padding-right: 0; }
+  .ad-df .ad-icon { width: 26px; }
+  .ad-df .ad-row-btns { gap: 0; }
+  .ad-df .ad-row-btns .ad-btn { width: 78px; margin-right: 4px; padding: .3rem .4rem; line-height: 1.15; white-space: normal; text-align: center; }
+}
 /* payments to vendors: narrower boxes, so all twelve columns fit the page */
 @media (min-width: 761px) {
   .ad-vp th { letter-spacing: .05em; }
@@ -499,7 +514,7 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
   .ad-vp tr:has(+ .ad-vp-note) { margin-bottom: 0; border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; }
   .ad-vp .ad-vp-note { border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding-top: 0; }
   .ad-vp-note textarea { font-size: 16px; }
-  .ad-pay select.w-mode { width: 100%; min-height: 44px; font-size: 16px; }
+  .ad-pay select.w-mode, .ad-pay select.w-bill { width: 100%; min-height: 44px; font-size: 16px; }
   .ad-pay input[type="date"] { -webkit-appearance: none; appearance: none; padding-right: .4rem; }
   .ad-pay input[type="date"]::-webkit-date-and-time-value { text-align: left; }
   .ad-pay input[type="checkbox"] { width: 24px !important; height: 24px; margin: 0; }
