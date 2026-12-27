@@ -266,6 +266,7 @@
     cur.boqDraft = giveIds(cur.boqDraft || JSON.parse(JSON.stringify(cur.boq))); // the BOQ tab edits this; Send revision copies it to boq
     freezePays(); // the amounts as they stand now; from here a BOQ change moves only the last instalment
     paySeg = window.portalParts(pr).boq ? 'contract' : 'design'; // no BOQ: usually only a design fee
+    dwSeg = 'drawings';
     pickOff = new WeakSet(); pickOpen = false; // every BOQ item ticked for downloads
     cur.removed = { drawings: [], photos: [] }; // stored files to delete once the project is saved without them
     cur.updatesWere = cur.updates.map(DB.updateKey); // the site page can post updates too: see saveProject
@@ -1193,11 +1194,11 @@
   const SEL_LIST = { move: ['Group to move to', () => boqPlaces()], vendor: ['Vendor', () => [...vens].map(([k, v]) => [k, v.name]).sort((a, b) => a[1].localeCompare(b[1], 'en', { numeric: true }))] };
   // every group and sub-group of the BOQ as [path, name with the groups around it]
   const boqPlaces = () => { const walk = (n, path, names) => { const at = [...names, (names.length ? n.name : n.group) || 'No name']; return [[path, at.join(' › ')], ...subsOf(n).flatMap((s, i) => walk(s, `${path}.${i}`, at))]; }; return cur.boqDraft.flatMap((g, i) => walk(g, String(i), [])); };
-  const selRows = key => (key === 'boq' ? cur.boqDraft.flatMap(allItems) : key === 'buys' ? buyIn(buySeg) : cur[key]);
+  const selRows = key => (key === 'boq' ? cur.boqDraft.flatMap(allItems) : key === 'buys' ? buyIn(buySeg) : key === 'drawings' ? dwIn(dwSeg) : cur[key]);
   const selFind = (key, ref) => { if (key === 'boq') { const [path, i] = ref.split(':'); return nodeAt(path).items[+i]; } return (key === 'buys' ? cur.purchases : cur[key])[+ref]; };
   const selTick = (key, ref, x, name) => `<input type="checkbox" class="ad-tick" data-paysel="${key}:${ref}"${paySel.on.has(x) ? ' checked' : ''} aria-label="Select ${esc(name)}">`;
   const selecting = key => !!paySel && paySel.key === key && selRows(key).length > 1;
-  const selActs = key => (key === 'drawings' ? [['get', 'Download as one ZIP'], ['cat', 'Set the type'], ['rev', 'Set the revision'], ['date', 'Set the date'], ['del', 'Delete']]
+  const selActs = key => (key === 'drawings' ? [['get', 'Download as one ZIP'], ['cat', in3d() ? 'Set the room or view' : 'Set the type'], ['rev', 'Set the revision'], ['date', 'Set the date'], ['swap', in3d() ? 'Move to Drawings' : 'Move to 3D views'], ['del', 'Delete']]
     : key === 'boq' ? [['done', 'Set % done'], ['rate', 'Raise or lower the rates by %'], ['move', 'Move to a group'], ['del', 'Delete']]
     : key === 'buys' ? [['ordered', 'Mark as ordered'], ['got', 'Mark as received'], ['unordered', 'Mark as not ordered'], ['ungot', 'Mark as not received'], ['need', 'Set “needed on site by”'], ['eta', 'Set the expected delivery date'], ...(vens.size ? [['vendor', 'Set the vendor']] : []), ['del', 'Delete']]
     : key === 'vendorPays'
@@ -1207,7 +1208,7 @@
   const selOn = key => (paySel && paySel.key === key ? selRows(key).filter(p => paySel.on.has(p)) : []);
   const selSum = key => {
     const L = selOn(key), ven = key === 'vendorPays';
-    if (!L.length) return `Tick the ${key === 'boq' ? 'items' : key === 'buys' ? 'purchases' : key === 'drawings' ? 'drawings' : 'payments'} you want`;
+    if (!L.length) return `Tick the ${key === 'boq' ? 'items' : key === 'buys' ? 'purchases' : key === 'drawings' ? (in3d() ? '3D views' : 'drawings') : 'payments'} you want`;
     if (key === 'drawings') { const size = L.reduce((s, d) => s + (+d.size || 0), 0); return `<b>${L.length} selected</b>${size ? ` · ${esc(fileSize(size))}` : ''}`; }
     if (key === 'boq' || key === 'buys') return `<b>${L.length} selected</b> · ${rupees(L.reduce((s, x) => s + (key === 'boq' ? amt(x) : priceOf(x)), 0))}`;
     const s = L.reduce((a, p) => { const total = (ven ? vendorRow(p) : payRow(key, p)).total; return { total: a.total + total, left: a.left + (ven ? (p.paid ? 0 : total) : window.portalPay(p, total).left) }; }, { total: 0, left: 0 });
@@ -1217,7 +1218,7 @@
     const all = selRows(key).length;
     if (all < 2) return '';
     if (!paySel || paySel.key !== key) return `<div class="ad-btn-row ad-selbar"><button class="ad-btn ghost small" data-selstart="${key}" type="button"><i class="fa-regular fa-square-check"></i> Select several</button></div>`;
-    const n = selOn(key).length, { act, date, arg } = paySel, num1 = SEL_NUM[act], text = SEL_TEXT[act], list = SEL_LIST[act];
+    const n = selOn(key).length, { act, date, arg } = paySel, num1 = SEL_NUM[act], text = act === 'cat' && in3d() ? ['Room or view', 'e.g. Living room', 'list="dwCats"'] : SEL_TEXT[act], list = SEL_LIST[act];
     return `<div class="ad-btn-row ad-selbar on${['boq', 'buys', 'drawings'].includes(key) ? ' stick' : ''}">
       <button class="ad-btn ghost small" data-selall="${key}" type="button">${n === all ? 'Clear all' : 'Select all'}</button>
       <span class="ad-selsum" aria-live="polite">${selSum(key)}</span>
@@ -1249,12 +1250,12 @@
   };
   function applyDrawings() {
     const L = selOn('drawings'), { act } = paySel, box = document.querySelector('[data-seldate], [data-selarg]'), v = box ? box.value.trim() : '';
-    const word = n => `${n} drawing${n === 1 ? '' : 's'}`;
+    const word = dwWord;
     if (!L.length || !act) return;
-    if (box && (act === 'date' ? !isDate(v) : !v)) { toast(act === 'date' ? 'Choose the date first.' : `Type the ${act === 'rev' ? 'revision' : 'type of drawing'} first.`); box.focus(); return; }
+    if (box && (act === 'date' ? !isDate(v) : !v)) { toast(act === 'date' ? 'Choose the date first.' : `Type the ${act === 'rev' ? 'revision' : in3d() ? 'room or view' : 'type of drawing'} first.`); box.focus(); return; }
     if (act === 'get') {
       const n = L.filter(d => d.file).length, none = L.length - n;
-      if (!n) { toast('These drawings have no files to download.'); return; }
+      if (!n) { toast('The selected ones have no files to download.'); return; }
       toast('Preparing the drawings…');
       busy(async () => {
         await window.UASReport.drawingsZip([{ ...cur, drawings: L }], d => DB.drawingBlob('staff', d), (k, all) => toast(`Downloading drawings: ${k} of ${all}…`));
@@ -1265,7 +1266,13 @@
     if (act === 'del') {
       if (!confirm(`Delete ${word(L.length)}?\n\n${L.slice(0, 8).map(d => `• ${d.name || d.fname}`).join('\n')}${L.length > 8 ? `\nand ${L.length - 8} more` : ''}\n\nThe client won't see ${L.length === 1 ? 'it' : 'them'} any more once you Save.`)) return;
       paySel = null;
-      restructure(() => { cur.removed.drawings.push(...L.map(d => d.file).filter(Boolean)); cur.drawings = cur.drawings.filter(d => !L.includes(d)); }); // the files go when it is saved
+      restructure(() => { cur.removed.drawings.push(...L.flatMap(dwFiles)); cur.drawings = cur.drawings.filter(d => !L.includes(d)); }); // the files go when it is saved
+    } else if (act === 'swap') {
+      const to = in3d() ? 'Drawings' : '3D views', said = word(L.length);
+      paySel = null;
+      restructure(() => L.forEach(d => { if (d.is3d) delete d.is3d; else d.is3d = true; }));
+      toast(`${said} moved to ${to}. Click Save to keep the change.`);
+      return;
     } else {
       paySel.act = ''; paySel.arg = ''; paySel.date = todayISO;
       restructure(() => L.forEach(d => { d[act] = v; }));
@@ -1634,7 +1641,7 @@ ${cur.project.type === 'architecture' ? `
         <label class="pt-field"><span>Area of the project (sq ft)</span><input type="number" inputmode="decimal" min="0" step="any" data-df="designArea" value="${cur.project.designArea || ''}" placeholder="e.g. 5000"></label>
         <label class="pt-field"><span>Agreed rate (₹ per sq ft)</span><input type="number" inputmode="decimal" min="0" step="any" data-df="designRate" value="${cur.project.designRate || ''}" placeholder="e.g. 60"></label>` : ''}
         <label class="pt-field"><span>Design fee before GST (₹)</span><input type="number" min="0" step="1" data-df="designFee" value="${fee || ''}" placeholder="e.g. 300000"${feeByArea() ? ' readonly title="Area × agreed rate"' : ''}></label>
-        <label class="pt-field"><span>GST on design fee (%)</span><input type="number" min="0" max="100" step="any" data-df="designGst" value="${dg || ''}" placeholder="e.g. 18"></label>
+        <label class="pt-field"><span>GST on design fee (%)</span><input type="number" min="0" max="100" step="any" data-df="designGst" value="${dg || ''}" placeholder="e.g. 18"><small class="ad-gst-odd" id="dgOdd"${dg && dg !== 18 ? '' : ' hidden'}>Usually 18%. Please check.</small></label>
         <div class="pt-field"><span>Total with GST</span><b class="ad-fee-total" data-calc="df-total">${rupees(fee * (1 + dg / 100))}</b></div>
       </div>
       ${schedTable('designPays')}
@@ -2589,41 +2596,74 @@ ${cur.project.type === 'architecture' ? `
   /* ---------- Drawings ---------- */
   const DW_CATS = ['Architectural', 'Structural', 'Electrical', 'Plumbing & drainage', 'Interior', 'Landscape', 'Approvals', 'Other'];
   const DW_MAX = 50 * 1024 * 1024; // the free plan's limit per file
-  const dwDraft = { cat: '', rev: 'R0', date: todayISO }; // the upload settings, kept between uploads
+  // the tab shows drawings or 3D views. Both are in cur.drawings; a 3D view has is3d, and thumb: a small picture stored beside its file
+  const VIEW_CATS = ['Exterior', 'Living room', 'Dining', 'Kitchen', 'Master bedroom', 'Bedroom', 'Bathroom', 'Balcony', 'Terrace', 'Office', 'Landscape'];
+  let dwSeg = 'drawings';
+  const dwDrafts = { drawings: { cat: '', rev: 'R0', date: todayISO }, views: { cat: '', rev: 'R0', date: todayISO } }; // the upload settings, kept between uploads
+  const in3d = () => dwSeg === 'views', dwIn = seg => cur.drawings.filter(d => !!d.is3d === (seg === 'views'));
+  const dwWord = n => `${n} ${in3d() ? '3D view' : 'drawing'}${n === 1 ? '' : 's'}`;
+  const dwFiles = d => [d.file, d.thumb].filter(Boolean);
+  const dwThumbs = new Map(); // path of a small picture -> the link to show it
+  async function showThumbs() {
+    const boxes = [...document.querySelectorAll('[data-thumb]')], need = [...new Set(boxes.map(b => b.dataset.thumb))].filter(p => !dwThumbs.has(p));
+    try { if (need.length) Object.entries(await DB.drawingLinks('staff', need)).forEach(([p, u]) => dwThumbs.set(p, u)); } catch (x) { console.warn(x); }
+    boxes.forEach(b => { const u = dwThumbs.get(b.dataset.thumb); if (u) { b.src = u; b.hidden = false; } });
+  }
+  // a 3D view as it is stored: a picture over 4 MB is saved again as a JPG of the same size in pixels, and every picture gets a small copy for the gallery
+  async function viewFiles(f) {
+    if (!/^image\//.test(f.type)) return { file: f };
+    const url = URL.createObjectURL(f), img = new Image();
+    try {
+      await new Promise((ok, bad) => { img.onload = ok; img.onerror = () => bad(new Error(`${f.name} could not be read as a picture`)); img.src = url; });
+      const jpg = async (max, q, name) => {
+        const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        const x = c.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+        return b && new File([b], name, { type: 'image/jpeg' });
+      };
+      const base = f.name.replace(/\.[^.]+$/, ''), small = f.size > 4 * 1024 * 1024 && f.type !== 'image/gif' ? await jpg(Infinity, .9, `${base}.jpg`) : null;
+      return { file: small && small.size < f.size * .8 ? small : f, thumb: await jpg(900, .8, `thumb-${base}.jpg`) };
+    } finally { URL.revokeObjectURL(url); }
+  }
   const fileSize = n => (window.UASReport ? window.UASReport.size(n) : '');
   // the type is typed freely; the datalist only suggests, including types already used in this project
-  const catList = () => [...new Set([...DW_CATS, ...cur.drawings.map(d => (d.cat || '').trim()).filter(Boolean)])].map(c => `<option value="${esc(c)}">`).join('');
+  const catList = () => [...new Set([...(in3d() ? [...cur.rooms.map(r => String(r.name || '').trim()).filter(Boolean), ...VIEW_CATS] : DW_CATS), ...dwIn(dwSeg).map(d => (d.cat || '').trim()).filter(Boolean)])].map(c => `<option value="${esc(c)}">`).join('');
   function tabDrawings() {
-    const list = cur.drawings.map((d, i) => ({ d, i })).sort((a, b) => (a.d.cat || '').localeCompare(b.d.cat || '') || (b.d.date || '').localeCompare(a.d.date || '')), sel = selecting('drawings');
+    const v3 = in3d(), dwDraft = dwDrafts[dwSeg], one = v3 ? '3D view' : 'drawing', catName = v3 ? 'Room or view' : 'Type';
+    const list = cur.drawings.map((d, i) => ({ d, i })).filter(({ d }) => !!d.is3d === v3).sort((a, b) => (a.d.cat || '').localeCompare(b.d.cat || '') || (b.d.date || '').localeCompare(a.d.date || '')), sel = selecting('drawings');
     $('edPanel').innerHTML = `
-      <h2>Drawings</h2>
-      <p class="ad-hint">Upload the drawings the client should have: PDFs, CAD files (DWG, DXF) or images, up to 50 MB each. The client can view and download them, one by one or all together. New drawings reach the client when you click Save. The free storage holds about 1 GB in all, so PDFs are best for large sets.</p>
+      <h2>Drawings and 3D views</h2>
+      <div class="ad-seg" role="tablist" aria-label="Drawings or 3D views">${[['drawings', 'Drawings'], ['views', '3D views']].map(([k, l]) => `<button type="button" role="tab" data-dwseg="${k}" aria-selected="${k === dwSeg}">${l}${dwIn(k).length ? ` (${dwIn(k).length})` : ''}</button>`).join('')}</div>
+      ${v3 ? `<p class="ad-hint">Upload renders and 3D views as pictures (JPG, PNG, WebP) or PDFs, up to 50 MB each. The client sees them as a picture gallery once you click Save. Pictures over 4 MB are saved as JPG, at the same size in pixels, so the free storage (about 1 GB in all) lasts longer.</p>` : `<p class="ad-hint">Upload the drawings the client should have: PDFs, CAD files (DWG, DXF) or images, up to 50 MB each. The client can view and download them, one by one or all together. New drawings reach the client when you click Save. The free storage holds about 1 GB in all, so PDFs are best for large sets.</p>`}
       <div class="ad-form ad-dw-up">
-        <label class="pt-field"><span>Type of drawing</span><input data-dwd="cat" value="${esc(dwDraft.cat)}" list="dwCats" placeholder="Type, e.g. Structural" autocomplete="off"></label>
+        <label class="pt-field"><span>${v3 ? 'Room or view' : 'Type of drawing'}</span><input data-dwd="cat" value="${esc(dwDraft.cat)}" list="dwCats" placeholder="${v3 ? 'e.g. Living room' : 'Type, e.g. Structural'}" autocomplete="off"></label>
         <datalist id="dwCats">${catList()}</datalist>
         <label class="pt-field"><span>Revision</span><input data-dwd="rev" value="${esc(dwDraft.rev)}" placeholder="e.g. R1"></label>
         <label class="pt-field"><span>Date</span><input type="date" data-dwd="date" value="${esc(dwDraft.date)}"></label>
         <div class="pt-field"><span>Files</span>
-          <label class="ad-btn small ad-file"><i class="fa-solid fa-upload"></i> Choose files to upload<input type="file" id="dwFiles" multiple></label>
+          <label class="ad-btn small ad-file"><i class="fa-solid fa-upload"></i> ${v3 ? 'Choose 3D views to upload' : 'Choose files to upload'}<input type="file" id="dwFiles" multiple${v3 ? ' accept=".jpg,.jpeg,.png,.webp,.gif,.pdf"' : ''}></label>
         </div>
       </div>
       ${sel ? '' : selBar('drawings')}
       ${list.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay ad-dw-list">
-        <thead><tr><th>Drawing name</th><th>Type</th><th>Rev</th><th>Date</th><th>File</th><th></th></tr></thead>
+        <thead><tr><th>${v3 ? 'Name' : 'Drawing name'}</th><th>${catName}</th><th>Rev</th><th>Date</th><th>File</th><th></th></tr></thead>
         <tbody>${list.map(({ d, i }) => `
           <tr>
-            <td class="wide" data-l="Drawing name">${sel ? `<div class="ad-selcell">${selTick('drawings', i, d, d.name || 'this drawing')}` : ''}<input class="w-name" data-dw="${i}:name" value="${esc(d.name)}" aria-label="Drawing name">${sel ? '</div>' : ''}</td>
-            <td class="wide" data-l="Type"><input class="w-cat" data-dw="${i}:cat" value="${esc(d.cat || '')}" list="dwCats" aria-label="Type of drawing" autocomplete="off"></td>
+            <td class="wide" data-l="${v3 ? 'Name' : 'Drawing name'}">${sel ? `<div class="ad-selcell">${selTick('drawings', i, d, d.name || `this ${one}`)}` : ''}<input class="w-name" data-dw="${i}:name" value="${esc(d.name)}" aria-label="Name of the ${one}">${sel ? '</div>' : ''}</td>
+            <td class="wide" data-l="${catName}"><input class="w-cat" data-dw="${i}:cat" value="${esc(d.cat || '')}" list="dwCats" aria-label="${v3 ? catName : 'Type of drawing'}" autocomplete="off"></td>
             <td data-l="Revision"><input class="w-unit" data-dw="${i}:rev" value="${esc(d.rev)}" aria-label="Revision"></td>
             <td data-l="Date"><input type="date" data-dw="${i}:date" value="${esc(d.date || '')}" aria-label="Date"></td>
-            <td class="ad-dw-file" data-l="File">${esc(d.fname || '')}<small>${esc(fileSize(d.size))}${d.file ? '' : ' · sample, no file'}</small></td>
+            <td class="ad-dw-file" data-l="File">${d.thumb ? `<img class="ad-dw-thumb" data-thumb="${esc(d.thumb)}" alt="" hidden>` : ''}${esc(d.fname || '')}<small>${esc(fileSize(d.size))}${d.file ? '' : ' · sample, no file'}</small></td>
             <td class="btns"><div class="ad-row-btns">
               ${d.file ? `<button class="ad-icon" data-dwopen="${i}" type="button" aria-label="Download ${esc(d.name)}" title="Download"><i class="fa-solid fa-download"></i></button>` : ''}
-              <button class="ad-icon del" data-deldw="${i}" type="button" aria-label="Delete drawing"><i class="fa-solid fa-trash"></i></button>
+              <button class="ad-icon del" data-deldw="${i}" type="button" aria-label="Delete ${one}"><i class="fa-solid fa-trash"></i></button>
             </div></td>
           </tr>`).join('')}
-        </tbody></table></div>` : '<p class="pt-empty">No drawings yet.</p>'}
+        </tbody></table></div>` : `<p class="pt-empty">No ${one}s yet.</p>`}
       ${sel ? selBar('drawings') : ''}`;
+    if (v3) showThumbs();
   }
 
   /* ---------- Editing: typed changes update the working copy ---------- */
@@ -2671,7 +2711,7 @@ ${cur.project.type === 'architecture' ? `
       else if (f === 'ps') s.planned[0] = v || null; else if (f === 'pe') s.planned[1] = v || null;
       else if (f === 'as') s.actual[0] = v || null; else if (f === 'ae') s.actual[1] = v || null;
     }
-    else if (el.dataset.dwd) { dwDraft[el.dataset.dwd] = v; return; } // upload settings, not the project
+    else if (el.dataset.dwd) { dwDrafts[dwSeg][el.dataset.dwd] = v; return; } // upload settings, not the project
     else if (el.dataset.dw) { const [i, f] = el.dataset.dw.split(':'); cur.drawings[+i][f] = f === 'date' ? v || null : v; }
     else if (el.dataset.bg !== undefined) cur.boqDraft[+el.dataset.bg].group = v;
     else if (el.dataset.bsn) nodeAt(el.dataset.bsn).name = v;
@@ -2690,7 +2730,7 @@ ${cur.project.type === 'architecture' ? `
       cur.project.gst = v === '' ? null : Math.max(0, +v || 0); showBoqTotals();
       if (tab === 'payments' && paySeg === 'contract') {
         balancePays('payments');
-        const h = document.querySelector('.ad-table th:nth-child(4)'), gp = totals(cur).gstPct; if (h) h.textContent = gp ? `GST ${gp}%` : 'GST';
+        const h = document.querySelector('.ad-sch th:nth-child(4)'), gp = totals(cur).gstPct; if (h) h.textContent = gp ? `GST ${gp}%` : 'GST';
       }
     }
     else if (el.dataset.py) {
@@ -2717,7 +2757,7 @@ ${cur.project.type === 'architecture' ? `
       const fee = SCHED.designPays.base(); put('df-total', rupees(fee * (1 + SCHED.designPays.gstPct() / 100)));
       balancePays('designPays');
       document.querySelectorAll('[data-py^="designPays:"][data-py$=":amt"]').forEach((x, k) => { if (k < cur.designPays.length - 1) x.disabled = !fee; });
-      if (el.dataset.df === 'designGst') { const h = document.querySelector('.ad-table th:nth-child(4)'); if (h) h.textContent = SCHED.designPays.gstPct() ? `GST ${SCHED.designPays.gstPct()}%` : 'GST'; }
+      if (el.dataset.df === 'designGst') { const g = SCHED.designPays.gstPct(); $('dgOdd').hidden = !g || g === 18; const h = document.querySelector('.ad-sch th:nth-child(4)'); if (h) h.textContent = SCHED.designPays.gstPct() ? `GST ${SCHED.designPays.gstPct()}%` : 'GST'; }
     }
     else if (el.dataset.vp) {
       const [i, f] = el.dataset.vp.split(':'), x = cur.vendorPays[+i];
@@ -2779,7 +2819,7 @@ ${cur.project.type === 'architecture' ? `
           await DB.removeSite(cur.id);
           await saveTold(d => { delete d[cur.id]; }).catch(x => console.warn(x));
           await DB.removeFiles({
-            drawings: [...cur.drawings.map(x => x.file).filter(Boolean), ...cur.removed.drawings, ...invFiles(cur), ...(cur.savedInv || []), `studio-library/${buyFile(cur.id)}`, `studio-library/${workFile(cur.id)}`, `studio-library/private/${cur.id}.json`, `studio-library/private-backup/${cur.id}.json`],
+            drawings: [...cur.drawings.flatMap(dwFiles), ...cur.removed.drawings, ...invFiles(cur), ...(cur.savedInv || []), `studio-library/${buyFile(cur.id)}`, `studio-library/${workFile(cur.id)}`, `studio-library/private/${cur.id}.json`, `studio-library/private-backup/${cur.id}.json`],
             photos: [...cur.updates.flatMap(u => u.photos || []), ...cur.removed.photos]
           });
           if (!left) await DB.manage('delete', { username: login });
@@ -2823,6 +2863,7 @@ ${cur.project.type === 'architecture' ? `
       if (cur.payments.length && !confirm(`Replace the ${cur.payments.length} instalments with the usual ${TYPES[cur.project.type].label.toLowerCase()} schedule? Dates already entered will be lost.`)) return;
       restructure(() => { cur.payments = payTemplate(cur.project.type); });
     }
+    else if (d.dwseg) { dwSeg = d.dwseg; paySel = null; renderEditor(); document.querySelector(`[data-dwseg="${dwSeg}"]`).focus({ preventScroll: true }); }
     else if (d.payseg) { paySeg = d.payseg; paySel = null; renderEditor(); }
     else if (d.selstart) { paySel = { key: d.selstart, on: new Set(), act: '', date: todayISO, arg: '' }; renderEditor(); document.querySelector('[data-selall]').focus({ preventScroll: true }); }
     else if (d.seloff !== undefined) { paySel = null; renderEditor(); document.querySelector('[data-selstart]')?.focus({ preventScroll: true }); }
@@ -2857,7 +2898,7 @@ ${cur.project.type === 'architecture' ? `
     else if (d.delupd) { if (confirm('Delete this site update?')) restructure(() => { const i = cur.updates.findIndex(u => DB.updateKey(u) === d.delupd); if (i >= 0) cur.removed.photos.push(...(cur.updates.splice(i, 1)[0].photos || [])); }); }
     else if (d.deldw) {
       const dw = cur.drawings[+d.deldw];
-      if (confirm(`Delete the drawing “${dw.name || dw.fname}”? The client won't see it any more once you Save.`)) restructure(() => { if (dw.file) cur.removed.drawings.push(dw.file); cur.drawings.splice(+d.deldw, 1); });
+      if (confirm(`Delete the ${dw.is3d ? '3D view' : 'drawing'} “${dw.name || dw.fname}”? The client won't see it any more once you Save.`)) restructure(() => { cur.removed.drawings.push(...dwFiles(dw)); cur.drawings.splice(+d.deldw, 1); });
     }
     else if (d.dwopen) {
       const dw = cur.drawings[+d.dwopen];
@@ -2900,21 +2941,26 @@ ${cur.project.type === 'architecture' ? `
     if (e.target.id !== 'dwFiles') return;
     const files = [...e.target.files];
     e.target.value = '';
-    if (!dwDraft.cat.trim()) { toast('Type the type of drawing first, then choose the files.'); document.querySelector('[data-dwd="cat"]')?.focus(); return; }
+    const v3 = in3d(), dwDraft = dwDrafts[dwSeg];
+    if (!v3 && !dwDraft.cat.trim()) { toast('Type the type of drawing first, then choose the files.'); document.querySelector('[data-dwd="cat"]')?.focus(); return; }
     const big = files.filter(f => f.size > DW_MAX);
     if (big.length) toast(`Too big to upload (over 50 MB): ${big.map(f => f.name).join(', ')}. Save it as a smaller PDF or split it.`);
-    const ok = files.filter(f => f.size <= DW_MAX && f.size > 0);
+    const odd = v3 ? files.filter(f => !/\.(jpe?g|png|webp|gif|pdf)$/i.test(f.name)) : [];
+    if (odd.length) toast(`3D views must be pictures (JPG, PNG, WebP) or PDFs. Not uploaded: ${odd.map(f => f.name).join(', ')}.`);
+    const ok = files.filter(f => f.size <= DW_MAX && f.size > 0 && !odd.includes(f));
     if (!ok.length) return;
     let n = 0;
     await busy(async () => {
       for (const f of ok) {
         toast(`Uploading ${f.name} (${n + 1} of ${ok.length})…`);
-        const meta = await DB.uploadDrawing(cur.id, f);
+        const made = v3 ? await viewFiles(f) : { file: f }, meta = await DB.uploadDrawing(cur.id, made.file);
+        if (v3) meta.is3d = true;
+        if (made.thumb) { try { meta.thumb = (await DB.uploadDrawing(cur.id, made.thumb)).file; } catch (x) { console.warn(x); } } // without it the gallery shows the full picture
         cur.drawings.push({ name: f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim() || f.name, cat: dwDraft.cat.trim(), rev: dwDraft.rev, date: dwDraft.date || todayISO, ...meta });
         n++;
       }
     });
-    if (n) { setDirty(true); renderEditor(); toast(`${n} drawing${n === 1 ? '' : 's'} uploaded. Check the names, then click Save to share ${n === 1 ? 'it' : 'them'} with the client.`); }
+    if (n) { setDirty(true); renderEditor(); toast(`${dwWord(n)} uploaded.${odd.length ? ` ${odd.length} not uploaded: 3D views must be pictures or PDFs.` : ''}${big.length ? ` ${big.length} over 50 MB not uploaded.` : ''} Check the names, then click Save to share ${n === 1 ? 'it' : 'them'} with the client.`); }
   });
   /* ---------- BOQ: add items from an Excel file (the studio's BOQ master, or a BOQ downloaded from here) ---------- */
   // Reads the sheet named BOQ (or the first sheet), finds the heading row (Item, Qty, Rate…) and takes each row with
@@ -3139,7 +3185,8 @@ ${cur.project.type === 'architecture' ? `
     const fresh = (list, key, was, date) => list.filter(x => (seen ? !was.includes(key(x)) : (date(x) || '') >= week));
     const ups = fresh(pr.updates || [], updKey, seen && seen.updates, u => u.date), pics = ups.reduce((s, u) => s + (u.photos || []).length, 0);
     if (ups.length) out.push(`${n(ups.length, 'new site update')}${pics ? ` with ${n(pics, 'photo')}` : ''}`);
-    const dws = fresh((pr.drawings || []).filter(d => d.file), d => d.file, seen && seen.drawings, d => d.date);
+    const files = fresh((pr.drawings || []).filter(d => d.file), d => d.file, seen && seen.drawings, d => d.date), dws = files.filter(d => !d.is3d), v3s = files.filter(d => d.is3d);
+    if (v3s.length) out.push(`${n(v3s.length, 'new 3D view')}${v3s.length <= 3 ? `: ${v3s.map(d => d.name || d.fname).join(', ')}` : ''}`);
     if (dws.length) out.push(`${n(dws.length, 'new drawing')}${dws.length <= 3 ? `: ${dws.map(d => [d.name || d.fname, d.rev].filter(Boolean).join(' ')).join(', ')}` : ''}`);
     const S = data.approvalsOff ? {} : window.portalBoq.status(pr);
     if (S.state === 'unapproved') out.push('The BOQ is ready for your approval');

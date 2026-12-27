@@ -290,6 +290,16 @@
 /* ---------- Drawings ---------- */
 .pt-logout.small { padding: .45rem .9rem; font-size: .82rem; gap: 6px; }
 .pt-logout:disabled { opacity: .55; cursor: default; }
+.v3-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 24px 18px; }
+.v3 { margin: 0; min-width: 0; scroll-margin-top: calc(var(--nav-h) + 80px); }
+.v3-pic { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--tint); color: var(--muted); font-size: 1.8rem; }
+button.v3-pic { cursor: zoom-in; }
+button.v3-pic:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.v3-pic :is(img, canvas) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.v3 figcaption { display: grid; justify-items: start; gap: 2px; margin-top: 10px; }
+.v3 figcaption b { font-family: var(--head); font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+.v3 figcaption small { font-size: .84rem; color: var(--muted); }
+.v3 figcaption .pt-logout { margin-top: 8px; }
 .dw-head-right { display: flex; align-items: center; gap: 14px; }
 .dw-group + .dw-group { margin-top: 28px; }
 .dw-group h3 { font-size: .78rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding-bottom: 10px; border-bottom: 1px solid var(--line); }

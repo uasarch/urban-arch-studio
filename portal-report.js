@@ -150,7 +150,7 @@
       return { name: s.name, ps, pe: (s.planned || [])[1], as, ae: (s.actual || [])[1], progress, status };
     });
     const updates = [...(pr.updates || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    const drawings = [...(pr.drawings || [])].sort((a, b) => (a.cat || '').localeCompare(b.cat || '') || (b.date || '').localeCompare(a.date || ''));
+    const drawings = (pr.drawings || []).map(d => (d.is3d ? { ...d, cat: ['3D view', d.cat].filter(Boolean).join(', ') } : d)).sort((a, b) => (a.cat || '').localeCompare(b.cat || '') || (b.date || '').localeCompare(a.date || ''));
     // a tentative schedule from a BOQ not yet sent to the client: the PDF shows that BOQ under Payments
     const ps = payState(pr), srcGroups = ps.state === 'tentative' && pr.boqDraft ? ps.boq.map((g, gi) => ({ g, gi, rows: boqRows(g) })).filter(x => x.rows.length).map(({ g, gi, rows: items }) => boqGroup(g.group, gi, items)) : null;
     return { P, title: P.title || 'Untitled project', groups, contract, payBase, payState: ps, srcGroups, gstPct, gst, total, payTotal: payBase + payGst * (1 - (pr.payments || []).filter(p => p.noGst).reduce((s, p) => s + (+p.pct || 0), 0) / 100), overall, pays, paid, due, fee, feeGstPct, design, vendors, stages, updates, drawings };
@@ -441,7 +441,7 @@
         ${has('design') && m.design.length ? `<h2>Design fee</h2><p class="meta">${rupees(m.fee)}${m.feeGstPct ? ` plus ${m.feeGstPct}% GST` : ''}, paid in stages.</p>${subPays(m.design, 'Stage', m.feeGstPct ? `GST ${m.feeGstPct}%` : 'GST', true)}` : ''}
         ${has('vendors') && m.vendors.length ? `<h2>Payments to vendors</h2>${subPays(m.vendors, 'Vendor', 'GST', false)}` : ''}
 
-        ${has('drawings') ? `<h2>Drawings</h2>
+        ${has('drawings') ? `<h2>${m.drawings.some(d => d.is3d) ? 'Drawings and 3D views' : 'Drawings'}</h2>
         ${table(['Drawing', 'Category', 'Revision', 'Date', 'File'], m.drawings.map(d => [`<b>${esc(d.name)}</b>`, esc(d.cat), esc(d.rev), fmtDate(d.date), esc([d.fname, size(d.size)].filter(Boolean).join(' · '))]))}` : ''}
 
         ${!has('updates') ? '' : `<h2>Site updates</h2>`}
@@ -511,7 +511,7 @@
     let n = 0;
     for (const { pr, d } of list) {
       const folder = projects.length > 1 ? `${fileSafe(summary(pr).title)}/` : '';
-      const sub = d.cat ? `${fileSafe(d.cat)}/` : '';
+      const sub = `${d.is3d ? '3D views/' : ''}${d.cat ? `${fileSafe(d.cat)}/` : ''}`;
       let name = `${folder}${sub}${fileSafe(d.fname || d.name)}`;
       for (let k = 2; used.has(name.toLowerCase()); k++) name = name.replace(/( \(\d+\))?(\.[^./]*)?$/, ` (${k})$2`);
       used.add(name.toLowerCase());

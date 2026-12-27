@@ -415,6 +415,13 @@
       if (error) throw fail(error, 'Could not open the drawing');
       return data.signedUrl;
     },
+    // links for several small pictures at once: { path: link }
+    async drawingLinks(kind, paths) {
+      if (!paths.length) return {};
+      const { data, error } = await client(kind).storage.from(DRAWINGS).createSignedUrls(paths, 3600);
+      if (error) throw fail(error, 'Could not load the pictures');
+      return Object.fromEntries((data || []).filter(x => x.signedUrl).map(x => [x.path, x.signedUrl]));
+    },
     async drawingBlob(kind, d) {
       const { data, error } = await client(kind).storage.from(DRAWINGS).download(d.file);
       if (error) throw fail(error, `Could not download ${d.fname || d.name}`);

@@ -145,6 +145,8 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 .ad-dw-up { grid-template-columns: 1.3fr .7fr 1fr 1.3fr; max-width: none; align-items: end; margin: 8px 0 24px; padding: 18px; border: 1px dashed var(--line); border-radius: var(--radius); }
 .ad-dw-up .ad-file { justify-content: center; min-height: 44px; }
 .ad-dw-file { font-size: .86rem; color: var(--ink); overflow-wrap: anywhere; min-width: 160px; }
+.ad-dw-thumb { display: block; width: 112px; aspect-ratio: 4 / 3; margin-bottom: 6px; object-fit: cover; border-radius: 6px; background: var(--tint, var(--surface)); }
+.ad-dw-thumb[hidden] { display: none; }
 .ad-dw-file small { display: block; color: var(--muted); }
 @media (max-width: 1000px) { .ad-dw-up { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .ad-dw-up { grid-template-columns: 1fr; padding: 14px; } }
@@ -327,6 +329,8 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-table select.w-unit { width: 108px; }
 .ad-table select.w-bill { width: 158px; }
 /* money received in parts: the receipts of a stage, under it, each with the balance after it */
+.ad-gst-odd { display: block; margin-top: 4px; font-size: .82rem; letter-spacing: 0; text-transform: none; color: var(--bad-text, var(--bad)); }
+.ad-gst-odd[hidden] { display: none; }
 .ad-got { margin: 0 0 12px; }
 .ad-got .ad-fee-total { padding: .2rem 0; }
 .ad-part { display: block; margin-top: 4px; padding: 2px 0; border: 0; background: none; font: inherit; font-size: .82rem; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

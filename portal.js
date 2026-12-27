@@ -93,8 +93,8 @@
     const lastDone = stages.filter(s => s.status === 'done').pop();
     const behind = lastDone ? Math.max(0, lastDone.late) : 0;
     const updates = [...(pr.updates || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    const drawings = (pr.drawings || []).map((d, k) => ({ ...d, k })).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    return { pr, X, P: pr.project || {}, groups, contract, payBase, payState, srcBoq, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, stages, active, behind, updates, drawings };
+    const files = (pr.drawings || []).map((d, k) => ({ ...d, k })).sort((a, b) => (b.date || '').localeCompare(a.date || '')), drawings = files.filter(d => !d.is3d), views = files.filter(d => d.is3d);
+    return { pr, X, P: pr.project || {}, groups, contract, payBase, payState, srcBoq, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, stages, active, behind, updates, drawings, views };
   }
 
   const chip = (kind, icon, text) => `<span class="chip ${kind}"><i class="fa-solid ${icon}"></i>${esc(text)}</span>`;
@@ -172,6 +172,7 @@
 
     renderDates(P);
     renderGantt();
+    renderViews();
     renderDrawings();
 
     $('feed').innerHTML = updates.length ? updates.map(u => `
@@ -348,8 +349,48 @@
   // downloads the studio has turned off for a project (staff page, Details tab). Both stay readable on the page
   const noBoq = pr => !!(pr.project || {}).noBoqDl, noDraw = pr => !!(pr.project || {}).noDrawDl;
   const dbKind = () => (MODE === 'staff' ? 'staff' : 'client');
+  // 3D views: a gallery of the small pictures; a click opens the full one
+  function renderViews() {
+    const list = M.views, off = noDraw(M.pr);
+    $('views3d').hidden = $('viewTab').hidden = !list.length;
+    $('viewNote').textContent = `${list.length} view${list.length === 1 ? '' : 's'}`;
+    $('viewList').innerHTML = list.map(d => {
+      const name = d.name || d.fname || '3D view', can = d.file && viewable(d);
+      return `
+      <figure class="v3" id="dw-${d.k}">
+        <${can ? `button type="button" data-dw="${d.k}" data-act="view" aria-label="Open ${esc(name)}"` : 'div'} class="v3-pic"><i class="fa-solid ${dwIcon(d)}" aria-hidden="true"></i></${can ? 'button' : 'div'}>
+        <figcaption>
+          <b>${esc(name)}</b>
+          <small>${esc([d.cat, d.rev && `Rev ${d.rev}`, d.date && fmtDate(d.date)].filter(Boolean).join(' · '))}</small>
+          ${d.file && !off ? `<button class="pt-logout small" type="button" data-dw="${d.k}" data-act="get"><i class="fa-solid fa-download"></i> Download</button>` : ''}
+        </figcaption>
+      </figure>`;
+    }).join('');
+    if (list.length) viewPics(M.pr, list, off).catch(x => console.warn(x)); // the names and buttons still work without the pictures
+  }
+  async function viewPics(pr, list, off) {
+    const pic = d => d.thumb || (d.file && /^(jpe?g|png|webp|gif)$/.test(extOf(d)) ? d.file : ''), some = list.filter(pic);
+    if (!window.UASDB || !some.length) return;
+    const put = (d, el) => { const box = document.querySelector(`#dw-${d.k} .v3-pic`); if (box && M && M.pr === pr) box.replaceChildren(el); };
+    if (!off) {
+      const links = await window.UASDB.drawingLinks(dbKind(), some.map(pic));
+      some.forEach(d => { if (!links[pic(d)]) return; const im = new Image(); im.alt = ''; im.onload = () => put(d, im); im.src = links[pic(d)]; });
+      return;
+    }
+    for (const d of some) { // downloads off: the small picture carries the watermark too
+      const url = URL.createObjectURL(await window.UASDB.drawingBlob(dbKind(), { file: pic(d), fname: d.fname })), im = new Image();
+      try {
+        await new Promise((ok, bad) => { im.onload = ok; im.onerror = () => bad(new Error('Could not open the picture')); im.src = url; });
+        const k = Math.min(1, 900 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        const ctx = c.getContext('2d');
+        ctx.drawImage(im, 0, 0, c.width, c.height); paintMark(ctx, c.width, c.height);
+        put(d, c);
+      } catch (x) { console.warn(x); } finally { URL.revokeObjectURL(url); }
+    }
+  }
   function renderDrawings() {
-    const list = M.drawings, withFile = list.filter(d => d.file).length;
+    const list = M.drawings, withFile = [...list, ...M.views].filter(d => d.file).length;
     $('dwNote').textContent = list.length ? `${list.length} drawing${list.length === 1 ? '' : 's'}` : '';
     $('dwZip').hidden = withFile < 2 || noDraw(M.pr);
     if (!list.length) { $('dwList').innerHTML = empty('Drawings will appear here once the studio shares them.'); return; }
@@ -372,7 +413,7 @@
         </div>`).join('')}
       </div>`).join('');
   }
-  $('dwList').addEventListener('click', async e => {
+  const openDrawing = async e => {
     const b = e.target.closest('[data-dw]');
     if (!b || !window.UASDB) return;
     const d = (M.pr.drawings || [])[+b.dataset.dw];
@@ -389,7 +430,9 @@
       if (w) w.close();
       alert(`${x.message}. Please try again, or call the studio.`);
     } finally { b.disabled = false; }
-  });
+  };
+  $('dwList').addEventListener('click', openDrawing);
+  $('viewList').addEventListener('click', openDrawing);
   $('dwZip').addEventListener('click', () => openDownloads('one', 'zip'));
 
   /* ---------- Watermark, for projects whose downloads are turned off ---------- */
@@ -764,7 +807,7 @@
       else {
         dlStatus('Preparing the drawings…');
         const n = await R.drawingsZip(list.filter(p => !noDraw(p)), d => window.UASDB.drawingBlob(dbKind(), d), (k, t) => dlStatus(`Downloading drawings: ${k} of ${t}…`));
-        dlStatus(n ? `ZIP with ${n} drawing${n === 1 ? '' : 's'} downloaded.` : 'No drawing files to download yet.');
+        dlStatus(n ? `ZIP with ${n} file${n === 1 ? '' : 's'} downloaded.` : 'No drawing files to download yet.');
       }
     } catch (x) { dlStatus(x.message || 'Something went wrong. Please try again.'); }
     finally { dlBusy = false; b.disabled = false; dlRefresh(); }
@@ -1020,7 +1063,7 @@
     delay: ['delay', 'late', 'behind', 'on track', 'on time', 'slow', 'der', 'deri', 'atka', 'ruka', 'देर'],
     handover: ['handover', 'hand over', 'finish', 'completion', 'move in', 'shift', 'ready', 'deadline', 'end date', 'possession', 'khatam', 'kab tak', 'poora', 'pura', 'din', 'lagenge', 'chabi', 'keys'],
     next: ['next', 'this week', 'upcoming', 'coming', 'aage', 'agla', 'agle', 'after this', 'future', 'आगे'],
-    drawings: ['drawing', 'drawings', 'naksha', 'nakshe', 'naksa', 'layout', 'layouts', 'dwg', 'pdf', 'blueprint', 'elevation', 'elevations', 'floor plan', 'नक्शा', 'ड्राइंग'],
+    drawings: ['drawing', 'drawings', '3d', 'render', 'renders', 'naksha', 'nakshe', 'naksa', 'layout', 'layouts', 'dwg', 'pdf', 'blueprint', 'elevation', 'elevations', 'floor plan', 'नक्शा', 'ड्राइंग'],
     photos: ['photo', 'photos', 'picture', 'pictures', 'pics', 'pic', 'image', 'images', 'tasveer', 'dikhao', 'look like', 'फोटो'],
     site: ['site', 'progress', 'happening', 'status', 'update', 'updates', 'kaam', 'chal', 'going on', 'currently', 'right now', 'काम'],
     cost: ['boq', 'cost', 'costs', 'budget', 'total', 'price', 'quotation', 'quote', 'estimate', 'value', 'kharcha', 'kharch', 'lagat', 'rate', 'kitne', 'खर्चा'],
@@ -1114,14 +1157,14 @@
 
     // Drawings: answered before stage or BOQ names, so "electrical drawing" finds the drawing
     if (t === 'drawings') {
-      const list = M.drawings;
-      if (!list.length) return notYet('drawings');
-      const d = Q.best(list, x => `${x.name} ${x.cat || ''}`);
+      const only3 = /\b3\s?-?d\b|render/i.test(q), list = only3 ? M.views : M.drawings.length ? M.drawings : M.views, v3 = list === M.views && list.length, one = v3 ? '3D view' : 'drawing';
+      if (!list.length) return notYet(only3 ? '3D views' : 'drawings');
+      const d = Q.best(only3 ? list : [...M.drawings, ...M.views], x => `${x.name} ${x.cat || ''}`.replace(/\b(3\s?-?d|views?|renders?|drawings?)\b/gi, '')); // “views” in the question isn't a view's name
       const pick = d ? [d.x] : list.slice(0, 4);
       return {
-        html: `<p>${d ? 'Here it is:' : `There ${list.length === 1 ? 'is 1 drawing' : `are ${list.length} drawings`} for your project${list.length > 4 ? '. The latest:' : ':'}`}</p>
+        html: `<p>${d ? 'Here it is:' : `There ${list.length === 1 ? `is 1 ${one}` : `are ${list.length} ${one}s`} for your project${list.length > 4 ? '. The latest:' : ':'}`}</p>
           <ul class="ask-list">${pick.map(x => `<li><span>${esc(x.name)}<small>${esc([x.cat, x.rev && `Rev ${x.rev}`, x.date && fmtDate(x.date)].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
-          ${jumpBtn(d ? `#dw-${d.x.k}` : '#drawings', d ? 'Show it' : 'Show all drawings')}`,
+          ${jumpBtn(d ? `#dw-${d.x.k}` : v3 ? '#views3d' : '#drawings', d ? 'Show it' : `Show all ${one}s`)}`,
         chips: ['Show me site photos', 'What is next?', 'Talk to the studio']
       };
     }
