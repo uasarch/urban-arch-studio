@@ -528,7 +528,7 @@ p + p { margin-top: 1.1rem; }
 }
 /* No pinning (phones, reduced motion): swipe sideways instead */
 .work.free .work-sticky { position: static; height: auto; padding: 96px 0 80px; }
-.work.free .work-track { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; padding-bottom: 12px; transform: none !important; }
+.work.free .work-track { overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: max(24px, calc((100vw - var(--max)) / 2 + 24px)); scrollbar-width: thin; padding-bottom: 12px; transform: none !important; }
 .work.free .wk, .work.free .wk-all { scroll-snap-align: start; }
 .work.free .work-meter { display: none; }
 
@@ -618,6 +618,8 @@ p + p { margin-top: 1.1rem; }
   .people-grid { grid-template-columns: 1fr; gap: 56px; }
   .end { padding: 100px 0; }
   .wk-media img { height: 46svh; max-width: 82vw; }
+  .wk { max-width: 82vw; } /* long names and places wrap instead of running off the screen */
+  .work.free .work-track { padding-inline: 16px; scroll-padding-inline: 16px; } /* projects line up with the heading, not the screen edge */
 }
 @media (prefers-reduced-motion: reduce) {
   .lines .ln > span { transform: none; transition: none; }
