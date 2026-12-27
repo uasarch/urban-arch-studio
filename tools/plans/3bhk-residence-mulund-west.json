@@ -1,5 +1,5 @@
 {
- "start": "living",
+ "start": "entrance",
  "shots": [
   {
    "room": "entrance",
@@ -10,36 +10,36 @@
    "a": -80
   },
   {
-   "room": "living",
-   "name": "Living Room",
-   "photo": 1,
-   "x": 725.0,
-   "y": 325.0,
-   "a": -216
+   "room": "kitchen",
+   "name": "Kitchen",
+   "photo": 19,
+   "x": 280.0,
+   "y": 995.0,
+   "a": 4
   },
   {
-   "room": "living",
-   "name": "Living Room",
-   "photo": 18,
-   "x": 150.0,
-   "y": 610.0,
-   "a": -22
+   "room": "kitchen",
+   "name": "Kitchen",
+   "photo": 21,
+   "x": 460.0,
+   "y": 915.0,
+   "a": 48
   },
   {
-   "room": "living",
-   "name": "Living Room",
-   "photo": 14,
-   "x": 560.0,
-   "y": 560.0,
+   "room": "kitchen",
+   "name": "Kitchen",
+   "photo": 20,
+   "x": 650.0,
+   "y": 995.0,
+   "a": -182
+  },
+  {
+   "room": "kitchen",
+   "name": "Kitchen",
+   "photo": 22,
+   "x": 750.0,
+   "y": 1020.0,
    "a": -176
-  },
-  {
-   "room": "living",
-   "name": "Living Room",
-   "photo": 15,
-   "x": 400.0,
-   "y": 605.0,
-   "a": -172
   },
   {
    "room": "dining",
@@ -58,36 +58,36 @@
    "a": -268
   },
   {
-   "room": "kitchen",
-   "name": "Kitchen",
-   "photo": 21,
-   "x": 460.0,
-   "y": 915.0,
-   "a": 48
+   "room": "living",
+   "name": "Living Room",
+   "photo": 18,
+   "x": 150.0,
+   "y": 610.0,
+   "a": -22
   },
   {
-   "room": "kitchen",
-   "name": "Kitchen",
-   "photo": 19,
-   "x": 280.0,
-   "y": 995.0,
-   "a": 4
+   "room": "living",
+   "name": "Living Room",
+   "photo": 1,
+   "x": 725.0,
+   "y": 325.0,
+   "a": -216
   },
   {
-   "room": "kitchen",
-   "name": "Kitchen",
-   "photo": 20,
-   "x": 650.0,
-   "y": 995.0,
-   "a": -182
-  },
-  {
-   "room": "kitchen",
-   "name": "Kitchen",
-   "photo": 22,
-   "x": 750.0,
-   "y": 1020.0,
+   "room": "living",
+   "name": "Living Room",
+   "photo": 14,
+   "x": 560.0,
+   "y": 560.0,
    "a": -176
+  },
+  {
+   "room": "living",
+   "name": "Living Room",
+   "photo": 15,
+   "x": 400.0,
+   "y": 605.0,
+   "a": -172
   },
   {
    "room": "bed2",
@@ -116,10 +116,10 @@
   {
    "room": "main",
    "name": "Master Bedroom",
-   "photo": 2,
-   "x": 1590.0,
-   "y": 480.0,
-   "a": -158
+   "photo": 4,
+   "x": 1300.0,
+   "y": 505.0,
+   "a": -25
   },
   {
    "room": "main",
@@ -132,10 +132,10 @@
   {
    "room": "main",
    "name": "Master Bedroom",
-   "photo": 4,
-   "x": 1300.0,
-   "y": 505.0,
-   "a": -25
+   "photo": 2,
+   "x": 1590.0,
+   "y": 480.0,
+   "a": -158
   },
   {
    "room": "main",
@@ -144,14 +144,6 @@
    "x": 1430.0,
    "y": 470.0,
    "a": -182
-  },
-  {
-   "room": "bed3",
-   "name": "Son's Bedroom",
-   "photo": 11,
-   "x": 1590.0,
-   "y": 870.0,
-   "a": -118
   },
   {
    "room": "bed3",
@@ -168,6 +160,14 @@
    "x": 1630.0,
    "y": 860.0,
    "a": -58
+  },
+  {
+   "room": "bed3",
+   "name": "Son's Bedroom",
+   "photo": 11,
+   "x": 1590.0,
+   "y": 870.0,
+   "a": -118
   },
   {
    "room": "bed3",

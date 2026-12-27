@@ -5,34 +5,26 @@
   {
    "room": "living",
    "name": "Living / Dining",
-   "photo": 1,
-   "x": 199,
-   "y": 719,
-   "a": 32
-  },
-  {
-   "room": "living",
-   "name": "Living / Dining",
    "photo": "2-living-room-dining-side-photo",
    "x": 847,
    "y": 978,
    "a": 222
   },
   {
-   "room": "kitchen",
-   "name": "Kitchen",
-   "photo": 5,
-   "x": 1322,
-   "y": 836,
-   "a": 180
+   "room": "living",
+   "name": "Living / Dining",
+   "photo": 1,
+   "x": 199,
+   "y": 719,
+   "a": 32
   },
   {
    "room": "kitchen",
    "name": "Kitchen",
-   "photo": 6,
-   "x": 1077,
-   "y": 936,
-   "a": -88
+   "photo": "3-kitchen",
+   "x": 925,
+   "y": 823,
+   "a": 6
   },
   {
    "room": "kitchen",
@@ -45,10 +37,18 @@
   {
    "room": "kitchen",
    "name": "Kitchen",
-   "photo": "3-kitchen",
-   "x": 925,
-   "y": 823,
-   "a": 6
+   "photo": 6,
+   "x": 1077,
+   "y": 936,
+   "a": -88
+  },
+  {
+   "room": "kitchen",
+   "name": "Kitchen",
+   "photo": 5,
+   "x": 1322,
+   "y": 836,
+   "a": 180
   },
   {
    "room": "beda",
@@ -67,12 +67,12 @@
    "a": -45
   },
   {
-   "room": "bedb",
-   "name": "Bedroom",
-   "photo": 4,
-   "x": 847,
-   "y": 149,
-   "a": 48
+   "room": "toia",
+   "name": "Toilet",
+   "photo": "plan/toilet-1",
+   "x": 559,
+   "y": 629,
+   "a": 198
   },
   {
    "room": "toib",
@@ -83,12 +83,12 @@
    "a": 14
   },
   {
-   "room": "toia",
-   "name": "Toilet",
-   "photo": "plan/toilet-1",
-   "x": 559,
-   "y": 629,
-   "a": 198
+   "room": "bedb",
+   "name": "Bedroom",
+   "photo": 4,
+   "x": 847,
+   "y": 149,
+   "a": 48
   }
  ]
 }
