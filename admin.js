@@ -1151,11 +1151,12 @@
   const feeByArea = () => cur.project.type === 'architecture' && +cur.project.designArea > 0 && +cur.project.designRate > 0;
   // the names the studio bills in, for each design fee stage (p.billTo). The first is the usual one: a stage without billTo is billed in it
   const BILL_NAMES = ['Urban Arch Studio', 'Urban Creations', 'Utkarsh Raipat'];
-  // choosing several instalments, vendor payments, BOQ items ('boq') or purchases ('buys'), to do one thing to all of them:
-  // paySel = { key, on: the chosen rows, act: what to do, date, arg: a %, place or vendor } while it is open. An invoice is frozen once raised, so its stage's GST, name and row stay as they are
+  // choosing several instalments, vendor payments, BOQ items ('boq'), purchases ('buys') or drawings, to do one thing to all of them:
+  // paySel = { key, on: the chosen rows, act: what to do, date, arg: a %, place, vendor or text } while it is open. An invoice is frozen once raised, so its stage's GST, name and row stay as they are
   let paySel = null;
-  const SEL_DATED = { due: 'Due date', paid: 'Date', ordered: 'Ordered on', got: 'Received on', need: 'Needed on site by', eta: 'Expected on' };
+  const SEL_DATED = { due: 'Due date', paid: 'Date', ordered: 'Ordered on', got: 'Received on', need: 'Needed on site by', eta: 'Expected on', date: 'Date of the drawings' };
   const SEL_NUM = { done: ['Percent done', '0 to 100', 'min="0" max="100"'], rate: ['Change the rates by this percent', 'e.g. 5 or -5', ''] };
+  const SEL_TEXT = { cat: ['Type of drawing', 'e.g. Structural', 'list="dwCats"'], rev: ['Revision', 'e.g. R1', ''] };
   const SEL_LIST = { move: ['Group to move to', () => boqPlaces()], vendor: ['Vendor', () => [...vens].map(([k, v]) => [k, v.name]).sort((a, b) => a[1].localeCompare(b[1], 'en', { numeric: true }))] };
   // every group and sub-group of the BOQ as [path, name with the groups around it]
   const boqPlaces = () => { const walk = (n, path, names) => { const at = [...names, (names.length ? n.name : n.group) || 'No name']; return [[path, at.join(' › ')], ...subsOf(n).flatMap((s, i) => walk(s, `${path}.${i}`, at))]; }; return cur.boqDraft.flatMap((g, i) => walk(g, String(i), [])); };
@@ -1163,7 +1164,8 @@
   const selFind = (key, ref) => { if (key === 'boq') { const [path, i] = ref.split(':'); return nodeAt(path).items[+i]; } return (key === 'buys' ? cur.purchases : cur[key])[+ref]; };
   const selTick = (key, ref, x, name) => `<input type="checkbox" class="ad-tick" data-paysel="${key}:${ref}"${paySel.on.has(x) ? ' checked' : ''} aria-label="Select ${esc(name)}">`;
   const selecting = key => !!paySel && paySel.key === key && selRows(key).length > 1;
-  const selActs = key => (key === 'boq' ? [['done', 'Set % done'], ['rate', 'Raise or lower the rates by %'], ['move', 'Move to a group'], ['del', 'Delete']]
+  const selActs = key => (key === 'drawings' ? [['get', 'Download as one ZIP'], ['cat', 'Set the type'], ['rev', 'Set the revision'], ['date', 'Set the date'], ['del', 'Delete']]
+    : key === 'boq' ? [['done', 'Set % done'], ['rate', 'Raise or lower the rates by %'], ['move', 'Move to a group'], ['del', 'Delete']]
     : key === 'buys' ? [['ordered', 'Mark as ordered'], ['got', 'Mark as received'], ['unordered', 'Mark as not ordered'], ['ungot', 'Mark as not received'], ['need', 'Set “needed on site by”'], ['eta', 'Set the expected delivery date'], ...(vens.size ? [['vendor', 'Set the vendor']] : []), ['del', 'Delete']]
     : key === 'vendorPays'
     ? [['paid', 'Mark as paid'], ['unpaid', 'Mark as not paid'], ['due', 'Set the due date'], ['mode:cash', 'Paid by cash'], ['mode:online', 'Paid online'], ['show', 'Show to the client'], ['hide', 'Keep for the studio only'], ['del', 'Delete']]
@@ -1172,7 +1174,8 @@
   const selOn = key => (paySel && paySel.key === key ? selRows(key).filter(p => paySel.on.has(p)) : []);
   const selSum = key => {
     const L = selOn(key), ven = key === 'vendorPays';
-    if (!L.length) return `Tick the ${key === 'boq' ? 'items' : key === 'buys' ? 'purchases' : 'payments'} you want`;
+    if (!L.length) return `Tick the ${key === 'boq' ? 'items' : key === 'buys' ? 'purchases' : key === 'drawings' ? 'drawings' : 'payments'} you want`;
+    if (key === 'drawings') { const size = L.reduce((s, d) => s + (+d.size || 0), 0); return `<b>${L.length} selected</b>${size ? ` · ${esc(fileSize(size))}` : ''}`; }
     if (key === 'boq' || key === 'buys') return `<b>${L.length} selected</b> · ${rupees(L.reduce((s, x) => s + (key === 'boq' ? amt(x) : priceOf(x)), 0))}`;
     const s = L.reduce((a, p) => { const total = (ven ? vendorRow(p) : payRow(key, p)).total; return { total: a.total + total, left: a.left + (ven ? (p.paid ? 0 : total) : window.portalPay(p, total).left) }; }, { total: 0, left: 0 });
     return `<b>${L.length} selected</b> · ${rupees(s.total)}${s.left ? ` · ${rupees(s.left)} still to ${ven ? 'pay' : 'receive'}` : ''}`;
@@ -1181,13 +1184,13 @@
     const all = selRows(key).length;
     if (all < 2) return '';
     if (!paySel || paySel.key !== key) return `<div class="ad-btn-row ad-selbar"><button class="ad-btn ghost small" data-selstart="${key}" type="button"><i class="fa-regular fa-square-check"></i> Select several</button></div>`;
-    const n = selOn(key).length, { act, date, arg } = paySel, num1 = SEL_NUM[act], list = SEL_LIST[act];
-    return `<div class="ad-btn-row ad-selbar on">
+    const n = selOn(key).length, { act, date, arg } = paySel, num1 = SEL_NUM[act], text = SEL_TEXT[act], list = SEL_LIST[act];
+    return `<div class="ad-btn-row ad-selbar on${['boq', 'buys', 'drawings'].includes(key) ? ' stick' : ''}">
       <button class="ad-btn ghost small" data-selall="${key}" type="button">${n === all ? 'Clear all' : 'Select all'}</button>
       <span class="ad-selsum" aria-live="polite">${selSum(key)}</span>
       <select data-selact aria-label="What to do with the selected ones"><option value="">Choose what to do</option>${selActs(key).map(([k, l]) => `<option value="${k}"${k === act ? ' selected' : ''}>${l}</option>`).join('')}</select>
-      ${SEL_DATED[act] ? `<input type="date" data-seldate value="${esc(date)}" aria-label="${SEL_DATED[act]}">` : ''}${num1 ? `<span class="ad-selpct"><input type="number" step="any" ${num1[2]} data-selarg value="${esc(arg)}" placeholder="${num1[1]}" aria-label="${num1[0]}"> %</span>` : ''}${list ? `<select data-selarg aria-label="${list[0]}"><option value="">Choose</option>${list[1]().map(([k, l]) => `<option value="${esc(k)}"${k === arg ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}
-      <button class="ad-btn ${act === 'del' ? 'danger' : 'ghost'} small" data-selgo="${key}" type="button"${n && act ? '' : ' disabled'}>${act === 'del' ? '<i class="fa-solid fa-trash"></i> Delete' : 'Apply'}</button>
+      ${SEL_DATED[act] ? `<input type="date" data-seldate value="${esc(date)}" aria-label="${SEL_DATED[act]}">` : ''}${num1 ? `<span class="ad-selpct"><input type="number" step="any" ${num1[2]} data-selarg value="${esc(arg)}" placeholder="${num1[1]}" aria-label="${num1[0]}"> %</span>` : ''}${text ? `<input data-selarg value="${esc(arg)}" placeholder="${text[1]}" aria-label="${text[0]}" ${text[2]} autocomplete="off">` : ''}${list ? `<select data-selarg aria-label="${list[0]}"><option value="">Choose</option>${list[1]().map(([k, l]) => `<option value="${esc(k)}"${k === arg ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}
+      <button class="ad-btn ${act === 'del' ? 'danger' : 'ghost'} small" data-selgo="${key}" type="button"${n && act ? '' : ' disabled'}>${act === 'del' ? '<i class="fa-solid fa-trash"></i> Delete' : act === 'get' ? '<i class="fa-solid fa-download"></i> Download' : 'Apply'}</button>
       <button class="ad-btn ghost small" data-seloff type="button">Done</button></div>`;
   };
   const drawSel = () => { const e = paySel && document.querySelector('.ad-selbar.on'); if (e) e.outerHTML = selBar(paySel.key); selNodes(); };
@@ -1211,6 +1214,32 @@
     const left = window.portalPay(p, payRow(key, p).total).left;
     if ((p.recs || []).length) { p.recs = p.recs.filter(r => +r.amt > 0); p.recs.push({ date, amt: Math.round(left) }); } else p.paid = date;
   };
+  function applyDrawings() {
+    const L = selOn('drawings'), { act } = paySel, box = document.querySelector('[data-seldate], [data-selarg]'), v = box ? box.value.trim() : '';
+    const word = n => `${n} drawing${n === 1 ? '' : 's'}`;
+    if (!L.length || !act) return;
+    if (box && (act === 'date' ? !isDate(v) : !v)) { toast(act === 'date' ? 'Choose the date first.' : `Type the ${act === 'rev' ? 'revision' : 'type of drawing'} first.`); box.focus(); return; }
+    if (act === 'get') {
+      const n = L.filter(d => d.file).length, none = L.length - n;
+      if (!n) { toast('These drawings have no files to download.'); return; }
+      toast('Preparing the drawings…');
+      busy(async () => {
+        await window.UASReport.drawingsZip([{ ...cur, drawings: L }], d => DB.drawingBlob('staff', d), (k, all) => toast(`Downloading drawings: ${k} of ${all}…`));
+        toast(`${word(n)} downloaded as one ZIP file.${none ? ` ${none} had no file.` : ''}`);
+      });
+      return;
+    }
+    if (act === 'del') {
+      if (!confirm(`Delete ${word(L.length)}?\n\n${L.slice(0, 8).map(d => `• ${d.name || d.fname}`).join('\n')}${L.length > 8 ? `\nand ${L.length - 8} more` : ''}\n\nThe client won't see ${L.length === 1 ? 'it' : 'them'} any more once you Save.`)) return;
+      paySel = null;
+      restructure(() => { cur.removed.drawings.push(...L.map(d => d.file).filter(Boolean)); cur.drawings = cur.drawings.filter(d => !L.includes(d)); }); // the files go when it is saved
+    } else {
+      paySel.act = ''; paySel.arg = ''; paySel.date = todayISO;
+      restructure(() => L.forEach(d => { d[act] = v; }));
+      document.querySelector('[data-selact]')?.focus({ preventScroll: true });
+    }
+    toast(`${word(L.length)} ${act === 'del' ? 'deleted' : 'changed'}. Click Save to keep the change.`);
+  }
   // BOQ items and purchases
   function applyItems(key) {
     const L = selOn(key), { act } = paySel, boq = key === 'boq', box = document.querySelector('[data-seldate], [data-selarg]'), v = box ? box.value : '';
@@ -1257,6 +1286,7 @@
     toast(`${word(go.length)} ${act === 'del' ? 'deleted' : act === 'move' ? 'moved' : 'changed'}.${rest} Click Save to keep the change${boq && act !== 'done' ? '; the client sees it after you send the revision' : ''}.`);
   }
   function applySel(key) {
+    if (key === 'drawings') return applyDrawings();
     if (key === 'boq' || key === 'buys') return applyItems(key);
     const L = selOn(key), ven = key === 'vendorPays', { act } = paySel, date = SEL_DATED[act] ? document.querySelector('[data-seldate]').value : '';
     const word = n => `${n} ${ven ? 'vendor payment' : SCHED[key].word}${n === 1 ? '' : 's'}`;
@@ -1307,7 +1337,7 @@
       <p class="ad-warn" id="${key}-warn"${pctOk(sum) || !list.length || am ? ' hidden' : ''}><i class="fa-solid fa-circle-exclamation"></i><span>The shares add up to <b data-calc="${key}-pct">${pct2(sum)}%</b>; they should add up to 100%.</span></p>
       ${list.length ? `<div class="ad-form ad-fee ad-got"><div class="pt-field"><span>Received so far</span><b class="ad-fee-total" data-calc="${key}-gotSum">${rupees(P('got'))}</b></div><div class="pt-field"><span>Balance receivable</span><b class="ad-fee-total" data-calc="${key}-leftSum">${rupees(P('left'))}</b></div></div>
       ${selBar(key)}
-      <div class="ad-table-wrap"><table class="ad-table ad-pay${bills ? ' ad-df' : ''}">
+      <div class="ad-table-wrap"><table class="ad-table ad-pay ad-sch${bills ? ' ad-df' : ''}">
         <thead><tr><th>${key === 'payments' ? 'Milestone' : 'Stage'}</th><th class="n">Share %</th><th class="n">Amount (₹)</th><th class="n">GST${gp ? ` ${gp}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Received on</th>${bills ? '<th>Billed to</th>' : ''}<th>Invoice</th><th></th></tr></thead>
         <tbody>${list.map((p, i) => { const k = `${key}:${i}`; return `
           <tr>
@@ -2531,7 +2561,7 @@ ${cur.project.type === 'architecture' ? `
   // the type is typed freely; the datalist only suggests, including types already used in this project
   const catList = () => [...new Set([...DW_CATS, ...cur.drawings.map(d => (d.cat || '').trim()).filter(Boolean)])].map(c => `<option value="${esc(c)}">`).join('');
   function tabDrawings() {
-    const list = cur.drawings.map((d, i) => ({ d, i })).sort((a, b) => (a.d.cat || '').localeCompare(b.d.cat || '') || (b.d.date || '').localeCompare(a.d.date || ''));
+    const list = cur.drawings.map((d, i) => ({ d, i })).sort((a, b) => (a.d.cat || '').localeCompare(b.d.cat || '') || (b.d.date || '').localeCompare(a.d.date || '')), sel = selecting('drawings');
     $('edPanel').innerHTML = `
       <h2>Drawings</h2>
       <p class="ad-hint">Upload the drawings the client should have: PDFs, CAD files (DWG, DXF) or images, up to 50 MB each. The client can view and download them, one by one or all together. New drawings reach the client when you click Save. The free storage holds about 1 GB in all, so PDFs are best for large sets.</p>
@@ -2544,11 +2574,12 @@ ${cur.project.type === 'architecture' ? `
           <label class="ad-btn small ad-file"><i class="fa-solid fa-upload"></i> Choose files to upload<input type="file" id="dwFiles" multiple></label>
         </div>
       </div>
+      ${sel ? '' : selBar('drawings')}
       ${list.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay ad-dw-list">
         <thead><tr><th>Drawing name</th><th>Type</th><th>Rev</th><th>Date</th><th>File</th><th></th></tr></thead>
         <tbody>${list.map(({ d, i }) => `
           <tr>
-            <td class="wide" data-l="Drawing name"><input class="w-name" data-dw="${i}:name" value="${esc(d.name)}" aria-label="Drawing name"></td>
+            <td class="wide" data-l="Drawing name">${sel ? `<div class="ad-selcell">${selTick('drawings', i, d, d.name || 'this drawing')}` : ''}<input class="w-name" data-dw="${i}:name" value="${esc(d.name)}" aria-label="Drawing name">${sel ? '</div>' : ''}</td>
             <td class="wide" data-l="Type"><input class="w-cat" data-dw="${i}:cat" value="${esc(d.cat || '')}" list="dwCats" aria-label="Type of drawing" autocomplete="off"></td>
             <td data-l="Revision"><input class="w-unit" data-dw="${i}:rev" value="${esc(d.rev)}" aria-label="Revision"></td>
             <td data-l="Date"><input type="date" data-dw="${i}:date" value="${esc(d.date || '')}" aria-label="Date"></td>
@@ -2558,7 +2589,8 @@ ${cur.project.type === 'architecture' ? `
               <button class="ad-icon del" data-deldw="${i}" type="button" aria-label="Delete drawing"><i class="fa-solid fa-trash"></i></button>
             </div></td>
           </tr>`).join('')}
-        </tbody></table></div>` : '<p class="pt-empty">No drawings yet.</p>'}`;
+        </tbody></table></div>` : '<p class="pt-empty">No drawings yet.</p>'}
+      ${sel ? selBar('drawings') : ''}`;
   }
 
   /* ---------- Editing: typed changes update the working copy ---------- */

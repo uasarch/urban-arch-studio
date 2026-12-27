@@ -336,10 +336,10 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-sug-list small { font-size: .8rem; opacity: .7; }
 .ad-selbar { margin: 0 0 12px; }
 .ad-selbar.on { align-items: center; }
-/* long lists (BOQ, purchases): the bar stays at the bottom of the screen while the list goes by */
-:is(.ad-boqg, .ad-by-card) ~ .ad-selbar.on { position: sticky; bottom: 0; z-index: 15; margin: 14px 0; padding: 12px 0; background: var(--bg); border-top: 1px solid var(--line); }
-body:has(:is(.ad-boqg, .ad-by-card) ~ .ad-selbar.on) .ad-toast { bottom: 84px; }
-@media (max-width: 760px) { body:has(:is(.ad-boqg, .ad-by-card) ~ .ad-selbar.on) .ad-toast { bottom: 136px; } }
+/* long lists (BOQ, purchases, drawings): the bar stays at the bottom of the screen while the list goes by */
+.ad-selbar.stick { position: sticky; bottom: 0; z-index: 15; margin: 14px 0; padding: 12px 0; background: var(--bg); border-top: 1px solid var(--line); }
+body:has(.ad-selbar.stick) .ad-toast { bottom: 84px; }
+@media (max-width: 760px) { body:has(.ad-selbar.stick) .ad-toast { bottom: 136px; } }
 .ad-selpct { white-space: nowrap; }
 .ad-selbar .ad-selpct input { width: 120px; }
 .ad-group-head > .ad-tick, .ad-buy-head > .ad-tick { flex: none; }
@@ -393,6 +393,30 @@ body:has(:is(.ad-boqg, .ad-by-card) ~ .ad-selbar.on) .ad-toast { bottom: 84px; }
   .ad-df .ad-icon { width: 26px; }
   .ad-df .ad-row-btns { gap: 0; }
   .ad-df .ad-row-btns .ad-btn { width: 78px; margin-right: 4px; padding: .3rem .4rem; line-height: 1.15; white-space: normal; text-align: center; }
+}
+/* contract and design fee stages: one box height, every box in a row on the same line, and no arrows taking room from the numbers */
+@media (min-width: 761px) {
+  :is(.ad-sch, .ad-vp) input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+  :is(.ad-sch, .ad-vp) input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .ad-sch tbody tr:not(.ad-recs) > td { vertical-align: top; padding-top: 10px; padding-bottom: 10px; }
+  .ad-sch tbody tr:not(.ad-recs) > td > :is(input, select), .ad-sch .ad-selcell .w-name { height: 40px; }
+  .ad-sch tbody tr:not(.ad-recs) > td.calc { line-height: 40px; }
+  .ad-sch .ad-gst-tick { min-height: 40px; }
+  .ad-sch .ad-row-btns { min-height: 40px; align-items: center; }
+  .ad-sch .ad-row-btns [data-paidtoday] { margin-right: auto; }
+  .ad-sch :is(th, tbody tr:not(.ad-recs) > td):nth-child(6) { padding-left: 12px; }
+  .ad-table.ad-sch .w-pct { width: 56px; }
+  .ad-table.ad-sch.ad-sch td > input[type="date"] { width: 118px; }
+  .ad-table.ad-pay.ad-sch .w-num { width: 84px; }
+  .ad-sch th { letter-spacing: .05em; }
+  .ad-sch td > input, .ad-sch .ad-selcell .w-name { padding-left: .5rem; padding-right: .4rem; }
+  .ad-table.ad-sch.ad-df input.w-name { min-width: 181px; }
+  .ad-table.ad-sch.ad-df select.w-bill { width: 144px; }
+  .ad-sch.ad-df .ad-row-btns .ad-icon { width: 22px; }
+  .ad-sch.ad-df .ad-row-btns .ad-btn { width: 72px; padding-inline: .2rem; }
+  .ad-sch .ad-selcell { gap: 6px; }
+  .ad-sch:not(.ad-df) .ad-selcell .w-name { min-width: 206px; }
+  .ad-sch:has(.ad-selcell) [data-pmove] { display: none; } /* no moving up and down while selecting: the names need the room */
 }
 /* payments to vendors: narrower boxes, so all twelve columns fit the page */
 @media (min-width: 761px) {
