@@ -239,7 +239,7 @@
     cur.savedInv = invFiles(cur); // invoices on the server, to clear away those no longer used after a Save
     roomOpen = new Set(cur.rooms.slice(0, 1).map(r => r.id));
     buyOpen = new Set(); workOpen = new Set(); buySeg = 'all'; // the purchases, changes and work orders load when their tab is opened
-    tab = 'details';
+    tab = 'details'; paySel = null;
     setDirty(false);
     $('openSite').hidden = false; $('openSite').href = `site.html?project=${encodeURIComponent(id)}`;
     showView('editView');
@@ -1087,6 +1087,22 @@
   const feeByArea = () => cur.project.type === 'architecture' && +cur.project.designArea > 0 && +cur.project.designRate > 0;
   // the names the studio bills in, for each design fee stage (p.billTo). The first is the usual one: a stage without billTo is billed in it
   const BILL_NAMES = ['Urban Arch Studio', 'Urban Creations', 'Utkarsh Raipat'];
+  // choosing several instalments to delete at once: paySel = { key, on: the chosen rows } while it is open.
+  // One with an invoice raised can't be chosen: its invoice is cancelled first
+  let paySel = null;
+  const selOn = key => (paySel && paySel.key === key ? cur[key].filter(p => paySel.on.has(p)) : []), selCan = key => cur[key].filter(p => !p.bill);
+  const selText = key => { const n = selOn(key).length; return n ? `Delete ${n} selected` : 'Delete selected'; };
+  const selBar = key => (cur[key].length < 2 ? '' : `<div class="ad-btn-row ad-selbar">${paySel && paySel.key === key
+    ? `<button class="ad-btn ghost small" data-selall="${key}" type="button">${selOn(key).length && selOn(key).length === selCan(key).length ? 'Clear all' : 'Select all'}</button>
+      <button class="ad-btn danger small" data-seldel="${key}" type="button"${selOn(key).length ? '' : ' disabled'}><i class="fa-solid fa-trash"></i> <span>${selText(key)}</span></button>
+      <button class="ad-btn ghost small" data-seloff type="button">Cancel</button>`
+    : `<button class="ad-btn ghost small" data-selstart="${key}" type="button"><i class="fa-regular fa-square-check"></i> Select to delete</button>`}</div>`);
+  $('edPanel').addEventListener('change', e => {
+    if (e.target.dataset.paysel === undefined || !paySel) return;
+    const [key, i] = e.target.dataset.paysel.split(':');
+    paySel.on[e.target.checked ? 'add' : 'delete'](cur[key][+i]);
+    document.querySelector('.ad-selbar').outerHTML = selBar(key);
+  });
   // the instalment table shared by the contract and the design fee
   function schedTable(key) {
     const list = cur[key], last = list.length - 1, base = SCHED[key].base(), gp = SCHED[key].gstPct(), word = SCHED[key].word;
@@ -1094,18 +1110,19 @@
     fixLast(key);
     if (last >= 0 && Math.abs((+before || 0) - list[last].pct) > 1e-9) setDirty(true);
     const sum = list.reduce((s, p) => s + (+p.pct || 0), 0), rows = list.map(p => payRow(key, p)), S = k => rows.reduce((s, r) => s + r[k], 0);
-    const am = byAmount(key), bills = key === 'designPays';
+    const am = byAmount(key), bills = key === 'designPays', sel = paySel && paySel.key === key && list.length > 1;
     list.forEach(p => { if (p.recs && p.recs.length > 1) p.recs.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999')); });
     const pay = list.map((p, i) => window.portalPay(p, rows[i].total)), P = k => pay.reduce((s, x) => s + x[k], 0);
     const lock = ' readonly tabindex="-1" title="The last one is what is left of the total"', pctLock = ' readonly tabindex="-1" title="Worked out from the amounts"';
     return `
       <p class="ad-warn" id="${key}-warn"${pctOk(sum) || !list.length || am ? ' hidden' : ''}><i class="fa-solid fa-circle-exclamation"></i><span>The shares add up to <b data-calc="${key}-pct">${pct2(sum)}%</b>; they should add up to 100%.</span></p>
       ${list.length ? `<div class="ad-form ad-fee ad-got"><div class="pt-field"><span>Received so far</span><b class="ad-fee-total" data-calc="${key}-gotSum">${rupees(P('got'))}</b></div><div class="pt-field"><span>Balance receivable</span><b class="ad-fee-total" data-calc="${key}-leftSum">${rupees(P('left'))}</b></div></div>
+      ${selBar(key)}
       <div class="ad-table-wrap"><table class="ad-table ad-pay${bills ? ' ad-df' : ''}">
         <thead><tr><th>${key === 'payments' ? 'Milestone' : 'Stage'}</th><th class="n">Share %</th><th class="n">Amount (₹)</th><th class="n">GST${gp ? ` ${gp}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Received on</th>${bills ? '<th>Billed to</th>' : ''}<th>Invoice</th><th></th></tr></thead>
         <tbody>${list.map((p, i) => { const k = `${key}:${i}`; return `
           <tr>
-            <td class="wide" data-l="${key === 'payments' ? 'Milestone' : 'Stage'} ${i + 1}"><input class="w-name" data-py="${k}:milestone" value="${esc(p.milestone)}" aria-label="${word}"></td>
+            <td class="wide" data-l="${key === 'payments' ? 'Milestone' : 'Stage'} ${i + 1}">${sel ? `<div class="ad-selcell"><input type="checkbox" class="ad-tick" data-paysel="${k}"${paySel.on.has(p) ? ' checked' : ''}${p.bill ? ' disabled title="Cancel its invoice first"' : ''} aria-label="Select ${esc(p.milestone || `this ${word}`)}">` : ''}<input class="w-name" data-py="${k}:milestone" value="${esc(p.milestone)}" aria-label="${word}">${sel ? '</div>' : ''}</td>
             <td data-l="Share %"><input type="number" inputmode="decimal" min="0" max="100" step="any" class="w-pct" data-py="${k}:pct" value="${pct2(p.pct)}" aria-label="Share percent"${am ? pctLock : i === last ? lock : ''}></td>
             <td data-l="Amount (₹)"><input type="number" inputmode="numeric" min="0" step="1" class="w-num" data-py="${k}:amt" value="${Math.round(rows[i].base)}" aria-label="Amount before GST, in rupees"${am ? '' : i === last ? lock : base ? '' : ` disabled title="${key === 'payments' ? 'Fill in the BOQ first' : 'Type the design fee first'}"`}></td>
             <td class="calc" data-l="GST${gp ? ` ${gp}%` : ''}"><label class="ad-gst-tick" title="Charge GST on this ${word}"><input type="checkbox" data-py="${k}:gst"${p.noGst ? '' : ' checked'} aria-label="GST on ${esc(p.milestone || `this ${word}`)}"><span data-calc="${key}-g${i}">${rupees(rows[i].gst)}</span></label></td>
@@ -2549,7 +2566,15 @@ ${cur.project.type === 'architecture' ? `
       if (cur.payments.length && !confirm(`Replace the ${cur.payments.length} instalments with the usual ${TYPES[cur.project.type].label.toLowerCase()} schedule? Dates already entered will be lost.`)) return;
       restructure(() => { cur.payments = payTemplate(cur.project.type); });
     }
-    else if (d.payseg) { paySeg = d.payseg; renderEditor(); }
+    else if (d.payseg) { paySeg = d.payseg; paySel = null; renderEditor(); }
+    else if (d.selstart) { paySel = { key: d.selstart, on: new Set() }; renderEditor(); document.querySelector('[data-selall]').focus(); }
+    else if (d.seloff !== undefined) { paySel = null; renderEditor(); document.querySelector('[data-selstart]')?.focus(); }
+    else if (d.selall) { const key = d.selall, all = selCan(key); paySel.on = new Set(selOn(key).length === all.length ? [] : all); renderEditor(); document.querySelector('[data-selall]').focus(); }
+    else if (d.seldel) {
+      const key = d.seldel, L = selOn(key), n = L.length, w = SCHED[key].word, money = L.filter(p => window.portalPay(p, payRow(key, p).total).got > 0 || p.paid).length, files = L.filter(p => p.inv && p.inv.file).length;
+      const lost = [money && `${money} with a payment received`, files && `${files} with an invoice file attached`].filter(Boolean).join(' and ');
+      if (n && confirm(`Delete ${n} ${w}${n === 1 ? '' : 's'}?${lost ? `\n\nThis includes ${lost}.` : ''}`)) { paySel = null; restructure(() => { cur[key] = cur[key].filter(p => !L.includes(p)); }); toast(`${n} ${w}${n === 1 ? '' : 's'} deleted. Click Save to keep the change.`); }
+    }
     else if (d.addpay) restructure(() => cur[d.addpay].push({ milestone: '', pct: 0, due: null, paid: null })); // the new last row takes what is left
     else if (b.id === 'designTemplate') restructure(() => { cur.designPays = DESIGN_TEMPLATE.map(([milestone, pct]) => ({ milestone, pct, due: null, paid: null })); });
     else if (d.paidtoday) { // the whole amount, or what is left of a stage received in parts
@@ -2917,7 +2942,7 @@ ${cur.project.type === 'architecture' ? `
     noteTold('wa').catch(x => { console.warn(x); tellSay('WhatsApp opens with the message. Press send there. This could not be noted, so the next message may list the same things again.', true); });
   });
 
-  $('edTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; renderEditor(); } });
+  $('edTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; paySel = null; renderEditor(); } });
   $('backToList').addEventListener('click', () => {
     if (mayLeave()) toList();
   });
