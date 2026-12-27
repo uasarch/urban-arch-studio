@@ -771,3 +771,7 @@ body:has(.ad-selbar.stick) .ad-toast { bottom: 84px; }
   .ad-dw-up .ad-file { width: 100%; min-height: 48px; }
 }
 @media (max-width: 389px) { .ad-dw-up .pt-field input[type="date"] { padding-left: .4rem; padding-right: .3rem; } }
+
+/* a DWG or DXF opened on the page */
+.ad-dwg { flex: 1; min-height: 0; background: #000; }
+.ad-dwg iframe { display: block; width: 100%; height: 100%; border: 0; }

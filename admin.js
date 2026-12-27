@@ -2603,6 +2603,37 @@ ${cur.project.type === 'architecture' ? `
   const in3d = () => dwSeg === 'views', dwIn = seg => cur.drawings.filter(d => !!d.is3d === (seg === 'views'));
   const dwWord = n => `${n} ${in3d() ? '3D view' : 'drawing'}${n === 1 ? '' : 's'}`;
   const dwFiles = d => [d.file, d.thumb].filter(Boolean);
+  const getDrawing = dw => busy(async () => { const a = document.createElement('a'); a.href = await DB.drawingUrl('staff', dw, true); document.body.appendChild(a); a.click(); a.remove(); });
+  // DWG and DXF drawings open in cad-viewer/, in a frame. The frame reads the file itself; it goes to no other service
+  const isCad = d => /\.(dwg|dxf)$/i.test(d.fname || '');
+  let cadShown = null; // the drawing that is open: { d, frame, late }
+  const cadSay = t => { $('dwgStatus').textContent = t; $('dwgStatus').hidden = !t; };
+  const cadFail = t => { clearTimeout(cadShown.late); $('dwgBox').replaceChildren(); cadShown.frame = null; cadSay(t); };
+  async function openCad(d) {
+    const me = cadShown = { d, frame: document.createElement('iframe'), late: 0 }, open = () => cadShown === me && me.frame;
+    $('dwgTitle').textContent = d.name || d.fname;
+    cadSay('Opening the drawing…');
+    $('dwgDialog').showModal();
+    const ready = new Promise((ok, bad) => { me.ready = ok; me.late = setTimeout(() => bad(new Error('The drawing viewer could not be loaded')), 60000); });
+    ready.catch(() => {}); // told below, once the file is here
+    me.frame.title = `Drawing: ${d.name || d.fname}`; me.frame.src = 'cad-viewer/index.html';
+    $('dwgBox').replaceChildren(me.frame);
+    try {
+      const data = await (await DB.drawingBlob('staff', d)).arrayBuffer();
+      await ready;
+      clearTimeout(me.late);
+      if (open()) me.frame.contentWindow.postMessage({ cad: 'open', name: d.fname, data }, location.origin, [data]);
+    } catch (x) { console.warn(x); if (open()) cadFail(`${x.message}. Please try again, or download the file.`); }
+  }
+  window.addEventListener('message', e => {
+    if (e.origin !== location.origin || !cadShown || !cadShown.frame || e.source !== cadShown.frame.contentWindow || !e.data) return;
+    if (e.data.cad === 'ready') cadShown.ready();
+    else if (e.data.cad === 'shown') cadSay('');
+    else if (e.data.cad === 'failed') cadFail('This drawing could not be read. The file may be damaged or empty. Download it and check that it opens in AutoCAD.');
+  });
+  $('dwgClose').addEventListener('click', () => $('dwgDialog').close());
+  $('dwgGet').addEventListener('click', () => { if (cadShown) getDrawing(cadShown.d); });
+  $('dwgDialog').addEventListener('close', () => { if (cadShown) clearTimeout(cadShown.late); cadShown = null; $('dwgBox').replaceChildren(); }); // frees the memory
   const dwThumbs = new Map(); // path of a small picture -> the link to show it
   async function showThumbs() {
     const boxes = [...document.querySelectorAll('[data-thumb]')], need = [...new Set(boxes.map(b => b.dataset.thumb))].filter(p => !dwThumbs.has(p));
@@ -2636,7 +2667,7 @@ ${cur.project.type === 'architecture' ? `
     $('edPanel').innerHTML = `
       <h2>Drawings and 3D views</h2>
       <div class="ad-seg" role="tablist" aria-label="Drawings or 3D views">${[['drawings', 'Drawings'], ['views', '3D views']].map(([k, l]) => `<button type="button" role="tab" data-dwseg="${k}" aria-selected="${k === dwSeg}">${l}${dwIn(k).length ? ` (${dwIn(k).length})` : ''}</button>`).join('')}</div>
-      ${v3 ? `<p class="ad-hint">Upload renders and 3D views as pictures (JPG, PNG, WebP) or PDFs, up to 50 MB each. The client sees them as a picture gallery once you click Save. Pictures over 4 MB are saved as JPG, at the same size in pixels, so the free storage (about 1 GB in all) lasts longer.</p>` : `<p class="ad-hint">Upload the drawings the client should have: PDFs, CAD files (DWG, DXF) or images, up to 50 MB each. The client can view and download them, one by one or all together. New drawings reach the client when you click Save. The free storage holds about 1 GB in all, so PDFs are best for large sets.</p>`}
+      ${v3 ? `<p class="ad-hint">Upload renders and 3D views as pictures (JPG, PNG, WebP) or PDFs, up to 50 MB each. The client sees them as a picture gallery once you click Save. Pictures over 4 MB are saved as JPG, at the same size in pixels, so the free storage (about 1 GB in all) lasts longer.</p>` : `<p class="ad-hint">Upload the drawings the client should have: PDFs, CAD files (DWG, DXF) or images, up to 50 MB each. The eye button opens a DWG or DXF here. The client can view and download them, one by one or all together. New drawings reach the client when you click Save. The free storage holds about 1 GB in all, so PDFs are best for large sets.</p>`}
       <div class="ad-form ad-dw-up">
         <label class="pt-field"><span>${v3 ? 'Room or view' : 'Type of drawing'}</span><input data-dwd="cat" value="${esc(dwDraft.cat)}" list="dwCats" placeholder="${v3 ? 'e.g. Living room' : 'Type, e.g. Structural'}" autocomplete="off"></label>
         <datalist id="dwCats">${catList()}</datalist>
@@ -2657,6 +2688,7 @@ ${cur.project.type === 'architecture' ? `
             <td data-l="Date"><input type="date" data-dw="${i}:date" value="${esc(d.date || '')}" aria-label="Date"></td>
             <td class="ad-dw-file" data-l="File">${d.thumb ? `<img class="ad-dw-thumb" data-thumb="${esc(d.thumb)}" alt="" hidden>` : ''}${esc(d.fname || '')}<small>${esc(fileSize(d.size))}${d.file ? '' : ' · sample, no file'}</small></td>
             <td class="btns"><div class="ad-row-btns">
+              ${d.file && isCad(d) ? `<button class="ad-icon" data-dwcad="${i}" type="button" aria-label="Open ${esc(d.name)}" title="Open the drawing here"><i class="fa-regular fa-eye"></i></button>` : ''}
               ${d.file ? `<button class="ad-icon" data-dwopen="${i}" type="button" aria-label="Download ${esc(d.name)}" title="Download"><i class="fa-solid fa-download"></i></button>` : ''}
               <button class="ad-icon del" data-deldw="${i}" type="button" aria-label="Delete ${one}"><i class="fa-solid fa-trash"></i></button>
             </div></td>
@@ -2900,10 +2932,8 @@ ${cur.project.type === 'architecture' ? `
       const dw = cur.drawings[+d.deldw];
       if (confirm(`Delete the ${dw.is3d ? '3D view' : 'drawing'} “${dw.name || dw.fname}”? The client won't see it any more once you Save.`)) restructure(() => { cur.removed.drawings.push(...dwFiles(dw)); cur.drawings.splice(+d.deldw, 1); });
     }
-    else if (d.dwopen) {
-      const dw = cur.drawings[+d.dwopen];
-      busy(async () => { const a = document.createElement('a'); a.href = await DB.drawingUrl('staff', dw, true); document.body.appendChild(a); a.click(); a.remove(); });
-    }
+    else if (d.dwcad) openCad(cur.drawings[+d.dwcad]);
+    else if (d.dwopen) getDrawing(cur.drawings[+d.dwopen]);
     else if (d.invopen) {
       const [key, i] = d.invopen.split(':'), inv = cur[key][+i].inv;
       busy(async () => { const a = document.createElement('a'); a.href = await DB.drawingUrl('staff', inv, true); document.body.appendChild(a); a.click(); a.remove(); });

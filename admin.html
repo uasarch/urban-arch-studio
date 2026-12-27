@@ -13,7 +13,7 @@
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=44">
   <link rel="stylesheet" href="portal.css?v=23">
-  <link rel="stylesheet" href="admin.css?v=59">
+  <link rel="stylesheet" href="admin.css?v=60">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body class="portal-page admin-page">
@@ -250,6 +250,19 @@
     </div>
   </dialog>
 
+  <!-- A DWG or DXF drawing, opened on the page (cad-viewer/) -->
+  <dialog class="mk" id="dwgDialog" aria-labelledby="dwgTitle">
+    <div class="mk-head">
+      <h3 id="dwgTitle"></h3>
+      <div class="mk-tools">
+        <button id="dwgGet" type="button" aria-label="Download the drawing" title="Download"><i class="fa-solid fa-download"></i></button>
+        <button id="dwgClose" type="button" aria-label="Close" title="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+    <p class="mk-status" id="dwgStatus" role="status"></p>
+    <div class="ad-dwg" id="dwgBox"></div>
+  </dialog>
+
   <!-- Materials: add or edit one -->
   <dialog class="ad-items" id="matDialog" aria-labelledby="matTitle">
     <div class="ad-items-head"><h3 id="matTitle">Add a material</h3><button class="ad-icon" id="matClose" type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
@@ -360,6 +373,6 @@
   <script src="cad-rooms.js?v=1"></script>
   <script src="script.js?v=40"></script>
   <script src="back.js?v=1"></script>
-  <script src="admin.js?v=92"></script>
+  <script src="admin.js?v=93"></script>
 </body>
 </html>

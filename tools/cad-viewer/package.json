@@ -1,0 +1,21 @@
+{
+  "private": true,
+  "description": "Parts of the drawing viewer in cad-viewer/. Rebuild with: python tools/cad-viewer/build.py",
+  "dependencies": {
+    "@mlightcad/cad-simple-viewer": "1.9.0",
+    "@mlightcad/common": "1.17.7",
+    "@mlightcad/data-model": "1.16.31",
+    "@mlightcad/geometry-engine": "3.17.7",
+    "@mlightcad/graphic-interface": "3.17.7",
+    "@mlightcad/libredwg-converter": "3.16.31",
+    "@mlightcad/mtext-parser": "1.5.8",
+    "@mlightcad/mtext-renderer": "0.13.19",
+    "@mlightcad/shx-parser": "1.4.6",
+    "@mlightcad/three-renderer": "1.9.0",
+    "@velipso/polybool": "2.0.11",
+    "esbuild": "0.28.2",
+    "lodash-es": "4.17.21",
+    "rbush": "4.0.1",
+    "three": "0.186.1"
+  }
+}
