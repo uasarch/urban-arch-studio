@@ -7,6 +7,36 @@ if (window.PROJECTS) PROJECTS.forEach(p => {
 // the small copy of photo n (thumbs/, made by tools/update_project_photos.py) for cards and lists
 window.uasThumb = (p, n = 0) => (p.thumbs && p.thumbs[n]) || p.images[n];
 
+// A photo that fails to load (weak signal, or the phone switched apps) is tried again: after 1, 3 and 8 seconds,
+// then whenever the internet comes back or the visitor returns to the page. Browsers don't do this themselves.
+(() => {
+  const WAITS = [1000, 3000, 8000];
+  const tries = new WeakMap(); // img -> { url, n }
+  const failed = new Set();    // photos that used up their tries
+  const retry = (img, t) => {
+    if (!img.isConnected || img.src !== t.now) return; // removed, or showing another photo by now
+    const u = new URL(t.url);
+    u.searchParams.set('retry', ++t.n); // a new address, so the failed copy is not reused
+    img.removeAttribute('srcset'); // or the browser would keep to the size that failed
+    img.src = t.now = u.href;
+  };
+  const onFail = img => {
+    if (!img.src || !img.src.startsWith(location.origin + '/')) return; // only the site's own photos
+    let t = tries.get(img);
+    if (!t || t.now !== img.src) tries.set(img, t = { url: img.src, now: img.src, n: 0, left: [...WAITS] });
+    if (t.left.length) setTimeout(retry, t.left.shift(), img, t); else failed.add(img);
+  };
+  const again = () => {
+    const list = [...failed];
+    failed.clear();
+    list.forEach(img => { const t = tries.get(img); t.left = [...WAITS]; retry(img, t); });
+  };
+  document.addEventListener('error', e => { if (e.target instanceof HTMLImageElement) onFail(e.target); }, true);
+  document.querySelectorAll('img[src]').forEach(img => { if (img.complete && !img.naturalWidth && img.currentSrc) onFail(img); }); // failed before this file ran
+  window.addEventListener('online', again);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
+})();
+
 const STUDIO_EMAIL = 'utkarsh@urbanarchstudio.in';
 
 // Footer year
