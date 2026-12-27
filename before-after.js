@@ -5,11 +5,13 @@
   // phones get the small copy of a photo
   const from = (big, small, w) => `src="${esc(big)}"` + (small ? ` srcset="${esc(small.replace(/^(\.\.\/)+/, ''))} 960w, ${esc(big)} ${w}w" sizes="(max-width: 600px) 300px, 1080px"` : '');
   const soon = () => { setTimeout(() => wire()); return ''; }; // once the HTML is in the page
+  // the after photo at night, and its button
+  const night = x => x.night ? [`<img class="ba-night" ${from(x.night, x.nightSmall, x.w)} alt="" loading="lazy">`, `<button type="button" class="ba-nb" aria-pressed="false" aria-label="${esc(x.name)}: night view"><i class="fa-solid fa-moon" aria-hidden="true"></i><span>Night view</span></button>`] : ['', ''];
   // before, render and after in one picture, with two lines
   const two = (p, x) => {
     const n = esc(x.name), t = esc(p.title), line = '<span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span>';
     return `
-    <figure class="ba-fig${x.w > x.h * 1.15 ? ' ba-wide' : ''}"><div class="ba ba-two" style="aspect-ratio:${x.w}/${x.h}"><img ${from(x.after, x.afterSmall, x.w)} alt="${n} after, ${t}"><span class="ba-b ba-r"><img ${from(x.render, x.renderSmall, x.w)} alt="${n} render, ${t}"></span><span class="ba-b"><img ${from(x.before, x.beforeSmall, x.w)} alt="${n} before, ${t}"></span><span class="ba-tag b">Before</span><span class="ba-mid"><span class="ba-tag">Render</span></span><span class="ba-tag a">After</span>${line}${line}<input class="ba-range" type="range" min="0" max="100" value="33" aria-label="${n}: line between the before photo and the render"><input class="ba-range" type="range" min="0" max="100" value="67" aria-label="${n}: line between the render and the after photo"></div><figcaption><span>${n}</span><span class="ba-btns"><button type="button" class="ba-btn" data-to="100,100">Before</button><button type="button" class="ba-btn" data-to="0,100">Render</button><button type="button" class="ba-btn" data-to="0,0">After</button></span></figcaption></figure>`;
+    <figure class="ba-fig${x.w > x.h * 1.15 ? ' ba-wide' : ''}"><div class="ba ba-two" style="aspect-ratio:${x.w}/${x.h}"><img ${from(x.after, x.afterSmall, x.w)} alt="${n} after, ${t}">${night(x)[0]}<span class="ba-b ba-r"><img ${from(x.render, x.renderSmall, x.w)} alt="${n} render, ${t}"></span><span class="ba-b"><img ${from(x.before, x.beforeSmall, x.w)} alt="${n} before, ${t}"></span><span class="ba-tag b">Before</span><span class="ba-mid"><span class="ba-tag">Render</span></span><span class="ba-tag a">After</span>${line}${line}<input class="ba-range" type="range" min="0" max="100" value="33" aria-label="${n}: line between the before photo and the render"><input class="ba-range" type="range" min="0" max="100" value="67" aria-label="${n}: line between the render and the after photo">${night(x)[1]}</div><figcaption><span>${n}</span><span class="ba-btns"><button type="button" class="ba-btn" data-to="100,100">Before</button><button type="button" class="ba-btn" data-to="0,100">Render</button><button type="button" class="ba-btn" data-to="0,0">After</button></span></figcaption></figure>`;
   };
   const sliders = (p, list, id, title, a, b) => (list || []).length ? soon() + `<section class="ba-set" id="${id}"><h3 class="ba-title">${title}</h3><div class="ba-grid">${list.map(x => x.render ? two(p, x) : `
     <figure class="ba-fig${x.w > x.h * 1.15 ? ' ba-wide' : ''}"><div class="ba" style="aspect-ratio:${x.w}/${x.h}"><img ${from(x.after, x.afterSmall, x.w)} alt="${esc(x.name)} ${b === 'Reality' ? 'photo' : b.toLowerCase()}, ${esc(p.title)}"><span class="ba-b"><img ${from(x.before, x.beforeSmall, x.w)} alt="${esc(x.name)} ${a.toLowerCase()}, ${esc(p.title)}"></span><span class="ba-tag b">${a}</span><span class="ba-tag a">${b}</span><span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span><input class="ba-range" type="range" min="0" max="100" value="50" aria-label="${esc(x.name)}: how much of the ${a === 'Before' ? 'before photo' : a.toLowerCase()} shows"></div><figcaption><span>${esc(x.name)}</span><span class="ba-btns"><button type="button" class="ba-btn" data-to="100">${a}</button><button type="button" class="ba-btn" data-to="0">${b}</button></span></figcaption></figure>`).join('')}</div></section>` : '';
@@ -153,6 +155,17 @@
     if (b) { const s = view(b); glide(s, s.steps.indexOf(b), 500); }
     const go = hit('.st-go'); // phones: the two arrows under the photo
     if (go) { const s = view(go); glide(s, clamp(s.n + +go.dataset.by, 0, s.max), 500); }
+    const nb = hit('.ba-nb'); // day or night: the after photo changes, and shows in full so the difference is easy to see
+    if (nb) {
+      const el = nb.closest('.ba'), s = state(el), dark = nb.getAttribute('aria-pressed') !== 'true', im = el.querySelector('.ba-night');
+      const turn = () => el.classList.toggle('dark', nb.getAttribute('aria-pressed') === 'true');
+      im.loading = 'eager';
+      if (dark) im.decode().then(turn, turn); else el.classList.remove('dark');
+      nb.setAttribute('aria-pressed', dark);
+      nb.lastElementChild.textContent = dark ? 'Day view' : 'Night view';
+      nb.firstElementChild.className = `fa-solid ${dark ? 'fa-sun' : 'fa-moon'}`;
+      if (s.two ? s.p[1] > 2 : s.pos > 2) { if (s.two) glideTwo(s, [0, 0]); else glide(s, 0, 500); }
+    }
     const to = hit('.ba-btn'); // phones: the Before and After buttons
     if (to) {
       const s = state(to.closest('.ba-fig').querySelector('.ba'));
@@ -178,7 +191,7 @@
   const later = () => { frame = frame || requestAnimationFrame(follow); };
   document.addEventListener('pointerdown', e => {
     const el = e.target.closest && e.target.closest('.ba, .st-view');
-    if (!el || e.button || drag) return;
+    if (!el || e.button || drag || e.target.closest('.ba-nb')) return;
     const s = state(el), r = el.getBoundingClientRect(), mouse = e.pointerType === 'mouse';
     if (s.two) { stop(s); pick(s, nearest(s, (e.clientX - r.left) / r.width * 100)); }
     drag = { s, id: e.pointerId, mouse, on: mouse, x: e.clientX, y: e.clientY, now: e.clientX, left: r.left, w: r.width, step: clamp(r.width / 3.5, 90, 200), seen: [] };

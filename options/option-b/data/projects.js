@@ -548,14 +548,16 @@ window.PROJECTS = [
     "beforeAfter": [
       {
         "name": "Pool side",
-        "before": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-before.jpg?v=ffc2f34e",
-        "after": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-after.jpg?v=e0cc579e",
-        "w": 1800,
+        "before": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-before.jpg?v=8b164220",
+        "after": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-after.jpg?v=d0e024d2",
+        "w": 1676,
         "h": 1010,
-        "render": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-render.jpg?v=70d1e96d",
-        "beforeSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/1-pool-side-before.jpg?v=ffc2f34e",
-        "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/1-pool-side-after.jpg?v=e0cc579e",
-        "renderSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/1-pool-side-render.jpg?v=70d1e96d"
+        "render": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-render.jpg?v=a3fc130b",
+        "night": "../../project-photos/reve-your-serene-abode/before-after/1-pool-side-night.jpg?v=2497c1a5",
+        "beforeSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/1-pool-side-before.jpg?v=8b164220",
+        "afterSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/1-pool-side-after.jpg?v=d0e024d2",
+        "renderSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/1-pool-side-render.jpg?v=a3fc130b",
+        "nightSmall": "../../thumbs/project-photos/reve-your-serene-abode/before-after/1-pool-side-night.jpg?v=2497c1a5"
       },
       {
         "name": "Family lounge",

@@ -5,11 +5,14 @@ Each folder in project-photos/ is one project:
   project-photos/<folder>/01.jpg, 02.jpg   its photos, shown in file-name order; 01 is the cover
   project-photos/<folder>/before-after/    pairs for the before / after slider (optional), named after
                                            the room: 1-living-room-before.jpg + 1-living-room-after.jpg;
-                                           with 1-living-room-render.jpg too, it gets two handles
+                                           with 1-living-room-render.jpg too, it gets two handles;
+                                           with 1-living-room-night.jpg, a button for the night view
   project-photos/<folder>/renders/         pairs of a 3D render and a photo of the same view (optional):
                                            1-work-area-render.jpg + 1-work-area-photo.jpg
   project-photos/<folder>/stages/          one view as it was built (optional), in order, named
                                            number-year-month-stage: 1-2021-03-empty-land.jpg
+  project-photos/<folder>/plan/            photos that are only shown in the floor plan (optional), named
+                                           after the room: kitchen-1.jpg; tools/plans/ says where they go
 
 * A new folder (with an info.txt) adds a new project; deleting a folder removes that project.
 * A project whose folder has no photos keeps the photos it already had on the site.
@@ -46,6 +49,7 @@ THUMB_SIDE = 960               # pixels on the longest side
 THUMB_QUALITY = 78
 PAIRS = "before-after"         # the folder in a project with the before / after pairs
 RENDERS = "renders"            # the folder in a project with the render / photo pairs
+PLAN = "plan"                  # the folder in a project with photos only the floor plan shows
 STAGES = "stages"              # the folder in a project with one view at each stage of the work
 
 # info.txt label -> field in projects.js, in the order they are written
@@ -234,7 +238,7 @@ def shrink_photos():
         print("Pillow is not installed, so big photos were not shrunk (python -m pip install pillow).")
         return []
     done = []
-    for f in sorted([*PHOTOS.glob("*/*"), *PHOTOS.glob(f"*/{PAIRS}/*"), *PHOTOS.glob(f"*/{STAGES}/*")]):
+    for f in sorted([*PHOTOS.glob("*/*"), *PHOTOS.glob(f"*/{PAIRS}/*"), *PHOTOS.glob(f"*/{STAGES}/*"), *PHOTOS.glob(f"*/{PLAN}/*")]):
         if not f.is_file() or f.suffix.lower() not in IMAGE_TYPES:
             continue
         with Image.open(f) as im:
@@ -276,9 +280,9 @@ def photos_in(folder):
 def pairs_in(folder, problems, sub=PAIRS, first="before", second="after"):
     """The before / after pairs (or, from the renders folder, render / photo): [{name, before, after, w, h}], in file-name order. The name is the file
     name without its number; the size is that of the after photo, and the before photo is fitted to it.
-    A before / after pair can also have a render of the same view: {render}."""
+    A before / after pair can also have a render of the same view, and the after photo at night: {render, night}."""
     d = folder / sub
-    third = "|render" if first == "before" else ""
+    third = "|render|night" if first == "before" else ""
     found = {}
     for f in sorted(d.iterdir(), key=lambda f: natural_key(f.name)) if d.is_dir() else []:
         if not f.is_file() or f.suffix.lower() not in IMAGE_TYPES:
@@ -304,6 +308,20 @@ def pairs_in(folder, problems, sub=PAIRS, first="before", second="after"):
         out.append({"name": name, "before": link(pair[first]), "after": link(pair[second]), "w": w, "h": h})
         if third and "render" in pair:
             out[-1]["render"] = link(pair["render"])
+        if third and "night" in pair:
+            out[-1]["night"] = link(pair["night"])
+    return out
+
+
+def plan_photos_in(folder):
+    """The photos only the floor plan shows: [{name, src, w, h}]. The name is the file name, as used in tools/plans/."""
+    d, out = folder / PLAN, []
+    for f in sorted(d.iterdir(), key=lambda f: natural_key(f.name)) if d.is_dir() else []:
+        if f.is_file() and f.suffix.lower() in IMAGE_TYPES:
+            src = f"{PREFIX}/{quote(folder.name)}/{PLAN}/{quote(f.name)}?v={hashlib.sha1(f.read_bytes()).hexdigest()[:8]}"
+            size = photo_sizes([src])
+            w, h = (int(n) for n in size[0].split("x")) if size else jpeg_size(f) or (4, 3)
+            out.append({"name": f.stem, "src": src, "w": w, "h": h})
     return out
 
 
@@ -391,8 +409,8 @@ def remember_small(projects):
     for p in projects:
         pairs = p.get("beforeAfter", []) + p.get("renders", [])
         links = list(zip(p.get("images", []), p.get("thumbs", [])))
-        links += [(x[k], x.get(k + "Small")) for x in pairs for k in ("before", "after", "render") if k in x]
-        links += [(x["src"], x.get("small")) for x in p.get("stages", {}).get("items", [])]
+        links += [(x[k], x.get(k + "Small")) for x in pairs for k in ("before", "after", "render", "night") if k in x]
+        links += [(x["src"], x.get("small")) for x in p.get("stages", {}).get("items", []) + p.get("planPhotos", [])]
         KNOWN_SMALL.update({big: small for big, small in links if small})
 
 
@@ -439,8 +457,8 @@ def remove_old_thumbs(projects):
     """Delete small copies whose photo is no longer on the site."""
     from urllib.parse import unquote
     links = [t for p in projects for t in p.get("thumbs", [])]
-    links += [x[k] for p in projects for x in p.get("beforeAfter", []) + p.get("renders", []) for k in ("beforeSmall", "afterSmall", "renderSmall") if k in x]
-    links += [x["small"] for p in projects for x in p.get("stages", {}).get("items", []) if "small" in x]
+    links += [x[k] for p in projects for x in p.get("beforeAfter", []) + p.get("renders", []) for k in ("beforeSmall", "afterSmall", "renderSmall", "nightSmall") if k in x]
+    links += [x["small"] for p in projects for x in p.get("stages", {}).get("items", []) + p.get("planPhotos", []) if "small" in x]
     keep = {unquote(t.split("?", 1)[0])[len("../../thumbs/"):] for t in links}
     gone = 0
     for t in THUMBS.rglob("*") if THUMBS.exists() else []:
@@ -528,7 +546,7 @@ def update():
             if not pairs:
                 continue
             for x in pairs:  # small copies for phones
-                keys = [k for k in ("before", "after", "render") if k in x]
+                keys = [k for k in ("before", "after", "render", "night") if k in x]
                 for k, small in zip(keys, thumbs_for([x[k] for k in keys]) or []):
                     x[k + "Small"] = small
             ordered[key] = pairs
@@ -537,6 +555,11 @@ def update():
             for x, small in zip(stages["items"], thumbs_for([x["src"] for x in stages["items"]]) or []):
                 x["small"] = small
             ordered["stages"] = stages
+        extra = plan_photos_in(d)
+        if extra:
+            for x, small in zip(extra, thumbs_for([x["src"] for x in extra]) or []):
+                x["small"] = small
+            ordered["planPhotos"] = extra
         ordered["folder"] = name
         result.append(ordered)
         if not before:

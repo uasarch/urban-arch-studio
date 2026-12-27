@@ -18,7 +18,7 @@
   const pin = p => +p.pin > 0 ? +p.pin : Infinity;
   const pad = n => String(n).padStart(2, '0');
   // before / after photos: paths from the top of the site, as script.js does for the other photos
-  PROJECTS.forEach(p => [...(p.beforeAfter || []), ...(p.renders || [])].forEach(x => { x.before = x.before.replace(/^(\.\.\/)+/, ''); x.after = x.after.replace(/^(\.\.\/)+/, ''); if (x.render) x.render = x.render.replace(/^(\.\.\/)+/, ''); }));
+  PROJECTS.forEach(p => [...(p.beforeAfter || []), ...(p.renders || [])].forEach(x => { x.before = x.before.replace(/^(\.\.\/)+/, ''); x.after = x.after.replace(/^(\.\.\/)+/, ''); if (x.render) x.render = x.render.replace(/^(\.\.\/)+/, ''); if (x.night) x.night = x.night.replace(/^(\.\.\/)+/, ''); }));
   PROJECTS.forEach(p => p.stages && p.stages.items.forEach(x => { x.src = x.src.replace(/^(\.\.\/)+/, ''); }));
   const thumb = (p, n = 0) => (p.thumbs && p.thumbs[n]) || p.images[n]; // small copy for cards (thumbs/)
   let backSync = () => {}; // back.js: the phone's back swipe closes the open project
@@ -46,7 +46,7 @@
   };
   const changes = p => Object.keys(SLIDERS).filter(k => SLIDERS[k].has(p));
   const KINDS = ['How it was built', 'Before and after', 'Render vs reality']; // in the order a project shows them
-  const PLANS = ['3bhk-residence-mulund-west']; // projects with a floor plan on their page (tools/plans/)
+  const PLANS = ['3bhk-residence-mulund-west', 'reve-your-serene-abode']; // projects with a floor plan on their page (tools/plans/)
   const mainSlider = p => KINDS.find(k => SLIDERS[k].has(p));
   const groups = (d, p) => [].concat(d.get(p) || []);
 
@@ -596,6 +596,7 @@
   const DETAILS = [['Client', 'client'], ['Type', 'type'], ['Year', 'year'], ['Area', 'area'],
     ['Location', 'location'], ['Status', 'status'], ['Scope', 'scope']];
 
+  const planPage = id => PLANS.includes(id) ? `projects/${id}/` : ''; // it opens with the plan; the photos and sliders are below
   const openProject = (id, photo) => {
     const list = shownProjects().some(p => p.id === id) ? shownProjects() : ORDER;
     const k = list.findIndex(p => p.id === id);
@@ -650,6 +651,7 @@
   document.getElementById('workViews').addEventListener('click', e => {
     const a = e.target.closest('a[data-id]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (planPage(a.dataset.id) && !a.dataset.photo) return; // follow the link
     e.preventDefault();
     openProject(a.dataset.id, +(a.dataset.photo || 0));
   });
@@ -768,7 +770,6 @@
           ${FACTS.filter(([, k]) => p[k]).map(([l, k], n) => `<div style="--d:${n + 3}"><dt>${l}</dt><dd>${esc(p[k])}</dd></div>`).join('')}
         </dl>
         ${mainSlider(p) ? (x => `<button class="pd-ba" data-to="${x.to}" type="button" style="--d:9"><i class="fa-solid ${x.icon}" aria-hidden="true"></i> ${x.text}</button>`)(SLIDERS[mainSlider(p)]) : ''}
-        ${PLANS.includes(p.id) ? `<a class="pd-ba" href="projects/${p.id}/#plan" style="--d:9"><i class="fa-solid fa-vector-square" aria-hidden="true"></i> Walk through the plan</a>` : ''}
         ${slides.length > 1 ? `
         <div class="pd-nav" style="--d:9">
           <button class="pd-arrow prev" aria-label="Previous photo"><i class="fa-solid fa-arrow-left"></i></button>
@@ -838,7 +839,7 @@
   gridEl.addEventListener('click', e => {
     const card = e.target.closest('.pj');
     if (card) {
-      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || planPage(card.dataset.id)) return;
       e.preventDefault(); e.stopPropagation();
       if (card.dataset.id === openId) closeInline(); else openInline(card.dataset.id);
       return;
@@ -891,6 +892,7 @@
   const fromHash = () => {
     const [k, v] = decodeURIComponent(location.hash.slice(1)).toLowerCase().split('=');
     if (k === 'p') {
+      if (planPage(v)) { location.replace(planPage(v)); return; }
       if (view === 'grid' && ORDER.some(p => p.id === v)) {
         closeProject();
         if (!gridEl.querySelector(`.pj[data-id="${CSS.escape(v)}"]`)) { dim = DIMS[0]; value = 'all'; render(); }

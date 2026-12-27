@@ -29,7 +29,32 @@
 .pv-bar small { display: block; font-family: var(--body); font-size: .88rem; font-weight: 400; color: var(--muted); margin-top: 3px; }
 .pv-bar button { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 1rem; cursor: pointer; }
 .pv-bar button:hover { border-color: var(--ink); }
-@media (max-width: 1100px) { .pv-grid { gap: 18px; } .pv-names { font-size: 46px; } } /* tablets and phones held sideways: plan and photo stay side by side */
-@media (min-width: 901px) and (max-width: 1100px) { .pp-inner:has(.pv) { grid-template-columns: 1fr; gap: 28px; } .pp-inner:has(.pv) .pp-info { position: static; } } /* the project details go above, so the plan gets the full width */
-@media (max-width: 600px) { .pv-grid { grid-template-columns: 1fr; } .pv-svg { width: calc(100% + 20px); margin: 0 -10px; } .pv-names { font-size: 51px; } .pv-cam circle { r: 30px; } .pv-cam .in { r: 12px; } }
+/* drawings taken from the working drawings, one for each floor */
+.pv-floors { display: flex; gap: 8px; margin-bottom: 16px; }
+.pv-floors button { min-height: 44px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font-family: var(--head); font-size: .95rem; font-weight: 500; cursor: pointer; }
+.pv-floors button:hover { border-color: var(--ink); }
+.pv-floors button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.pv-floors button:focus-visible, .pv-bar button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.pv-tall .pv-grid { align-items: start; }
+.pv-tall .pv-grid > :last-child { position: sticky; top: 104px; }
+.pv-ln, .pv-wl, .pv-gl, .pv-water, .pv-green { pointer-events: none; }
+.pv-ln { fill: none; stroke: color-mix(in srgb, var(--ink) 42%, var(--bg)); stroke-width: 2; stroke-linejoin: round; }
+.pv-ele { stroke: color-mix(in srgb, var(--ink) 26%, var(--bg)); }
+.pv-ln.pv-below { stroke: color-mix(in srgb, var(--ink) 20%, var(--bg)); }
+.pv-void { stroke-dasharray: 12 9; }
+.pv-dr { stroke: color-mix(in srgb, var(--ink) 65%, var(--bg)); }
+.pv-gl { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.pv-wl { fill: var(--ink); }
+.pv-deck { fill: color-mix(in srgb, #a8743f 13%, var(--bg)); }
+.pv-water { fill: color-mix(in srgb, #2f94a5 34%, var(--bg)); }
+.pv-green { fill: color-mix(in srgb, #5f8f4a 30%, var(--bg)); }
+.pv-water.pv-below, .pv-green.pv-below { opacity: .4; }
+.pv-names .q { fill: var(--muted); font-size: 32px; font-weight: 400; } .pv-names .s { font-size: 26px; }
+@media (max-width: 1100px) { .pv-grid { gap: 18px; } .pv-names { font-size: 46px; } .pv-tall .pv-names { font-size: 41px; } } /* tablets and phones held sideways: plan and photo stay side by side */
+@media (max-width: 1100px) { /* one column: the title, then the plan, then the details and the other photos */
+  .pp-inner:has(.pv) { display: flex; flex-direction: column; gap: 0; } .pp-inner:has(.pv) .pp-info, .pp-inner:has(.pv) .pp-photos { display: contents; }
+  .pp-inner:has(.pv) :is(.pp-lead, .pp-info dl, .pp-cta) { order: 2; } .pp-inner:has(.pv) .pv { order: 1; }
+  .pp-inner:has(.pv) .pp-photos > :not(.pv) { order: 3; margin-top: 16px; } .pp-inner:has(.pv) .pp-cta { margin-bottom: 24px; }
+}
+@media (max-width: 600px) { .pv-grid { grid-template-columns: 1fr; } .pv-tall .pv-grid > :last-child { position: static; } .pv-names .q { display: none; } .pv-svg { width: calc(100% + 20px); margin: 0 -10px; } .pv-names { font-size: 51px; } .pv-tall .pv-names { font-size: 45px; } .pv-cam circle { r: 30px; } .pv-cam .in { r: 12px; } }
 @media (prefers-reduced-motion: reduce) { .pv-cam, .pv-photo img { transition: none; } }

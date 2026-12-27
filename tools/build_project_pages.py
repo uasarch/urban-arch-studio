@@ -59,7 +59,7 @@ def load_projects():
                 if k in x:
                     x[k] = re.sub(r"^(\.\./)+", "", x[k])
         for x in p.get("beforeAfter", []) + p.get("renders", []):
-            for k in ("before", "after", "render", "beforeSmall", "afterSmall", "renderSmall"):
+            for k in ("before", "after", "render", "beforeSmall", "afterSmall", "renderSmall", "night", "nightSmall"):
                 if k in x:
                     x[k] = re.sub(r"^(\.\./)+", "", x[k])
         p["thumbs"] = [re.sub(r"^(\.\./)+", "", u) for u in p.get("thumbs", [])]
@@ -178,8 +178,8 @@ def alt_text(p, n):
     return f"{p['title']}{where}: photo {n + 1}"
 
 
-BA_CSS = '<link rel="stylesheet" href="before-after.css?v=7">'
-BA_JS = '<script src="before-after.js?v=9"></script>'
+BA_CSS = '<link rel="stylesheet" href="before-after.css?v=8">'
+BA_JS = '<script src="before-after.js?v=10"></script>'
 
 
 def photo_src(big, small, w, wait=False):
@@ -210,19 +210,27 @@ def slider(p, x, lazy=False, caption=None, names=("Before", "After")):
             f'</figcaption></figure>')
 
 
+def night(p, x):
+    """The after photo at night, and its button (the same HTML as before-after.js writes): (photo, button)."""
+    if not x.get("night"):
+        return "", ""
+    return (f'<img class="ba-night" {photo_src(x["night"], x.get("nightSmall"), x["w"])} alt="" loading="lazy">',
+            f'<button type="button" class="ba-nb" aria-pressed="false" aria-label="{esc(x["name"])}: night view"><i class="fa-solid fa-moon" aria-hidden="true"></i><span>Night view</span></button>')
+
+
 def slider_two(p, x, load="", caption=None):
     """Before, render and after in one picture, with two handles (the same HTML as before-after.js writes)."""
     name, title = esc(x["name"]), esc(p["title"])
     line = '<span class="ba-line"><i class="fa-solid fa-left-right" aria-hidden="true"></i></span>'
     return (f'<figure class="ba-fig{" ba-wide" if x["w"] > x["h"] * 1.15 else ""}">'
             f'<div class="ba ba-two" style="aspect-ratio:{x["w"]}/{x["h"]}">'
-            f'<img {photo_src(x["after"], x.get("afterSmall"), x["w"])} alt="{name} after, {title}"{load}>'
+            f'<img {photo_src(x["after"], x.get("afterSmall"), x["w"])} alt="{name} after, {title}"{load}>{night(p, x)[0]}'
             f'<span class="ba-b ba-r"><img {photo_src(x["render"], x.get("renderSmall"), x["w"])} alt="{name} render, {title}"{load}></span>'
             f'<span class="ba-b"><img {photo_src(x["before"], x.get("beforeSmall"), x["w"])} alt="{name} before, {title}"{load}></span>'
             f'<span class="ba-tag b">Before</span><span class="ba-mid"><span class="ba-tag">Render</span></span><span class="ba-tag a">After</span>'
             f'{line}{line}'
             f'<input class="ba-range" type="range" min="0" max="100" value="33" aria-label="{name}: line between the before photo and the render">'
-            f'<input class="ba-range" type="range" min="0" max="100" value="67" aria-label="{name}: line between the render and the after photo"></div>'
+            f'<input class="ba-range" type="range" min="0" max="100" value="67" aria-label="{name}: line between the render and the after photo">{night(p, x)[1]}</div>'
             f'<figcaption><span>{caption or name}</span>'
             f'<span class="ba-btns"><button type="button" class="ba-btn" data-to="100,100">Before</button><button type="button" class="ba-btn" data-to="0,100">Render</button>'
             f'<button type="button" class="ba-btn" data-to="0,0">After</button></span></figcaption></figure>')
@@ -293,19 +301,41 @@ def plan(p):
     at = {Path(src.split("?")[0]).stem: n for n, src in enumerate(p["images"])}
     shots = []
     for s in d["shots"]:
-        n = at.get(f"{s['photo']:02d}")
-        if n is None:  # a photo that was removed
-            continue
-        small, m = (p.get("thumbs") or [])[n:n + 1], re.match(r"(\d+)x(\d+)", (p.get("sizes") or [""] * 99)[n])
-        x = {k: s[k] for k in ("room", "name", "x", "y", "a")} | {"src": p["images"][n]}
-        if small and m:
-            w, h = int(m[1]), int(m[2])
-            x["set"] = f"{small[0]} {min(w, round(960 * w / max(w, h)))}w, {p['images'][n]} {w}w"
+        extra = next((x for x in p.get("planPhotos", []) if s["photo"] == f"plan/{x['name']}"), None)
+        if extra:  # a photo from the project's plan folder: shown here and nowhere else
+            src, small, w, h = extra["src"], extra.get("small"), extra["w"], extra["h"]
+        elif isinstance(s["photo"], str):  # the finished photo of a before / after slider, by its file name
+            b = next((b for b in p.get("beforeAfter", []) if f"/{s['photo']}-after." in b["after"]), None)
+            if not b:
+                continue
+            src, small, w, h = b["after"], b.get("afterSmall"), b["w"], b["h"]
+        else:
+            n = at.get(f"{s['photo']:02d}")
+            if n is None:  # a photo that was removed
+                continue
+            src, small = p["images"][n], ((p.get("thumbs") or [])[n:n + 1] or [None])[0]
+            m = re.match(r"(\d+)x(\d+)", (p.get("sizes") or [""] * 99)[n])
+            w, h = (int(m[1]), int(m[2])) if m else (0, 0)
+        x = {k: s[k] for k in ("room", "name", "floor", "x", "y", "a") if k in s} | {"src": src}
+        if small and w:
+            x["set"] = f"{small} {min(w, round(960 * w / max(w, h)))}w, {src} {w}w"
         shots.append(x)
+    placed = {s["photo"] for s in d["shots"]}
+    for x in p.get("planPhotos", []):
+        if f"plan/{x['name']}" not in placed:
+            print(f"  {p['title']}: the plan photo '{x['name']}' has no place on the plan yet, so it is not shown.")
     data = json.dumps(shots, ensure_ascii=False).replace("<", "\\u003c")
-    return (f'        <section class="pv" id="plan" data-start="{esc(d["start"])}"><h2>Walk through the home</h2>'
+    drawing, tall = d.get("svg"), ""
+    if d.get("floors"):  # a home with more than one floor: a button for each, and one drawing shown at a time
+        tall = " pv-tall"
+        first = next(s["floor"] for s in shots if s["room"] == d["start"])
+        drawing = ('<div class="pv-floors" role="group" aria-label="Floor">' + "".join(
+            f'<button type="button" data-floor="{f["key"]}" aria-pressed="{"true" if f["key"] == first else "false"}">{esc(f["name"])}</button>'
+            for f in d["floors"]) + "</div>" + "".join(
+            f'<div class="pv-level" data-level="{f["key"]}"{"" if f["key"] == first else " hidden"}>{f["svg"]}</div>' for f in d["floors"]))
+    return (f'        <section class="pv{tall}" id="plan" data-start="{esc(d["start"])}"><h2>Walk through the home</h2>'
             f'<p class="pv-hint">Tap a room on the plan to see it. The marker shows where each photo was taken from.</p>'
-            f'<div class="pv-grid"><div>{d["svg"]}</div><div><div class="pv-photo"></div><div class="pv-bar"><p aria-live="polite"><b></b><small></small></p>'
+            f'<div class="pv-grid"><div>{drawing}</div><div><div class="pv-photo"></div><div class="pv-bar"><p aria-live="polite"><b></b><small></small></p>'
             f'<button type="button" data-step="-1" aria-label="Previous photo"><i class="fa-solid fa-arrow-left"></i></button>'
             f'<button type="button" data-step="1" aria-label="Next photo"><i class="fa-solid fa-arrow-right"></i></button></div></div></div>'
             f'<script type="application/json">{data}</script></section>')
@@ -344,8 +374,8 @@ def render(p, prev_p, next_p, chrome_parts):
     walk = plan(p)
     if walk:  # above the photos
         figures.insert(0, walk)
-        ba_css += '\n  <link rel="stylesheet" href="plan-view.css?v=3">'
-        ba_js += '\n  <script src="plan-view.js?v=1"></script>'
+        ba_css += '\n  <link rel="stylesheet" href="plan-view.css?v=6">'
+        ba_js += '\n  <script src="plan-view.js?v=2"></script>'
     photos = "\n".join(figures)
     ld = [{
         "@context": "https://schema.org", "@type": "CreativeWork", "name": p["title"],
