@@ -1081,28 +1081,88 @@
       if (c) c.innerHTML = gotCell(s);
       if (b) b.hidden = s.full; if (part) part.hidden = s.full;
     });
+    drawSel();
     put(`${key}-gotSum`, rupees(all.reduce((t, s) => t + s.got, 0))); put(`${key}-leftSum`, rupees(all.reduce((t, s) => t + s.left, 0)));
   }
   // architecture: the design fee is the area × the agreed rate per sq ft, once both are typed; otherwise the fee itself is typed
   const feeByArea = () => cur.project.type === 'architecture' && +cur.project.designArea > 0 && +cur.project.designRate > 0;
   // the names the studio bills in, for each design fee stage (p.billTo). The first is the usual one: a stage without billTo is billed in it
   const BILL_NAMES = ['Urban Arch Studio', 'Urban Creations', 'Utkarsh Raipat'];
-  // choosing several instalments to delete at once: paySel = { key, on: the chosen rows } while it is open.
-  // One with an invoice raised can't be chosen: its invoice is cancelled first
+  // choosing several instalments or vendor payments, to do one thing to all of them: paySel = { key, on: the chosen rows,
+  // act: what to do, date } while it is open. An invoice is frozen once raised, so its stage's GST, name and row stay as they are
   let paySel = null;
-  const selOn = key => (paySel && paySel.key === key ? cur[key].filter(p => paySel.on.has(p)) : []), selCan = key => cur[key].filter(p => !p.bill);
-  const selText = key => { const n = selOn(key).length; return n ? `Delete ${n} selected` : 'Delete selected'; };
-  const selBar = key => (cur[key].length < 2 ? '' : `<div class="ad-btn-row ad-selbar">${paySel && paySel.key === key
-    ? `<button class="ad-btn ghost small" data-selall="${key}" type="button">${selOn(key).length && selOn(key).length === selCan(key).length ? 'Clear all' : 'Select all'}</button>
-      <button class="ad-btn danger small" data-seldel="${key}" type="button"${selOn(key).length ? '' : ' disabled'}><i class="fa-solid fa-trash"></i> <span>${selText(key)}</span></button>
-      <button class="ad-btn ghost small" data-seloff type="button">Cancel</button>`
-    : `<button class="ad-btn ghost small" data-selstart="${key}" type="button"><i class="fa-regular fa-square-check"></i> Select to delete</button>`}</div>`);
+  const SEL_DATED = { due: 'Due date', paid: 'Date' };
+  const selActs = key => (key === 'vendorPays'
+    ? [['paid', 'Mark as paid'], ['unpaid', 'Mark as not paid'], ['due', 'Set the due date'], ['mode:cash', 'Paid by cash'], ['mode:online', 'Paid online'], ['show', 'Show to the client'], ['hide', 'Keep for the studio only'], ['del', 'Delete']]
+    : [['paid', 'Mark as received'], ['unpaid', 'Mark as not received'], ['due', 'Set the due date'], ['gst', 'Charge GST'], ['nogst', 'No GST'],
+      ...(key === 'designPays' ? BILL_NAMES.map((n, i) => [`bill:${i}`, `Billed to ${n}`]) : []), ['del', 'Delete']]);
+  const selOn = key => (paySel && paySel.key === key ? cur[key].filter(p => paySel.on.has(p)) : []);
+  const selSum = key => {
+    const L = selOn(key), ven = key === 'vendorPays';
+    if (!L.length) return 'Tick the payments you want';
+    const s = L.reduce((a, p) => { const total = (ven ? vendorRow(p) : payRow(key, p)).total; return { total: a.total + total, left: a.left + (ven ? (p.paid ? 0 : total) : window.portalPay(p, total).left) }; }, { total: 0, left: 0 });
+    return `<b>${L.length} selected</b> · ${rupees(s.total)}${s.left ? ` · ${rupees(s.left)} still to ${ven ? 'pay' : 'receive'}` : ''}`;
+  };
+  const selBar = key => {
+    if (cur[key].length < 2) return '';
+    if (!paySel || paySel.key !== key) return `<div class="ad-btn-row ad-selbar"><button class="ad-btn ghost small" data-selstart="${key}" type="button"><i class="fa-regular fa-square-check"></i> Select several</button></div>`;
+    const n = selOn(key).length, { act, date } = paySel;
+    return `<div class="ad-btn-row ad-selbar on">
+      <button class="ad-btn ghost small" data-selall="${key}" type="button">${n === cur[key].length ? 'Clear all' : 'Select all'}</button>
+      <span class="ad-selsum" aria-live="polite">${selSum(key)}</span>
+      <select data-selact aria-label="What to do with the selected payments"><option value="">Choose what to do</option>${selActs(key).map(([k, l]) => `<option value="${k}"${k === act ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      ${SEL_DATED[act] ? `<input type="date" data-seldate value="${esc(date)}" aria-label="${SEL_DATED[act]}">` : ''}
+      <button class="ad-btn ${act === 'del' ? 'danger' : 'ghost'} small" data-selgo="${key}" type="button"${n && act ? '' : ' disabled'}>${act === 'del' ? '<i class="fa-solid fa-trash"></i> Delete' : 'Apply'}</button>
+      <button class="ad-btn ghost small" data-seloff type="button">Done</button></div>`;
+  };
+  const drawSel = () => { const e = paySel && document.querySelector('.ad-selbar.on'); if (e) e.outerHTML = selBar(paySel.key); };
   $('edPanel').addEventListener('change', e => {
-    if (e.target.dataset.paysel === undefined || !paySel) return;
-    const [key, i] = e.target.dataset.paysel.split(':');
-    paySel.on[e.target.checked ? 'add' : 'delete'](cur[key][+i]);
-    document.querySelector('.ad-selbar').outerHTML = selBar(key);
+    const d = e.target.dataset;
+    if (!paySel) return;
+    if (d.paysel !== undefined) { const [key, i] = d.paysel.split(':'); paySel.on[e.target.checked ? 'add' : 'delete'](cur[key][+i]); drawSel(); }
+    else if (d.selact !== undefined) { paySel.act = e.target.value; drawSel(); document.querySelector('[data-selact]').focus(); }
+    else if (d.seldate !== undefined) paySel.date = e.target.value;
   });
+  // the whole amount, or what is left of a stage received in parts
+  const markReceived = (key, p, date) => {
+    const left = window.portalPay(p, payRow(key, p).total).left;
+    if ((p.recs || []).length) { p.recs = p.recs.filter(r => +r.amt > 0); p.recs.push({ date, amt: Math.round(left) }); } else p.paid = date;
+  };
+  function applySel(key) {
+    const L = selOn(key), ven = key === 'vendorPays', { act } = paySel, date = SEL_DATED[act] ? document.querySelector('[data-seldate]').value : '';
+    const word = n => `${n} ${ven ? 'vendor payment' : SCHED[key].word}${n === 1 ? '' : 's'}`;
+    if (!L.length || !act) return;
+    if (SEL_DATED[act] && !isDate(date)) { toast('Choose the date first.'); document.querySelector('[data-seldate]').focus(); return; }
+    const full = p => (ven ? !!p.paid : window.portalPay(p, payRow(key, p).total).full), parts = p => !ven && (p.recs || []).length > 0;
+    // the ones it can't be done to, and why
+    const [skip, why] = act === 'paid' ? [full, `already ${ven ? 'paid' : 'received'}`]
+      : act === 'unpaid' ? [parts, 'received in parts: delete those receipts one by one']
+      : !ven && (act === 'del' || /gst$|^bill:/.test(act)) ? [p => !!p.bill, 'with an invoice raised: cancel the invoice first'] : [() => false, ''];
+    const go = L.filter(p => !skip(p)), left = L.length - go.length, rest = left ? ` ${left} left as ${left === 1 ? 'it was' : 'they were'} (${why}).` : '';
+    if (!go.length) { toast(`Nothing changed.${rest}`); return; }
+    if (act === 'del') {
+      const has = f => go.filter(f).length, money = has(p => p.paid || (!ven && window.portalPay(p, payRow(key, p).total).got > 0)), files = has(p => p.inv && p.inv.file), notes = ven ? has(p => (p.note || '').trim()) : 0;
+      const lost = [money && (ven ? `${money} already paid` : `${money} with a payment received`), files && `${files} with an invoice file attached`, notes && `${notes} with a comment`].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1');
+      if (!confirm(`Delete ${word(go.length)}?${lost ? `\n\nThis includes ${lost}.` : ''}${rest ? `\n\n${rest.trim()}` : ''}`)) return;
+      paySel = null;
+    }
+    restructure(() => {
+      if (act === 'del') { cur[key] = cur[key].filter(p => !go.includes(p)); return; }
+      go.forEach(p => {
+        if (act === 'paid') { if (ven) p.paid = date; else markReceived(key, p, date); }
+        else if (act === 'unpaid') p.paid = null;
+        else if (act === 'due') p.due = date;
+        else if (act === 'gst') delete p.noGst;
+        else if (act === 'nogst') p.noGst = true;
+        else if (act === 'show' || act === 'hide') p.show = act === 'show';
+        else if (act.startsWith('mode:')) p.mode = act.slice(5);
+        else if (act.startsWith('bill:')) p.billTo = +act.slice(5) ? BILL_NAMES[+act.slice(5)] : '';
+      });
+      paySel.act = ''; paySel.date = todayISO;
+    });
+    document.querySelector('[data-selact]')?.focus();
+    toast(`${word(go.length)} ${act === 'del' ? 'deleted' : 'changed'}.${rest} Click Save to keep the change.`);
+  }
   // the instalment table shared by the contract and the design fee
   function schedTable(key) {
     const list = cur[key], last = list.length - 1, base = SCHED[key].base(), gp = SCHED[key].gstPct(), word = SCHED[key].word;
@@ -1122,7 +1182,7 @@
         <thead><tr><th>${key === 'payments' ? 'Milestone' : 'Stage'}</th><th class="n">Share %</th><th class="n">Amount (₹)</th><th class="n">GST${gp ? ` ${gp}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Received on</th>${bills ? '<th>Billed to</th>' : ''}<th>Invoice</th><th></th></tr></thead>
         <tbody>${list.map((p, i) => { const k = `${key}:${i}`; return `
           <tr>
-            <td class="wide" data-l="${key === 'payments' ? 'Milestone' : 'Stage'} ${i + 1}">${sel ? `<div class="ad-selcell"><input type="checkbox" class="ad-tick" data-paysel="${k}"${paySel.on.has(p) ? ' checked' : ''}${p.bill ? ' disabled title="Cancel its invoice first"' : ''} aria-label="Select ${esc(p.milestone || `this ${word}`)}">` : ''}<input class="w-name" data-py="${k}:milestone" value="${esc(p.milestone)}" aria-label="${word}">${sel ? '</div>' : ''}</td>
+            <td class="wide" data-l="${key === 'payments' ? 'Milestone' : 'Stage'} ${i + 1}">${sel ? `<div class="ad-selcell"><input type="checkbox" class="ad-tick" data-paysel="${k}"${paySel.on.has(p) ? ' checked' : ''} aria-label="Select ${esc(p.milestone || `this ${word}`)}">` : ''}<input class="w-name" data-py="${k}:milestone" value="${esc(p.milestone)}" aria-label="${word}">${sel ? '</div>' : ''}</td>
             <td data-l="Share %"><input type="number" inputmode="decimal" min="0" max="100" step="any" class="w-pct" data-py="${k}:pct" value="${pct2(p.pct)}" aria-label="Share percent"${am ? pctLock : i === last ? lock : ''}></td>
             <td data-l="Amount (₹)"><input type="number" inputmode="numeric" min="0" step="1" class="w-num" data-py="${k}:amt" value="${Math.round(rows[i].base)}" aria-label="Amount before GST, in rupees"${am ? '' : i === last ? lock : base ? '' : ` disabled title="${key === 'payments' ? 'Fill in the BOQ first' : 'Type the design fee first'}"`}></td>
             <td class="calc" data-l="GST${gp ? ` ${gp}%` : ''}"><label class="ad-gst-tick" title="Charge GST on this ${word}"><input type="checkbox" data-py="${k}:gst"${p.noGst ? '' : ' checked'} aria-label="GST on ${esc(p.milestone || `this ${word}`)}"><span data-calc="${key}-g${i}">${rupees(rows[i].gst)}</span></label></td>
@@ -1393,14 +1453,16 @@ ${cur.project.type === 'architecture' ? `
     }
     else {
       const rows = cur.vendorPays.map(vendorRow), S = (k, f = () => true) => rows.reduce((s, r, i) => s + (f(cur.vendorPays[i]) ? r[k] : 0), 0);
+      const sel = paySel && paySel.key === 'vendorPays' && rows.length > 1;
       body = `
       <p class="ad-hint">Payments to vendors and contractors, such as a kitchen or furniture supplier. The newest is on top, by the day paid, or the due date until then; ones without a date come first. The due date is optional: for a payment already made, “Paid on” alone is enough. Tick “Client sees” for the ones the client pays or should know about; the others stay on this page for the studio only. Attach a vendor's invoice with the clip; the client sees it only on payments they can see. “Paid by” (cash or online) and comments (the speech bubble on each payment) are for the studio only; the client never sees them.</p>
       <div class="ad-btn-row"><button class="ad-btn ghost small ad-add" data-addvendor type="button"><i class="fa-solid fa-plus"></i> Add vendor payment</button></div>
+      ${selBar('vendorPays')}
       ${cur.vendorPays.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay ad-vp">
         <thead><tr><th>Vendor</th><th>Work</th><th class="n">Amount (₹)</th><th class="n">GST %</th><th class="n">GST</th><th class="n">Total</th><th>Due date</th><th>Paid on</th><th>Paid by</th><th>Invoice</th><th>Client sees</th><th></th></tr></thead>
         <tbody>${vpOrder().map(i => [cur.vendorPays[i], i]).map(([v, i]) => `
           <tr data-vprow="${i}">
-            <td class="wide" data-l="Vendor"><input class="w-cat" data-vp="${i}:vendor" value="${esc(v.vendor || '')}" aria-label="Vendor" placeholder="Vendor name"></td>
+            <td class="wide" data-l="Vendor">${sel ? `<div class="ad-selcell"><input type="checkbox" class="ad-tick" data-paysel="vendorPays:${i}"${paySel.on.has(v) ? ' checked' : ''} aria-label="Select ${esc(v.vendor || 'this vendor payment')}">` : ''}<input class="w-cat" data-vp="${i}:vendor" value="${esc(v.vendor || '')}" aria-label="Vendor" placeholder="Vendor name">${sel ? '</div>' : ''}</td>
             <td class="wide" data-l="Work"><input class="w-cat" data-vp="${i}:work" value="${esc(v.work || '')}" aria-label="Work" placeholder="e.g. Modular kitchen"></td>
             <td data-l="Amount (₹)"><input type="number" inputmode="numeric" min="0" step="1" class="w-num" data-vp="${i}:amount" value="${+v.amount || ''}" aria-label="Amount before GST"></td>
             <td data-l="GST %"><input type="number" inputmode="decimal" min="0" max="100" step="any" class="w-pct" data-vp="${i}:gst" value="${+v.gst || ''}" aria-label="GST percent" placeholder="0"></td>
@@ -2468,7 +2530,7 @@ ${cur.project.type === 'architecture' ? `
       else if (f === 'amount' || f === 'gst') x[f] = v === '' ? 0 : Math.max(0, +v || 0);
       else x[f] = f === 'due' || f === 'paid' ? v || null : v;
       if (f === 'note') { vpNotes.set(x, true); const b = document.querySelector(`[data-vnote="${i}"]`), has = !!v.trim(); b.classList.toggle('has', has); b.firstElementChild.className = `fa-${has ? 'solid' : 'regular'} fa-comment`; }
-      showVendorSums();
+      showVendorSums(); drawSel();
     }
     else return;
     setDirty(true);
@@ -2567,20 +2629,13 @@ ${cur.project.type === 'architecture' ? `
       restructure(() => { cur.payments = payTemplate(cur.project.type); });
     }
     else if (d.payseg) { paySeg = d.payseg; paySel = null; renderEditor(); }
-    else if (d.selstart) { paySel = { key: d.selstart, on: new Set() }; renderEditor(); document.querySelector('[data-selall]').focus(); }
+    else if (d.selstart) { paySel = { key: d.selstart, on: new Set(), act: '', date: todayISO }; renderEditor(); document.querySelector('[data-selall]').focus(); }
     else if (d.seloff !== undefined) { paySel = null; renderEditor(); document.querySelector('[data-selstart]')?.focus(); }
-    else if (d.selall) { const key = d.selall, all = selCan(key); paySel.on = new Set(selOn(key).length === all.length ? [] : all); renderEditor(); document.querySelector('[data-selall]').focus(); }
-    else if (d.seldel) {
-      const key = d.seldel, L = selOn(key), n = L.length, w = SCHED[key].word, money = L.filter(p => window.portalPay(p, payRow(key, p).total).got > 0 || p.paid).length, files = L.filter(p => p.inv && p.inv.file).length;
-      const lost = [money && `${money} with a payment received`, files && `${files} with an invoice file attached`].filter(Boolean).join(' and ');
-      if (n && confirm(`Delete ${n} ${w}${n === 1 ? '' : 's'}?${lost ? `\n\nThis includes ${lost}.` : ''}`)) { paySel = null; restructure(() => { cur[key] = cur[key].filter(p => !L.includes(p)); }); toast(`${n} ${w}${n === 1 ? '' : 's'} deleted. Click Save to keep the change.`); }
-    }
+    else if (d.selall) { const key = d.selall, all = cur[key]; paySel.on = new Set(selOn(key).length === all.length ? [] : all); renderEditor(); document.querySelector('[data-selall]').focus(); }
+    else if (d.selgo) applySel(d.selgo);
     else if (d.addpay) restructure(() => cur[d.addpay].push({ milestone: '', pct: 0, due: null, paid: null })); // the new last row takes what is left
     else if (b.id === 'designTemplate') restructure(() => { cur.designPays = DESIGN_TEMPLATE.map(([milestone, pct]) => ({ milestone, pct, due: null, paid: null })); });
-    else if (d.paidtoday) { // the whole amount, or what is left of a stage received in parts
-      const [key, i] = d.paidtoday.split(':'), p = cur[key][+i], left = window.portalPay(p, payRow(key, p).total).left;
-      restructure(() => { if ((p.recs || []).length) { p.recs = p.recs.filter(r => +r.amt > 0); p.recs.push({ date: todayISO, amt: Math.round(left) }); } else p.paid = todayISO; });
-    }
+    else if (d.paidtoday) { const [key, i] = d.paidtoday.split(':'); restructure(() => markReceived(key, cur[key][+i], todayISO)); }
     else if (d.addrec) {
       const [key, i] = d.addrec.split(':'), p = cur[key][+i];
       restructure(() => { p.recs = [...(p.recs || []), { date: todayISO, amt: 0 }]; p.paid = null; });
