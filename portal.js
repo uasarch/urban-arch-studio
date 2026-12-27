@@ -345,6 +345,7 @@
   /* ---------- Drawings ---------- */
   const extOf = d => ((String(d.fname || '').match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();
   const viewable = d => /^(pdf|jpe?g|png|webp|gif|svg)$/.test(extOf(d));
+  const canView = d => viewable(d) || (window.UASCad.is(d) && !noDraw(M.pr)); // a DWG opens on the page, unless downloads are off
   const dwIcon = d => ({ pdf: 'fa-file-pdf', dwg: 'fa-compass-drafting', dxf: 'fa-compass-drafting', jpg: 'fa-file-image', jpeg: 'fa-file-image', png: 'fa-file-image', webp: 'fa-file-image', zip: 'fa-file-zipper', xlsx: 'fa-file-excel', xls: 'fa-file-excel', doc: 'fa-file-word', docx: 'fa-file-word' }[extOf(d)] || 'fa-file');
   // downloads the studio has turned off for a project (staff page, Details tab). Both stay readable on the page
   const noBoq = pr => !!(pr.project || {}).noBoqDl, noDraw = pr => !!(pr.project || {}).noDrawDl;
@@ -355,7 +356,7 @@
     $('views3d').hidden = $('viewTab').hidden = !list.length;
     $('viewNote').textContent = `${list.length} view${list.length === 1 ? '' : 's'}`;
     $('viewList').innerHTML = list.map(d => {
-      const name = d.name || d.fname || '3D view', can = d.file && viewable(d);
+      const name = d.name || d.fname || '3D view', can = d.file && canView(d);
       return `
       <figure class="v3" id="dw-${d.k}">
         <${can ? `button type="button" data-dw="${d.k}" data-act="view" aria-label="Open ${esc(name)}"` : 'div'} class="v3-pic"><i class="fa-solid ${dwIcon(d)}" aria-hidden="true"></i></${can ? 'button' : 'div'}>
@@ -406,13 +407,15 @@
             <small>${esc([d.rev && `Rev ${d.rev}`, d.date && fmtDate(d.date), extOf(d).toUpperCase(), window.UASReport ? window.UASReport.size(d.size) : ''].filter(Boolean).join(' · '))}</small>
           </div>
           <div class="dw-btns">${d.file ? `
-            ${viewable(d) ? `<button class="pt-logout small" type="button" data-dw="${d.k}" data-act="view"><i class="fa-regular fa-eye"></i> View</button>` : ''}
+            ${canView(d) ? `<button class="pt-logout small" type="button" data-dw="${d.k}" data-act="view"><i class="fa-regular fa-eye"></i> View</button>` : ''}
             ${!noDraw(M.pr) ? `<button class="pt-logout small" type="button" data-dw="${d.k}" data-act="get"><i class="fa-solid fa-download"></i> Download</button>` : viewable(d) ? '' : '<span class="chip idle"><i class="fa-solid fa-lock"></i>Ask the studio for this file</span>'}`
             : '<span class="chip idle"><i class="fa-solid fa-flask"></i>Sample, no file</span>'}
           </div>
         </div>`).join('')}
       </div>`).join('');
   }
+  const saveFrom = url => { const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
+  const getDrawing = async d => { try { saveFrom(await window.UASDB.drawingUrl(dbKind(), d, true)); } catch (x) { alert(`${x.message}. Please try again, or call the studio.`); } };
   const openDrawing = async e => {
     const b = e.target.closest('[data-dw]');
     if (!b || !window.UASDB) return;
@@ -420,12 +423,13 @@
     if (!d || !d.file) return;
     const view = b.dataset.act === 'view';
     if (view && noDraw(M.pr)) { openMarked(d); return; } // downloads off: shown on the page, with a watermark
+    if (view && window.UASCad.is(d)) { window.UASCad.open(d, { blob: () => window.UASDB.drawingBlob(dbKind(), d), get: () => getDrawing(d), help: 'Please try again, or call the studio.' }); return; }
     const w = view ? window.open('', '_blank') : null; // opened straight from the click so it isn't blocked
     b.disabled = true;
     try {
       const url = await window.UASDB.drawingUrl(dbKind(), d, !view);
       if (w) w.location.href = url;
-      else { const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+      else saveFrom(url);
     } catch (x) {
       if (w) w.close();
       alert(`${x.message}. Please try again, or call the studio.`);

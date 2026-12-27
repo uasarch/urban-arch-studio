@@ -2604,36 +2604,8 @@ ${cur.project.type === 'architecture' ? `
   const dwWord = n => `${n} ${in3d() ? '3D view' : 'drawing'}${n === 1 ? '' : 's'}`;
   const dwFiles = d => [d.file, d.thumb].filter(Boolean);
   const getDrawing = dw => busy(async () => { const a = document.createElement('a'); a.href = await DB.drawingUrl('staff', dw, true); document.body.appendChild(a); a.click(); a.remove(); });
-  // DWG and DXF drawings open in cad-viewer/, in a frame. The frame reads the file itself; it goes to no other service
-  const isCad = d => /\.(dwg|dxf)$/i.test(d.fname || '');
-  let cadShown = null; // the drawing that is open: { d, frame, late }
-  const cadSay = t => { $('dwgStatus').textContent = t; $('dwgStatus').hidden = !t; };
-  const cadFail = t => { clearTimeout(cadShown.late); $('dwgBox').replaceChildren(); cadShown.frame = null; cadSay(t); };
-  async function openCad(d) {
-    const me = cadShown = { d, frame: document.createElement('iframe'), late: 0 }, open = () => cadShown === me && me.frame;
-    $('dwgTitle').textContent = d.name || d.fname;
-    cadSay('Opening the drawing…');
-    $('dwgDialog').showModal();
-    const ready = new Promise((ok, bad) => { me.ready = ok; me.late = setTimeout(() => bad(new Error('The drawing viewer could not be loaded')), 60000); });
-    ready.catch(() => {}); // told below, once the file is here
-    me.frame.title = `Drawing: ${d.name || d.fname}`; me.frame.src = 'cad-viewer/index.html';
-    $('dwgBox').replaceChildren(me.frame);
-    try {
-      const data = await (await DB.drawingBlob('staff', d)).arrayBuffer();
-      await ready;
-      clearTimeout(me.late);
-      if (open()) me.frame.contentWindow.postMessage({ cad: 'open', name: d.fname, data }, location.origin, [data]);
-    } catch (x) { console.warn(x); if (open()) cadFail(`${x.message}. Please try again, or download the file.`); }
-  }
-  window.addEventListener('message', e => {
-    if (e.origin !== location.origin || !cadShown || !cadShown.frame || e.source !== cadShown.frame.contentWindow || !e.data) return;
-    if (e.data.cad === 'ready') cadShown.ready();
-    else if (e.data.cad === 'shown') cadSay('');
-    else if (e.data.cad === 'failed') cadFail('This drawing could not be read. The file may be damaged or empty. Download it and check that it opens in AutoCAD.');
-  });
-  $('dwgClose').addEventListener('click', () => $('dwgDialog').close());
-  $('dwgGet').addEventListener('click', () => { if (cadShown) getDrawing(cadShown.d); });
-  $('dwgDialog').addEventListener('close', () => { if (cadShown) clearTimeout(cadShown.late); cadShown = null; $('dwgBox').replaceChildren(); }); // frees the memory
+  // DWG and DXF drawings open on the page (cad-viewer/open.js)
+  const openCad = d => window.UASCad.open(d, { blob: () => DB.drawingBlob('staff', d), get: () => getDrawing(d), help: 'Download it and check that it opens in AutoCAD.' });
   const dwThumbs = new Map(); // path of a small picture -> the link to show it
   async function showThumbs() {
     const boxes = [...document.querySelectorAll('[data-thumb]')], need = [...new Set(boxes.map(b => b.dataset.thumb))].filter(p => !dwThumbs.has(p));
@@ -2688,7 +2660,7 @@ ${cur.project.type === 'architecture' ? `
             <td data-l="Date"><input type="date" data-dw="${i}:date" value="${esc(d.date || '')}" aria-label="Date"></td>
             <td class="ad-dw-file" data-l="File">${d.thumb ? `<img class="ad-dw-thumb" data-thumb="${esc(d.thumb)}" alt="" hidden>` : ''}${esc(d.fname || '')}<small>${esc(fileSize(d.size))}${d.file ? '' : ' · sample, no file'}</small></td>
             <td class="btns"><div class="ad-row-btns">
-              ${d.file && isCad(d) ? `<button class="ad-icon" data-dwcad="${i}" type="button" aria-label="Open ${esc(d.name)}" title="Open the drawing here"><i class="fa-regular fa-eye"></i></button>` : ''}
+              ${d.file && window.UASCad.is(d) ? `<button class="ad-icon" data-dwcad="${i}" type="button" aria-label="Open ${esc(d.name)}" title="Open the drawing here"><i class="fa-regular fa-eye"></i></button>` : ''}
               ${d.file ? `<button class="ad-icon" data-dwopen="${i}" type="button" aria-label="Download ${esc(d.name)}" title="Download"><i class="fa-solid fa-download"></i></button>` : ''}
               <button class="ad-icon del" data-deldw="${i}" type="button" aria-label="Delete ${one}"><i class="fa-solid fa-trash"></i></button>
             </div></td>

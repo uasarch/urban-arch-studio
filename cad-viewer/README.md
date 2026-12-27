@@ -1,6 +1,6 @@
 # Drawing viewer
 
-Opens DWG and DXF files in the browser for the staff page. The files are read on the visitor's own device.
+Opens DWG and DXF files in the browser for the staff page and the client portal (`open.js` is the pop-up). The files are read on the visitor's own device.
 Source: `tools/cad-viewer/`. Rebuild: `python tools/cad-viewer/build.py`.
 
 Made with:
