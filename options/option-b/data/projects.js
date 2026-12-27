@@ -650,6 +650,113 @@ window.PROJECTS = [
         }
       ]
     },
+    "planPhotos": [
+      {
+        "name": "FF_Bedroom 2 Toilet",
+        "src": "../../project-photos/reve-your-serene-abode/plan/FF_Bedroom%202%20Toilet.JPG?v=d788eaa7",
+        "w": 1538,
+        "h": 2160,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/FF_Bedroom%202%20Toilet.JPG?v=d788eaa7"
+      },
+      {
+        "name": "FF_Bedroom 2",
+        "src": "../../project-photos/reve-your-serene-abode/plan/FF_Bedroom%202.JPG?v=f89995b9",
+        "w": 2160,
+        "h": 1315,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/FF_Bedroom%202.JPG?v=f89995b9"
+      },
+      {
+        "name": "FF_Bedroom 3_1",
+        "src": "../../project-photos/reve-your-serene-abode/plan/FF_Bedroom%203_1.JPG?v=3a16617d",
+        "w": 2160,
+        "h": 1375,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/FF_Bedroom%203_1.JPG?v=3a16617d"
+      },
+      {
+        "name": "FF_Bedroom 3_2",
+        "src": "../../project-photos/reve-your-serene-abode/plan/FF_Bedroom%203_2.JPG?v=9d80c4fc",
+        "w": 2160,
+        "h": 1360,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/FF_Bedroom%203_2.JPG?v=9d80c4fc"
+      },
+      {
+        "name": "FF_Passage_1",
+        "src": "../../project-photos/reve-your-serene-abode/plan/FF_Passage_1.JPG?v=85adc0cc",
+        "w": 2160,
+        "h": 1315,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/FF_Passage_1.JPG?v=85adc0cc"
+      },
+      {
+        "name": "FF_Passage_2",
+        "src": "../../project-photos/reve-your-serene-abode/plan/FF_Passage_2.JPG?v=a0643b28",
+        "w": 2160,
+        "h": 1315,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/FF_Passage_2.JPG?v=a0643b28"
+      },
+      {
+        "name": "FF_Terrace with Bedroom 4",
+        "src": "../../project-photos/reve-your-serene-abode/plan/FF_Terrace%20with%20Bedroom%204.JPG?v=e68b9f11",
+        "w": 2160,
+        "h": 1304,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/FF_Terrace%20with%20Bedroom%204.JPG?v=e68b9f11"
+      },
+      {
+        "name": "FF_Toilet with Bedroom 4",
+        "src": "../../project-photos/reve-your-serene-abode/plan/FF_Toilet%20with%20Bedroom%204.JPG?v=39f84739",
+        "w": 2160,
+        "h": 1282,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/FF_Toilet%20with%20Bedroom%204.JPG?v=39f84739"
+      },
+      {
+        "name": "GF_Formal Living_1",
+        "src": "../../project-photos/reve-your-serene-abode/plan/GF_Formal%20Living_1.JPG?v=9782b4ed",
+        "w": 2160,
+        "h": 1223,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/GF_Formal%20Living_1.JPG?v=9782b4ed"
+      },
+      {
+        "name": "GF_Informal Living_1",
+        "src": "../../project-photos/reve-your-serene-abode/plan/GF_Informal%20Living_1.JPG?v=fbe82db7",
+        "w": 2160,
+        "h": 1390,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/GF_Informal%20Living_1.JPG?v=fbe82db7"
+      },
+      {
+        "name": "GF_Lounge",
+        "src": "../../project-photos/reve-your-serene-abode/plan/GF_Lounge.JPG?v=800e68a9",
+        "w": 2160,
+        "h": 1287,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/GF_Lounge.JPG?v=800e68a9"
+      },
+      {
+        "name": "GF_Master Bedroom_1",
+        "src": "../../project-photos/reve-your-serene-abode/plan/GF_Master%20Bedroom_1.JPG?v=f59c81e3",
+        "w": 2160,
+        "h": 1295,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/GF_Master%20Bedroom_1.JPG?v=f59c81e3"
+      },
+      {
+        "name": "GF_Master Bedroom_2",
+        "src": "../../project-photos/reve-your-serene-abode/plan/GF_Master%20Bedroom_2.JPG?v=99c69e79",
+        "w": 2160,
+        "h": 1287,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/GF_Master%20Bedroom_2.JPG?v=99c69e79"
+      },
+      {
+        "name": "GF_Open to Sky Bath",
+        "src": "../../project-photos/reve-your-serene-abode/plan/GF_Open%20to%20Sky%20Bath.JPG?v=da22c397",
+        "w": 1024,
+        "h": 1536,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/GF_Open%20to%20Sky%20Bath.JPG?v=da22c397"
+      },
+      {
+        "name": "GF_Steam Room",
+        "src": "../../project-photos/reve-your-serene-abode/plan/GF_Steam%20Room.JPG?v=ce1a645d",
+        "w": 2160,
+        "h": 1440,
+        "small": "../../thumbs/project-photos/reve-your-serene-abode/plan/GF_Steam%20Room.JPG?v=ce1a645d"
+      }
+    ],
     "folder": "reve-your-serene-abode"
   },
   {

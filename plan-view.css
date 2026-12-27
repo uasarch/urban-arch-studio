@@ -49,12 +49,12 @@
 .pv-water { fill: color-mix(in srgb, #2f94a5 34%, var(--bg)); }
 .pv-green { fill: color-mix(in srgb, #5f8f4a 30%, var(--bg)); }
 .pv-water.pv-below, .pv-green.pv-below { opacity: .4; }
-.pv-names .q { fill: var(--muted); font-size: 32px; font-weight: 400; } .pv-names .s { font-size: 26px; }
-@media (max-width: 1100px) { .pv-grid { gap: 18px; } .pv-names { font-size: 46px; } .pv-tall .pv-names { font-size: 41px; } } /* tablets and phones held sideways: plan and photo stay side by side */
+.pv-names .q { fill: var(--muted); font-size: 32px; font-weight: 400; } .pv-names text[style] { font-size: calc(var(--f) * var(--k, 1)); stroke-width: 7px; } /* the size that fits its room */
+@media (max-width: 1100px) { .pv-grid { gap: 18px; } .pv-names { font-size: 46px; } } /* tablets and phones held sideways: plan and photo stay side by side */
 @media (max-width: 1100px) { /* one column: the title, then the plan, then the details and the other photos */
   .pp-inner:has(.pv) { display: flex; flex-direction: column; gap: 0; } .pp-inner:has(.pv) .pp-info, .pp-inner:has(.pv) .pp-photos { display: contents; }
   .pp-inner:has(.pv) :is(.pp-lead, .pp-info dl, .pp-cta) { order: 2; } .pp-inner:has(.pv) .pv { order: 1; }
   .pp-inner:has(.pv) .pp-photos > :not(.pv) { order: 3; margin-top: 16px; } .pp-inner:has(.pv) .pp-cta { margin-bottom: 24px; }
 }
-@media (max-width: 600px) { .pv-grid { grid-template-columns: 1fr; } .pv-tall .pv-grid > :last-child { position: static; } .pv-names .q { display: none; } .pv-svg { width: calc(100% + 20px); margin: 0 -10px; } .pv-names { font-size: 51px; } .pv-tall .pv-names { font-size: 45px; } .pv-cam circle { r: 30px; } .pv-cam .in { r: 12px; } }
+@media (max-width: 600px) { .pv-grid { grid-template-columns: 1fr; } .pv-tall .pv-grid > :last-child { position: static; } .pv-names .q { display: none; } .pv-svg { width: calc(100% + 20px); margin: 0 -10px; } .pv-names { font-size: 51px; } .pv-tall .pv-names { --k: 1.15; } .pv-cam circle { r: 30px; } .pv-cam .in { r: 12px; } }
 @media (prefers-reduced-motion: reduce) { .pv-cam, .pv-photo img { transition: none; } }
