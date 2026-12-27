@@ -13,7 +13,7 @@
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=44">
   <link rel="stylesheet" href="portal.css?v=21">
-  <link rel="stylesheet" href="admin.css?v=51">
+  <link rel="stylesheet" href="admin.css?v=52">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body class="portal-page admin-page">
@@ -298,6 +298,41 @@
     <div class="ad-cad-foot"><button class="ad-btn small" id="buyAdd" type="button"></button></div>
   </dialog>
 
+  <!-- Payments: raise an invoice for a stage -->
+  <dialog class="ad-items" id="billDialog" aria-labelledby="billTitle">
+    <div class="ad-items-head"><h3 id="billTitle">Raise an invoice</h3><button class="ad-icon" id="billClose" type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <form class="ad-mat-form" id="billForm" novalidate>
+      <div class="ad-buy-form">
+        <label class="ad-buy-f wide"><span>Billed in the name of</span><select class="ad-in" name="firm"></select></label>
+        <label class="ad-buy-f"><span>Invoice no.</span><input class="ad-in" name="seq" type="number" min="1" step="1" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>Invoice date</span><input class="ad-in" name="date" type="date"></label>
+        <label class="ad-buy-f wide"><span>Particulars (the work billed)</span><input class="ad-in" name="desc" maxlength="150" autocomplete="off"></label>
+        <label class="ad-buy-f" data-gstonly><span>HSN/SAC code</span><input class="ad-in" name="sac" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+        <label class="ad-buy-f" data-gstonly><span>State where the site is</span><select class="ad-in" name="pos"></select></label>
+        <label class="ad-buy-f wide"><span>Remarks</span><input class="ad-in" name="remark" maxlength="200" autocomplete="off"></label>
+      </div>
+      <details class="ad-bill-part" id="billToPart"><summary>Client's billing details</summary><div class="ad-buy-form">
+        <label class="ad-buy-f wide"><span>Name on the invoice</span><input class="ad-in" name="toName" maxlength="150" autocomplete="off"></label>
+        <label class="ad-buy-f wide"><span>Address</span><textarea class="ad-in" name="toAddress" rows="2" maxlength="400"></textarea></label>
+        <label class="ad-buy-f"><span>Client's GSTIN (if any)</span><input class="ad-in" name="toGstin" maxlength="15" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>Client's state</span><select class="ad-in" name="toState"></select></label>
+      </div></details>
+      <details class="ad-bill-part" id="billFirmPart"><summary id="billFirmSum"></summary><div class="ad-buy-form">
+        <label class="ad-buy-f" data-gstonly><span>GSTIN</span><input class="ad-in" name="fGstin" maxlength="15" autocomplete="off"></label>
+        <label class="ad-buy-f"><span>PAN (optional)</span><input class="ad-in" name="fPan" maxlength="10" autocomplete="off"></label>
+        <label class="ad-buy-f wide"><span>Address</span><textarea class="ad-in" name="fAddress" rows="2" maxlength="400"></textarea></label>
+        <label class="ad-buy-f wide"><span>Bank details (optional)</span><textarea class="ad-in" name="fBank" rows="3" maxlength="400" placeholder="Account name, number, IFSC, bank and branch"></textarea></label>
+        <p class="ad-hint ad-buy-f wide">Kept for the next invoices in this name.</p>
+      </div></details>
+      <div id="billSum"></div>
+      <p class="ad-warn" id="billMsg" role="alert" hidden></p>
+      <div class="ad-btn-row">
+        <button class="ad-btn" type="submit">Raise invoice and save</button>
+        <button class="ad-btn ghost" id="billPreview" type="button">Preview</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Tell the client that their project has an update -->
   <dialog class="ad-items" id="tellDialog" aria-labelledby="tellTitle">
     <div class="ad-items-head"><h3 id="tellTitle">Notify the client</h3><button class="ad-icon" id="tellClose" type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
@@ -319,11 +354,11 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
   <script src="portal-db.js?v=19"></script>
-  <script src="portal-report.js?v=29"></script>
+  <script src="portal-report.js?v=30"></script>
   <script src="data/portal-demo.js?v=5"></script>
   <script src="cad-rooms.js?v=1"></script>
   <script src="script.js?v=39"></script>
   <script src="back.js?v=1"></script>
-  <script src="admin.js?v=82"></script>
+  <script src="admin.js?v=83"></script>
 </body>
 </html>

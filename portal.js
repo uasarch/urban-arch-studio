@@ -276,8 +276,8 @@
 
     // design fee and vendor tables: Amount | GST | Total per row, and a totals row
     // an invoice column, only when at least one row of that table has one
-    const hasInv = rows => rows.some(p => p.inv && p.inv.file);
-    const invTd = p => `<td>${p.inv && p.inv.file ? `<button class="pt-logout small" type="button" data-inv="${p.src}" title="${esc(p.inv.fname || 'Invoice')}"><i class="fa-solid fa-file-invoice"></i> Invoice</button>` : ''}</td>`;
+    const hasInv = rows => rows.some(p => p.bill || (p.inv && p.inv.file));
+    const invTd = p => `<td>${p.bill ? `<button class="pt-logout small" type="button" data-bill="${p.src}"><i class="fa-solid fa-file-invoice"></i> Invoice ${esc(p.bill.no)}</button> ` : ''}${p.inv && p.inv.file ? `<button class="pt-logout small" type="button" data-inv="${p.src}" title="${esc(p.inv.fname || 'Invoice')}"><i class="fa-solid fa-file-invoice"></i> Invoice</button>` : ''}</td>`;
     const payTable = (rows, first, gstHead, share) => `<div class="pt-table-wrap"><table class="pt-table">
       <thead><tr><th>${first}</th>${share ? '<th class="n">Share</th>' : ''}<th class="n">Amount</th><th class="n">${gstHead}</th><th class="n">Total</th><th>Due date</th><th>Status</th>${hasInv(rows) ? '<th>Invoice</th>' : ''}</tr></thead>
       <tbody>${rows.map(p => `
@@ -519,6 +519,13 @@
   vwPages.addEventListener('contextmenu', e => e.preventDefault());
   let vwTimer = 0;
   window.addEventListener('resize', () => { clearTimeout(vwTimer); vwTimer = setTimeout(() => vwList.filter(p => p.seen).forEach(vwPaint), 200); });
+  // invoices raised by the studio on the staff page: drawn from their own details
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-bill]');
+    if (!b || !M) return;
+    const [key, i] = b.dataset.bill.split(':'), bill = ((M.pr[key] || [])[+i] || {}).bill;
+    if (bill && !window.UASReport.invoice(bill)) alert('The invoice opens in a new tab, which was blocked. Allow pop-ups for this site and try again.');
+  });
   // invoices attached to payments: open in a new tab (PDFs and photos show in the browser)
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-inv]');

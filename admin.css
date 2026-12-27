@@ -146,7 +146,7 @@ body.ad-busy .ad-btn, body.ad-busy .pt-submit { pointer-events: none; opacity: .
 .ad-table tfoot .ad-foot td { border-top: 2px solid var(--line); padding-top: 12px; font-family: var(--head); color: var(--ink); }
 .ad-gst-tick { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; justify-content: flex-end; }
 .ad-gst-tick input { width: 18px; height: 18px; accent-color: var(--ink); }
-.ad-table input[readonly] { background: var(--surface); color: var(--muted); border-style: dashed; cursor: not-allowed; }
+.ad-table input[readonly], .ad-fee input[readonly] { background: var(--surface); color: var(--muted); border-style: dashed; cursor: not-allowed; }
 .ad-seg { display: inline-flex; gap: 4px; padding: 4px; margin: 4px 0 18px; border: 1px solid var(--line); border-radius: 999px; flex-wrap: wrap; }
 .ad-seg button { border: 0; background: none; padding: 8px 16px; min-height: 40px; border-radius: 999px; font-family: var(--head); font-size: .9rem; color: var(--muted); cursor: pointer; }
 .ad-seg button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
@@ -326,6 +326,14 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-part { display: block; margin-top: 4px; padding: 2px 0; border: 0; background: none; font: inherit; font-size: .82rem; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ad-part:hover { color: var(--ink); }
 .ad-part[hidden] { display: none; }
+.ad-pay .ad-center .ad-part { margin: 0 auto; white-space: nowrap; }
+#cgstBad { margin-top: 6px; font-size: .85rem; }
+.ad-bill-off[hidden] { display: none !important; }
+.ad-bill-off { display: block; font-size: .75rem; line-height: 1.2; color: var(--bad, #d03b3b); }
+.ad-bill-part { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ad-bill-part summary { min-height: 32px; font-weight: 500; cursor: pointer; }
+#billSum { margin: 16px 0; padding-top: 12px; border-top: 1px solid var(--line); }
+#billForm [data-gstonly][hidden] { display: none; }
 .ad-got-cell { display: block; font-size: .92rem; white-space: nowrap; color: var(--ink); }
 .ad-got-cell small { display: block; margin-top: 2px; font-size: .82rem; color: var(--muted); }
 .ad-table tr:has(+ .ad-recs) td { border-bottom: 0; }

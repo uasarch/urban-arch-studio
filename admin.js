@@ -362,6 +362,8 @@
     landscape: { label: 'Landscape Design', icon: 'fa-tree' },
     management: { label: 'Project Management', icon: 'fa-clipboard-list' }
   };
+  // the client's GST number (project.billing.gstin), used on the invoices raised for this project
+  const cgstBad = () => { const g = (cur.project.billing || {}).gstin; return !!g && !gstinOk(g); };
   function tabDetails() {
     const P = cur.project;
     $('edPanel').innerHTML = `
@@ -380,6 +382,7 @@
         <label class="pt-field"><span>Project lead</span><input data-d="architect" value="${esc(P.architect)}"></label>
         <label class="pt-field"><span>Client email</span><input data-d="email" value="${esc(P.email)}" inputmode="email" autocomplete="off" placeholder="name@example.com"></label>
         <label class="pt-field"><span>Client WhatsApp number</span><input data-d="phone" value="${esc(P.phone)}" type="tel" autocomplete="off" placeholder="10-digit mobile number"></label>
+        <label class="pt-field"><span>Client GST number (if any)</span><input data-cgst value="${esc((P.billing || {}).gstin)}" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="15 characters, e.g. 27ABCDE1234F1Z5"><small class="ad-bill-off" id="cgstBad"${cgstBad() ? '' : ' hidden'}>This GST number has a typing mistake. Please check it.</small></label>
         <p class="ad-hint full">The client sees the start dates, with the days elapsed and remaining, only if you fill them in here. Days elapsed are counted from the day work started on site, and days remaining to the handover date.</p>
         <p class="ad-hint full">The email and WhatsApp number are used by “Notify client”. For two email addresses, put a comma between them.</p>
         <h3>Client login</h3>
@@ -456,7 +459,7 @@
   const samePct = (a, b) => Math.abs((+a || 0) - b) < 1e-6; // shares worked out from amounts can be off in the last decimals
   // still exactly one of the usual schedules, with no dates entered: safe to swap for another type's
   const isUsualSchedule = ps => !ps.length || Object.values(PAY_TEMPLATES).some(t => t.length === ps.length &&
-    t.every(([m, pct], i) => ps[i].milestone === m && samePct(ps[i].pct, pct) && !ps[i].due && !ps[i].paid && !(ps[i].recs || []).length));
+    t.every(([m, pct], i) => ps[i].milestone === m && samePct(ps[i].pct, pct) && !ps[i].due && !ps[i].paid && !(ps[i].recs || []).length && !ps[i].bill));
   const sameAsUsual = (ps, type) => {
     const t = PAY_TEMPLATES[type];
     return !!t && t.length === ps.length && t.every(([m, pct], i) => ps[i].milestone === m && samePct(ps[i].pct, pct));
@@ -1046,6 +1049,8 @@
     });
     put(`${key}-gotSum`, rupees(all.reduce((t, s) => t + s.got, 0))); put(`${key}-leftSum`, rupees(all.reduce((t, s) => t + s.left, 0)));
   }
+  // architecture: the design fee is the area × the agreed rate per sq ft, once both are typed; otherwise the fee itself is typed
+  const feeByArea = () => cur.project.type === 'architecture' && +cur.project.designArea > 0 && +cur.project.designRate > 0;
   // the names the studio bills in, for each design fee stage (p.billTo). The first is the usual one: a stage without billTo is billed in it
   const BILL_NAMES = ['Urban Arch Studio', 'Urban Creations', 'Utkarsh Raipat'];
   // the instalment table shared by the contract and the design fee
@@ -1093,10 +1098,174 @@
   }
   const DESIGN_TEMPLATE = [['Advance on signing', 20], ['Concept design approved', 25], ['Working drawings issued', 35], ['Site visits & handover', 20]];
   // an invoice attached to a payment row: kept in the drawings store under the project's folder, as p.inv {file, fname, size, mime}
-  const invCell = (key, i, p) => p.inv && p.inv.file
+  // a stage of the contract or design fee can also have an invoice raised here (p.bill)
+  const billCell = (key, i, p) => {
+    if (key === 'vendorPays') return '';
+    if (!p.bill) return `<button class="ad-part" data-bill="${key}:${i}" type="button" title="Raise an invoice for this ${SCHED[key].word}">+ Invoice</button>`;
+    const off = Math.abs(window.UASReport.billSums(p.bill).total - payRow(key, p).total) >= 1;
+    return `<div class="ad-inv"><button class="ad-part" data-billopen="${key}:${i}" type="button" title="Open the invoice PDF">No. ${esc(p.bill.no)}</button><button class="ad-icon del" data-billoff="${key}:${i}" type="button" title="Cancel this invoice" aria-label="Cancel invoice ${esc(p.bill.no)}"><i class="fa-solid fa-xmark"></i></button></div>${off ? '<small class="ad-bill-off" title="This stage’s amount isn’t the same as on the invoice">Amount changed</small>' : ''}`;
+  };
+  const invCell = (key, i, p) => fileCell(key, i, p) + billCell(key, i, p);
+  const fileCell = (key, i, p) => p.inv && p.inv.file
     ? `<div class="ad-inv"><button class="ad-icon" data-invopen="${key}:${i}" type="button" title="Download ${esc(p.inv.fname || 'invoice')}" aria-label="Download invoice ${esc(p.inv.fname || '')}"><i class="fa-solid fa-file-invoice"></i></button><button class="ad-icon del" data-invdel="${key}:${i}" type="button" title="Remove invoice" aria-label="Remove invoice"><i class="fa-solid fa-xmark"></i></button></div>`
     : `<label class="ad-icon ad-file ad-inv-up" title="Attach invoice (PDF or photo)"><i class="fa-solid fa-paperclip"></i><input type="file" data-invup="${key}:${i}" accept=".pdf,image/*" aria-label="Attach invoice"></label>`;
   const invFiles = p => ['payments', 'designPays', 'vendorPays'].flatMap(k => (p[k] || []).map(x => x.inv && x.inv.file).filter(Boolean));
+  /* ---------- Invoices raised here, one for each stage ---------- */
+  // p.bill = the invoice as raised, frozen, so its PDF never changes: { id, no, date, name, gstin, pan, address, bank, gst (GST invoice or
+  // not), to: { name, address, gstin, state }, pos (state code of the site), desc, sac, base, pct, remark }. The client sees it once saved.
+  // studio-library/invoices.json (staff only): { firms: { key: { gstin, pan, address, bank } }, list: [{ id, firm, fy, seq, pid, key, stage,
+  // project, bill, cancelled }] }. Numbers run on for each firm and financial year; one that was cancelled isn't used again.
+  const BILLS = 'invoices.json';
+  const FIRMS = [
+    { key: 'uas-mh', name: 'Urban Arch Studio', label: 'Urban Arch Studio (Maharashtra GST)', gst: true, state: '27', bill: '' },
+    { key: 'uas-jh', name: 'Urban Arch Studio', label: 'Urban Arch Studio (Jharkhand GST)', gst: true, state: '20', bill: '' },
+    { key: 'uc', name: 'Urban Creations', label: 'Urban Creations (GST)', gst: true, state: '27', bill: 'Urban Creations' },
+    { key: 'ur', name: 'Utkarsh Raipat', label: 'Utkarsh Raipat (without GST)', gst: false, state: '', bill: 'Utkarsh Raipat' }
+  ];
+  const billBox = $('billDialog'), billForm = $('billForm'), bf = billForm.elements;
+  let billReg = { firms: {}, list: [] }, billFor = null; // billFor: { key, p }
+  const fyOf = d => { const y = +d.slice(0, 4); return +d.slice(5, 7) >= 4 ? y : y - 1; };
+  // a GSTIN's last character is a check on the other 14, so a typing mistake is caught
+  const gstinOk = g => {
+    if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(g)) return false;
+    const C = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const sum = [...g.slice(0, 14)].reduce((s, c, i) => { const x = C.indexOf(c) * (i % 2 ? 2 : 1); return s + Math.floor(x / 36) + x % 36; }, 0);
+    return C[(36 - sum % 36) % 36] === g[14];
+  };
+  const readBills = async () => { const f = await DB.studioFile(BILLS), d = f.data || {}; billReg = { firms: d.firms || {}, list: d.list || [] }; return f.ver; };
+  // changes the register on top of what is there now; fn may throw to stop
+  async function writeBills(fn) {
+    for (let tries = 0; ; tries++) {
+      const ver = await readBills();
+      fn(billReg);
+      try { await DB.saveStudioFile(BILLS, billReg, ver); return; } catch (x) { if (!x.conflict || tries > 3) throw x; }
+    }
+  }
+  const nextSeq = (firm, date) => Math.max(0, ...billReg.list.filter(b => b.firm === firm && b.fy === fyOf(date)).map(b => b.seq)) + 1;
+  const billFirm = () => FIRMS.find(f => f.key === bf.firm.value);
+  const upper = s => String(s || '').toUpperCase().replace(/\s/g, '');
+  const billDefault = (key, type) => (key === 'payments'
+    ? { architecture: ['Construction Work', ''], interior: ['Interior Work', '995429'] }
+    : { architecture: ['Architectural Consultancy', '998322'], interior: ['Interior Design Consultancy', '998391'], landscape: ['Landscape Design Consultancy', ''], management: ['Project Management Consultancy', ''] })[type] || ['', ''];
+  // the invoice as the form has it now
+  function billNow() {
+    const f = billFirm(), { key, p } = billFor, v = n => bf[n].value.trim();
+    return {
+      id: newId(), no: String(+bf.seq.value || ''), date: bf.date.value, name: f.name, gstin: f.gst ? upper(bf.fGstin.value) : '', pan: upper(bf.fPan.value), address: v('fAddress'), bank: v('fBank'), gst: f.gst,
+      to: { name: v('toName'), address: v('toAddress'), gstin: upper(bf.toGstin.value), state: bf.toState.value }, pos: f.gst ? bf.pos.value : '',
+      desc: v('desc'), sac: f.gst ? v('sac') : '', base: Math.round(payRow(key, p).base), pct: f.gst ? SCHED[key].gstPct() : 0, remark: v('remark')
+    };
+  }
+  function drawBill() {
+    const f = billFirm(), { key, p } = billFor, b = billNow(), s = window.UASReport.billSums(b), was = payRow(key, p).total;
+    billForm.querySelectorAll('[data-gstonly]').forEach(e => { e.hidden = !f.gst; });
+    $('billFirmSum').textContent = `Details of ${f.label.replace(/ \((GST|without GST)\)/, '')}`;
+    $('billSum').innerHTML = `<div class="ad-sum"><span>Amount</span><b>${rupees(s.base)}</b></div>${s.taxes.map(t => `<div class="ad-sum"><span>${t.name} ${t.pct}%</span><b>${rupees(t.amt)}</b></div>`).join('')}
+      <div class="ad-sum"><span>Invoice total</span><b>${rupees(s.total)}</b></div>
+      ${Math.abs(s.total - was) >= 1 && !(f.gst && !b.pct) ? `<p class="ad-hint">${f.gst ? 'GST will be switched on for this stage' : 'This name bills without GST, so GST will be switched off for this stage'}: its total changes from ${rupees(was)} to ${rupees(s.total)}.</p>` : ''}
+      ${key === 'payments' && window.portalBoq.payState(cur).state === 'tentative' ? '<p class="ad-hint">The client hasn’t approved the latest BOQ yet, so this amount can still change.</p>' : ''}`;
+  }
+  // another name chosen: its own details and next number
+  function billFirmPicked() {
+    const f = billFirm(), d = billReg.firms[f.key] || {};
+    bf.fGstin.value = d.gstin || ''; bf.fPan.value = d.pan || ''; bf.fAddress.value = d.address || ''; bf.fBank.value = d.bank || '';
+    bf.seq.value = nextSeq(f.key, bf.date.value || todayISO);
+    $('billFirmPart').open = f.gst ? !d.gstin : !d.address;
+    drawBill();
+  }
+  async function openBill(key, i) {
+    const p = cur[key][i];
+    if (!cur.savedLogin) { toast('Save the project first, then raise the invoice.'); return; }
+    if (!(payRow(key, p).base > 0)) { toast(`This ${SCHED[key].word} has no amount yet.`); return; }
+    if (!(await busy(readBills))) return;
+    // an invoice in the register that no stage has: the project wasn't saved after it was raised
+    const have = [...cur.payments, ...cur.designPays].map(x => x.bill && x.bill.id);
+    const lost = billReg.list.find(b => b.pid === cur.id && b.key === key && b.stage === (p.milestone || '') && !b.cancelled && !have.includes(b.id));
+    if (lost) {
+      if (!confirm(`Invoice no. ${lost.bill.no} was already raised for this ${SCHED[key].word}, but the project wasn't saved after it. Put it back?`)) return;
+      putBill(p, lost); await save(); return;
+    }
+    billFor = { key, p };
+    const P = cur.project, B = P.billing || {}, opts = `<option value="">Choose</option>${Object.entries(window.UASReport.STATES).sort((a, b) => a[1].localeCompare(b[1])).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}`;
+    const site = B.site || (/ranchi|jharkhand/i.test(P.location) ? '20' : /mumbai|thane|pune|maharashtra/i.test(P.location) ? '27' : '');
+    bf.firm.innerHTML = FIRMS.map(f => `<option value="${f.key}">${f.label}</option>`).join('');
+    bf.pos.innerHTML = opts; bf.toState.innerHTML = opts;
+    bf.firm.value = p.billTo ? FIRMS.find(f => f.bill === p.billTo).key : site === '20' ? 'uas-jh' : 'uas-mh';
+    bf.date.value = todayISO; [bf.desc.value, bf.sac.value] = billDefault(key, P.type);
+    bf.pos.value = site; bf.remark.value = p.milestone || '';
+    bf.toName.value = B.name || P.client || ''; bf.toAddress.value = B.address || ''; bf.toGstin.value = B.gstin || ''; bf.toState.value = B.state || site;
+    $('billToPart').open = !B.address; $('billMsg').hidden = true;
+    billFirmPicked(); billBox.showModal();
+  }
+  // what is wrong with the form, and the box to go to
+  function billFault(b) {
+    const f = billFirm(), yes = (name, msg) => ({ name, msg });
+    if (!Number.isInteger(+bf.seq.value) || +bf.seq.value < 1) return yes('seq', 'Type the invoice number.');
+    if (!b.date) return yes('date', 'Choose the invoice date.');
+    if (!b.desc) return yes('desc', 'Type what the work is.');
+    if (f.gst && !b.pct) return yes('firm', `A GST invoice needs the GST rate. Close this and fill in “${billFor.key === 'payments' ? 'GST on contract' : 'GST on design fee'} (%)” first.`);
+    if (f.gst && !/^\d{4,8}$/.test(b.sac)) return yes('sac', 'Type the HSN/SAC code (4 to 8 digits). Your accountant can confirm it.');
+    if (f.gst && !b.pos) return yes('pos', 'Choose the state where the site is.');
+    if (!b.to.name) return yes('toName', 'Type the client’s name.');
+    if (f.gst && !b.to.address) return yes('toAddress', 'Type the client’s address.');
+    if (b.to.gstin && !gstinOk(b.to.gstin)) return yes('toGstin', 'The client’s GSTIN has a typing mistake.');
+    if (f.gst && !b.to.state) return yes('toState', 'Choose the client’s state.');
+    if (b.to.gstin && b.to.state && b.to.gstin.slice(0, 2) !== b.to.state) return yes('toState', 'The client’s state doesn’t match their GSTIN.');
+    if (f.gst && !gstinOk(b.gstin)) return yes('fGstin', b.gstin ? 'Your GSTIN has a typing mistake.' : 'Type your GSTIN.');
+    if (f.gst && b.gstin.slice(0, 2) !== f.state) return yes('fGstin', `This GSTIN isn’t from ${window.UASReport.STATES[f.state]}.`);
+    if (!b.address) return yes('fAddress', 'Type your address.');
+    return null;
+  }
+  function billChecked() {
+    const b = billNow(), x = billFault(b), m = $('billMsg');
+    m.hidden = !x;
+    if (!x) return b;
+    m.textContent = x.msg;
+    const box = bf[x.name], part = box.closest('details'); if (part) part.open = true;
+    box.focus();
+    return null;
+  }
+  // puts a raised invoice on its stage; the stage's name and GST follow it
+  function putBill(p, e) {
+    const f = FIRMS.find(x => x.key === e.firm);
+    p.bill = e.bill;
+    if (f.bill) p.billTo = f.bill; else delete p.billTo;
+    if (f.gst) delete p.noGst; else p.noGst = true;
+    cur.project.billing = { ...e.bill.to, site: e.bill.pos || (cur.project.billing || {}).site || '' };
+    setDirty(true); renderEditor();
+  }
+  billForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const bill = billChecked();
+    if (!bill) return;
+    const f = billFirm(), { key, p } = billFor, fy = fyOf(bill.date), seq = +bill.no;
+    const entry = { id: bill.id, firm: f.key, fy, seq, pid: cur.id, key, stage: p.milestone || '', project: cur.project.title || '', bill };
+    let clash = false;
+    const ok = await busy(() => writeBills(r => {
+      clash = r.list.some(b => b.firm === f.key && b.fy === fy && b.seq === seq);
+      if (clash) throw new Error(`Invoice no. ${seq} is already used in this name. The next free one is ${nextSeq(f.key, bill.date)}.`);
+      r.firms[f.key] = { gstin: bill.gstin, pan: bill.pan, address: bill.address, bank: bill.bank };
+      r.list.push(entry);
+    }));
+    if (!ok) { if (clash) bf.seq.value = nextSeq(f.key, bill.date); $('billMsg').textContent = $('toast').textContent; $('billMsg').hidden = false; return; }
+    billBox.close();
+    putBill(p, entry);
+    if (await save()) toast(`Invoice no. ${bill.no} is raised. Press its number to open the PDF. The client can open it too.`);
+    else toast(`Invoice no. ${bill.no} is raised, but the project isn't saved yet (${$('toast').textContent.replace(/\.$/, '')}). Press Save again.`);
+  });
+  $('billPreview').addEventListener('click', () => { const b = billChecked(); if (b && !window.UASReport.invoice(b, true)) toast('The PDF tab was blocked. Allow pop-ups for this site and try again.'); });
+  bf.firm.addEventListener('change', billFirmPicked);
+  bf.date.addEventListener('change', () => { if (bf.date.value) bf.seq.value = nextSeq(billFirm().key, bf.date.value); });
+  billForm.addEventListener('input', e => { if (e.target !== bf.firm) drawBill(); });
+  $('billClose').addEventListener('click', () => billBox.close());
+  async function cancelBill(key, i) {
+    const p = cur[key][i], id = p.bill.id;
+    if (!confirm(`Cancel invoice no. ${p.bill.no}?\n\nThe client won't see it any more, and its number won't be used again. If it is already in a GST return, ask your accountant first: it may need a credit note.`)) return;
+    if (!(await busy(() => writeBills(r => { const b = r.list.find(x => x.id === id); if (b) b.cancelled = todayISO; })))) return;
+    delete p.bill; setDirty(true); renderEditor();
+    if (await save()) toast('Invoice cancelled. You can raise a new one for this stage.');
+  }
+
   const vendorRow = v => { const base = Math.max(0, +v.amount || 0), g = base * Math.max(0, +v.gst || 0) / 100; return { base, gst: g, total: base + g }; };
   // the vendor payments added up for each vendor (names matched ignoring case and spaces): paid (by cash, online, or not set), still to pay, total
   function vendorTotals() {
@@ -1140,7 +1309,7 @@
       ${schedBanner(t)}
       <p class="ad-hint">${t.payContract > 0
         ? `Each instalment is a share of the contract value from the BOQ (${rupees(t.payContract)}${t.gstPct ? `, plus ${t.gstPct}% GST = ${rupees(t.payContract * (1 + t.gstPct / 100))}` : ''}). Type either the share or the amount before GST. The last instalment can't be typed: it is always what is left, so the total tallies.`
-        : `This project has no BOQ yet, so type each instalment's amount before GST, the last one too. The contract value is their total, and the shares are worked out for you. Once a BOQ is added, the instalments become the same shares of the BOQ value.`} Untick GST on an instalment that is paid without GST. Enter the date when a payment is received; if it comes in parts, press “Part payment” and add each amount (with GST) as it comes, and the balance is worked out after each one. Attach its invoice with the clip (PDF or photo); the client can open it once you Save.</p>
+        : `This project has no BOQ yet, so type each instalment's amount before GST, the last one too. The contract value is their total, and the shares are worked out for you. Once a BOQ is added, the instalments become the same shares of the BOQ value.`} Untick GST on an instalment that is paid without GST. Enter the date when a payment is received; if it comes in parts, press “Part payment” and add each amount (with GST) as it comes, and the balance is worked out after each one. Attach its invoice with the clip (PDF or photo); the client can open it once you Save. Or press “+ Invoice” to raise one here.</p>
       <div class="ad-form ad-fee">
         <label class="pt-field"><span>GST on contract (%)</span><input type="number" min="0" max="100" step="any" data-gst value="${t.gstPct || ''}" placeholder="e.g. 18"></label>
         <p class="ad-hint">The same GST as on the BOQ tab: changing it here changes it there too.</p>
@@ -1155,9 +1324,12 @@
     else if (paySeg === 'design') {
       const fee = SCHED.designPays.base(), dg = SCHED.designPays.gstPct();
       body = `
-      <p class="ad-hint">The design fee is separate from the BOQ. Type the fee before GST, then split it into stages by share or amount, as with the contract. The client sees it in its own section. If a stage is paid in parts, press “Part payment” and add each amount (with GST) as it comes; the balance is worked out after each one, and the client sees it too. “Billed to” is the name you bill that stage in; it is for the studio only and isn't shown to the client. Leave the fee empty if this project has no separate design fee.</p>
+      <p class="ad-hint">The design fee is separate from the BOQ. ${cur.project.type === 'architecture' ? 'Type the area and the agreed rate per sq ft, and the fee is worked out; or leave them empty and type the fee before GST. Then split' : 'Type the fee before GST, then split'} it into stages by share or amount, as with the contract. The client sees it in its own section. If a stage is paid in parts, press “Part payment” and add each amount (with GST) as it comes; the balance is worked out after each one, and the client sees it too. “Billed to” is the name you bill that stage in; press “+ Invoice” to raise the invoice in that name, with GST for Urban Arch Studio and Urban Creations and without it for Utkarsh Raipat. The client can open the invoice. Leave the fee empty if this project has no separate design fee.</p>
       <div class="ad-form ad-fee">
-        <label class="pt-field"><span>Design fee before GST (₹)</span><input type="number" min="0" step="1" data-df="designFee" value="${fee || ''}" placeholder="e.g. 300000"></label>
+${cur.project.type === 'architecture' ? `
+        <label class="pt-field"><span>Area of the project (sq ft)</span><input type="number" inputmode="decimal" min="0" step="any" data-df="designArea" value="${cur.project.designArea || ''}" placeholder="e.g. 5000"></label>
+        <label class="pt-field"><span>Agreed rate (₹ per sq ft)</span><input type="number" inputmode="decimal" min="0" step="any" data-df="designRate" value="${cur.project.designRate || ''}" placeholder="e.g. 60"></label>` : ''}
+        <label class="pt-field"><span>Design fee before GST (₹)</span><input type="number" min="0" step="1" data-df="designFee" value="${fee || ''}" placeholder="e.g. 300000"${feeByArea() ? ' readonly title="Area × agreed rate"' : ''}></label>
         <label class="pt-field"><span>GST on design fee (%)</span><input type="number" min="0" max="100" step="any" data-df="designGst" value="${dg || ''}" placeholder="e.g. 18"></label>
         <div class="pt-field"><span>Total with GST</span><b class="ad-fee-total" data-calc="df-total">${rupees(fee * (1 + dg / 100))}</b></div>
       </div>
@@ -2155,6 +2327,12 @@
         toast(`Payment schedule set to the usual ${TYPES[v].label.toLowerCase()} instalments. Change it in Payments.`);
       }
     }
+    else if (el.dataset.cgst !== undefined) {
+      const g = upper(v);
+      cur.project.billing = { ...cur.project.billing, gstin: g };
+      if (gstinOk(g)) cur.project.billing.state = g.slice(0, 2); // a GST number starts with its state's code
+      $('cgstBad').hidden = !cgstBad();
+    }
     else if (el.dataset.lmode) {
       cur.loginMode = el.dataset.lmode;
       if (cur.loginMode === 'existing') {
@@ -2211,7 +2389,7 @@
       if (f === 'amt' && byAmount(key)) p.amt = Math.max(0, +v || 0);
       else if (f === 'amt') { const c = SCHED[key].base(); p.pct = c ? Math.max(0, +v || 0) / c * 100 : 0; if (key === 'payments') p.amt = Math.max(0, +v || 0); }
       else if (f === 'gst') { if (el.checked) delete p.noGst; else p.noGst = true; }
-      else if (f === 'billTo') { if (v) p.billTo = v; else delete p.billTo; }
+      else if (f === 'billTo') { if (v) p.billTo = v; else delete p.billTo; } // GST follows the name when the invoice is raised
       else p[f] = f === 'pct' ? (v === '' ? 0 : +v) : (v || (f === 'milestone' ? '' : null));
       if (f === 'pct' && key === 'payments') p.amt = SCHED.payments.base() * (+p.pct || 0) / 100; // a typed share fixes the amount it is today
       if (f === 'pct' || f === 'amt' || f === 'gst') balancePays(key, el);
@@ -2224,6 +2402,9 @@
     }
     else if (el.dataset.df) {
       cur.project[el.dataset.df] = v === '' ? null : Math.max(0, +v || 0);
+      const feeBox = document.querySelector('[data-df="designFee"]'), auto = feeByArea();
+      if (auto) { cur.project.designFee = Math.round(cur.project.designArea * cur.project.designRate); if (feeBox !== el) feeBox.value = cur.project.designFee; }
+      feeBox.readOnly = auto; feeBox.title = auto ? 'Area × agreed rate' : '';
       const fee = SCHED.designPays.base(); put('df-total', rupees(fee * (1 + SCHED.designPays.gstPct() / 100)));
       balancePays('designPays');
       document.querySelectorAll('[data-py^="designPays:"][data-py$=":amt"]').forEach((x, k) => { if (k < cur.designPays.length - 1) x.disabled = !fee; });
@@ -2329,6 +2510,7 @@
     }
     else if (d.delgroup) { if (confirm('Delete this group and all its items?')) restructure(() => cur.boqDraft.splice(+d.delgroup, 1)); }
     else if (b.id === 'payTemplate') {
+      if (cur.payments.some(p => p.bill)) { toast('Some of these instalments have invoices raised. Cancel those invoices first.'); return; }
       if (cur.payments.length && !confirm(`Replace the ${cur.payments.length} instalments with the usual ${TYPES[cur.project.type].label.toLowerCase()} schedule? Dates already entered will be lost.`)) return;
       restructure(() => { cur.payments = payTemplate(cur.project.type); });
     }
@@ -2348,7 +2530,7 @@
       const [key, i, j] = d.delrec.split(':'), p = cur[key][+i];
       if (!(+p.recs[+j].amt > 0) || confirm('Delete this receipt?')) restructure(() => { p.recs.splice(+j, 1); if (!p.recs.length) delete p.recs; });
     }
-    else if (d.delpay) { const [key, i] = d.delpay.split(':'); if (confirm(`Delete this ${SCHED[key].word}?`)) restructure(() => cur[key].splice(+i, 1)); }
+    else if (d.delpay) { const [key, i] = d.delpay.split(':'); if (cur[key][+i].bill) toast(`Invoice no. ${cur[key][+i].bill.no} is raised for this ${SCHED[key].word}. Cancel the invoice first.`); else if (confirm(`Delete this ${SCHED[key].word}?`)) restructure(() => cur[key].splice(+i, 1)); }
     // move an instalment; the last one (what is left of the total) stays last unless the amounts are all typed
     else if (d.pmove) restructure(() => { const [key, i, s] = d.pmove.split(':'); swap(cur[key], +i, +i + +s); });
     else if (d.addvendor != null) {
@@ -2375,6 +2557,9 @@
       const [key, i] = d.invopen.split(':'), inv = cur[key][+i].inv;
       busy(async () => { const a = document.createElement('a'); a.href = await DB.drawingUrl('staff', inv, true); document.body.appendChild(a); a.click(); a.remove(); });
     }
+    else if (d.bill) { const [key, i] = d.bill.split(':'); openBill(key, +i); }
+    else if (d.billopen) { const [key, i] = d.billopen.split(':'); if (!window.UASReport.invoice(cur[key][+i].bill)) toast('The PDF tab was blocked. Allow pop-ups for this site and try again.'); }
+    else if (d.billoff) { const [key, i] = d.billoff.split(':'); cancelBill(key, +i); }
     else if (d.invdel) {
       const [key, i] = d.invdel.split(':'), p = cur[key][+i];
       if (confirm(`Remove the invoice “${p.inv.fname || ''}”? The client won't see it any more once you Save.`)) restructure(() => { if (p.inv.file) cur.removed.drawings.push(p.inv.file); delete p.inv; });
@@ -2631,7 +2816,7 @@
       try { await DB.saveStudioFile(TOLD, d, f.ver); told = d; return; } catch (x) { if (!x.conflict || tries > 3) throw x; }
     }
   }
-  const shownInv = pr => [...(pr.payments || []), ...(pr.designPays || []), ...(pr.vendorPays || []).filter(v => v.show)].map(p => p.inv && p.inv.file).filter(Boolean);
+  const shownInv = pr => [...(pr.payments || []), ...(pr.designPays || []), ...(pr.vendorPays || []).filter(v => v.show)].flatMap(p => [p.inv && p.inv.file, p.bill && p.bill.id]).filter(Boolean);
   const updKey = u => `${u.date}|${u.stage || ''}|${String(u.note || '').slice(0, 60)}`;
   const stageKey = pr => JSON.stringify((pr.stages || []).map(s => [s.name, s.planned, s.actual, +s.progress || 0]));
   const seenOf = pr => ({

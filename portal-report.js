@@ -296,6 +296,70 @@
     return true;
   }
 
+  /* ---------- Invoices raised on the staff page (p.bill, see admin.js) ---------- */
+  const STATES = { '01': 'Jammu and Kashmir', '02': 'Himachal Pradesh', '03': 'Punjab', '04': 'Chandigarh', '05': 'Uttarakhand', '06': 'Haryana', '07': 'Delhi', '08': 'Rajasthan', '09': 'Uttar Pradesh', 10: 'Bihar', 11: 'Sikkim', 12: 'Arunachal Pradesh', 13: 'Nagaland', 14: 'Manipur', 15: 'Mizoram', 16: 'Tripura', 17: 'Meghalaya', 18: 'Assam', 19: 'West Bengal', 20: 'Jharkhand', 21: 'Odisha', 22: 'Chhattisgarh', 23: 'Madhya Pradesh', 24: 'Gujarat', 26: 'Dadra and Nagar Haveli and Daman and Diu', 27: 'Maharashtra', 29: 'Karnataka', 30: 'Goa', 31: 'Lakshadweep', 32: 'Kerala', 33: 'Tamil Nadu', 34: 'Puducherry', 35: 'Andaman and Nicobar Islands', 36: 'Telangana', 37: 'Andhra Pradesh', 38: 'Ladakh' };
+  // site in the state of the firm's GSTIN: half CGST, half SGST. In another state: IGST
+  const billSums = b => {
+    const base = +b.base || 0, pct = b.gst ? +b.pct || 0 : 0, r2 = n => Math.round(n * 100) / 100, home = !b.pos || !b.gstin || b.pos === b.gstin.slice(0, 2);
+    const taxes = !pct ? [] : home ? ['SGST', 'CGST'].map(name => ({ name, pct: pct / 2, amt: r2(base * pct / 200) })) : [{ name: 'IGST', pct, amt: r2(base * pct / 100) }];
+    const tax = r2(taxes.reduce((s, t) => s + t.amt, 0));
+    return { base, taxes, tax, total: r2(base + tax) };
+  };
+  const inWords = n => {
+    const A = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'], B = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    const say = x => (x >= 1e7 ? `${say(Math.floor(x / 1e7))} Crore ${say(x % 1e7)}` : x >= 1e5 ? `${say(Math.floor(x / 1e5))} Lakh ${say(x % 1e5)}` : x >= 1e3 ? `${say(Math.floor(x / 1e3))} Thousand ${say(x % 1e3)}` : x >= 100 ? `${A[Math.floor(x / 100)]} Hundred ${say(x % 100)}` : x >= 20 ? `${B[Math.floor(x / 10)]} ${A[x % 10]}` : A[x]).trim();
+    const p = Math.round(n * 100), r = Math.floor(p / 100), k = p % 100;
+    return `INR ${say(r) || 'Zero'}${k ? ` and ${say(k)} Paise` : ''} Only`;
+  };
+  // the invoice as a PDF, laid out like the studio's own invoices. Call straight from a click
+  function invoice(b, draft) {
+    const w = window.open('', '_blank');
+    if (!w) return false;
+    const s = billSums(b), m = n => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), st = c => (c ? `${STATES[c]}, Code : ${c}` : ''), ln = t => esc(t).replace(/\n/g, '<br>');
+    const kv = L => L.filter(x => x[1]).map(([k, v]) => `<br>${k}: ${esc(v)}`).join('');
+    w.document.open();
+    w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(`${draft ? 'Draft invoice' : 'Invoice'} ${b.no} - ${fileSafe(b.name)} - ${fileSafe(b.to.name)}`)}</title>
+<style>
+  @page { size: A4; margin: 14mm 13mm; @top-left { content: ""; } @top-center { content: ""; } @top-right { content: ""; } @bottom-left { content: ""; } @bottom-center { content: ""; } @bottom-right { content: ""; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #111; font: 10pt/1.45 Arial, Helvetica, sans-serif; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; background: #111; color: #fff; padding: 12px 16px; font-size: 14px; }
+  .bar button { font: inherit; background: #fff; color: #111; border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; }
+  .page { max-width: 760px; margin: 0 auto; padding: 24px 16px; }
+  h1 { font-size: 13pt; text-align: center; margin: 0 0 12px; }
+  table { width: 100%; border-collapse: collapse; } .page > table + table { margin-top: -1px; }
+  td, th { border: 1px solid #555; padding: 5px 7px; vertical-align: top; text-align: left; font-weight: 400; }
+  .n { text-align: right; white-space: nowrap; } small { font-size: 8.5pt; color: #444; }
+  .items td { border-top: 0; border-bottom: 0; } .items .gap td { height: 150px; } .items tfoot td { border: 1px solid #555; }
+  .sign { height: 92px; text-align: right; position: relative; } .sign span { position: absolute; right: 7px; bottom: 5px; }
+  .end { text-align: center; font-size: 9pt; margin: 8px 0 0; }
+  @media print { .bar { display: none; } .page { padding: 0; max-width: none; } }
+</style></head><body>
+<div class="bar"><span>To keep a copy, choose <b>Save as PDF</b> as the printer.</span><button type="button" onclick="window.print()">Save as PDF / Print</button></div>
+<div class="page">
+  <h1>${draft ? 'DRAFT – ' : ''}${b.gst ? 'Tax Invoice' : 'Invoice'}</h1>
+  <table><tbody>
+    <tr><td rowspan="2" style="width:56%"><b>${esc(b.name)}</b>${b.address ? `<br>${ln(b.address)}` : ''}${kv([['GSTIN/UIN', b.gstin], ['State Name', b.gstin && st(b.gstin.slice(0, 2))], ['PAN', b.pan]])}</td><td><small>Invoice No.</small><br><b>${esc(b.no)}</b></td><td><small>Dated</small><br><b>${fmtDate(b.date)}</b></td></tr>
+    <tr><td colspan="2">${b.pos ? `<small>Place of Supply</small><br>${esc(st(b.pos))}` : ''}</td></tr>
+    <tr><td colspan="3"><small>Buyer (Bill to)</small><br><b>${esc(b.to.name)}</b>${b.to.address ? `<br>${ln(b.to.address)}` : ''}${kv([['GSTIN/UIN', b.to.gstin], ['State Name', st(b.to.state)]])}</td></tr>
+  </tbody></table>
+  <table class="items"><thead><tr><th style="width:44px">Sl No.</th><th>Particulars</th>${b.gst ? '<th style="width:90px">HSN/SAC</th>' : ''}<th class="n" style="width:140px">Amount</th></tr></thead><tbody>
+    <tr><td>1</td><td><b>${esc(b.desc)}</b></td>${b.gst ? `<td>${esc(b.sac)}</td>` : ''}<td class="n"><b>${m(s.base)}</b></td></tr>
+    ${s.taxes.map(t => `<tr><td></td><td class="n"><b>${t.name} ${t.pct}%</b></td><td></td><td class="n"><b>${m(t.amt)}</b></td></tr>`).join('')}
+    <tr class="gap"><td></td><td></td>${b.gst ? '<td></td>' : ''}<td></td></tr></tbody>
+    <tfoot><tr><td></td><td class="n">Total</td>${b.gst ? '<td></td>' : ''}<td class="n"><b>₹ ${m(s.total)}</b></td></tr></tfoot></table>
+  <table><tbody><tr><td><small>Amount Chargeable (in words)</small><small style="float:right"><i>E. &amp; O.E</i></small><br><b>${inWords(s.total)}</b></td></tr></tbody></table>
+  ${s.taxes.length ? `<table><thead><tr><th>HSN/SAC</th><th class="n">Taxable Value</th>${s.taxes.slice().reverse().map(t => `<th class="n">${t.name} ${t.pct}%</th>`).join('')}<th class="n">Total Tax Amount</th></tr></thead><tbody><tr><td>${esc(b.sac)}</td><td class="n">${m(s.base)}</td>${s.taxes.map(t => `<td class="n">${m(t.amt)}</td>`).join('')}<td class="n"><b>${m(s.tax)}</b></td></tr>
+    <tr><td colspan="${3 + s.taxes.length}"><small>Tax Amount (in words)</small><br><b>${inWords(s.tax)}</b></td></tr></tbody></table>` : ''}
+  <table><tbody><tr><td style="width:56%">${b.remark ? `<small><i>Remarks:</i></small><br>${esc(b.remark)}` : ''}${b.bank ? `${b.remark ? '<br>' : ''}<small><i>Bank details:</i></small><br>${ln(b.bank)}` : ''}</td><td class="sign"><b>for ${esc(b.name)}</b><span>Authorised Signatory</span></td></tr></tbody></table>
+  <p class="end">This is a Computer Generated Invoice</p>
+</div></body></html>`);
+    w.document.close();
+    setTimeout(() => { try { w.focus(); w.print(); } catch (e) { /* the button in the page still works */ } }, 300);
+    return true;
+  }
+
   // Call straight from a click (the report opens in a new tab, which browsers only allow from a click).
   // opts.photoUrl turns a stored photo into an address; opts.client is the client's name for the cover.
   function pdf(projects, opts = {}) {
@@ -303,8 +367,9 @@
     if (!w) return false;
     const photo = src => abs(opts.photoUrl ? opts.photoUrl(src) : src);
     // an Invoice column (the attached file's name), only when a row of that table has one
-    const hasInv = rows => rows.some(p => p.inv && p.inv.file);
-    const invCol = rows => (hasInv(rows) ? ['Invoice'] : []), invOf = (rows, p) => (hasInv(rows) ? [p.inv && p.inv.file ? esc(p.inv.fname || 'Attached') : '–'] : []);
+    const invName = p => [p.bill && `No. ${p.bill.no}`, p.inv && p.inv.file && (p.inv.fname || 'Attached')].filter(Boolean).join(', ');
+    const hasInv = rows => rows.some(invName);
+    const invCol = rows => (hasInv(rows) ? ['Invoice'] : []), invOf = (rows, p) => (hasInv(rows) ? [esc(invName(p)) || '–'] : []);
     // the status, and under it each part received with the balance after it
     const payText = p => [p.full ? `Paid${p.paid ? ` ${fmtDate(p.paid)}` : ''}` : esc(p.got ? `Part paid, ${p.status.toLowerCase()}` : p.status), ...p.rows.map(r => `${r.date ? `${fmtDate(r.date)}: ` : ''}${rupees(r.amt)} received, balance ${rupees(r.left)}`)].join('<br>');
     // design fee and vendor tables, with a totals row and paid / balance
@@ -393,7 +458,7 @@
     const X = window.XLSX;
     const D = s => (s ? day(s) : null);
     const recs = p => p.rows.map(r => `${r.date ? `${fmtDate(r.date)}: ` : ''}${Math.round(r.amt)}, balance ${Math.round(r.left)}`).join('; ');
-    const inv = p => (p.inv && p.inv.file ? p.inv.fname || "Attached" : "");
+    const inv = p => [p.bill && `No. ${p.bill.no}`, p.inv && p.inv.file && (p.inv.fname || 'Attached')].filter(Boolean).join(', ');
     const ms = projects.map(summary);
     const sheets = {
       Summary: [['Project', 'Type', 'Location', 'Client', 'Project lead', 'Handover', 'Last updated', 'Progress %', 'Contract value (₹)', 'GST %', 'Total with GST (₹)', 'Paid (₹)', 'Balance (₹)', 'Due now (₹)'],
@@ -448,5 +513,5 @@
   // the spreadsheet tool, for reading an uploaded Excel file (the staff page's BOQ upload)
   const xlsx = () => loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js').then(() => window.XLSX);
 
-  window.UASReport = { pdf, workOrder, orderSums, lineAmt, excel, drawingsZip, size, xlsx };
+  window.UASReport = { pdf, invoice, billSums, STATES, workOrder, orderSums, lineAmt, excel, drawingsZip, size, xlsx };
 })();
