@@ -109,8 +109,11 @@
   const dayDiff = d => Math.round((new Date(d + 'T00:00:00') - new Date(todayISO + 'T00:00:00')) / 864e5);
   const clientDues = pr => {
     const t = totals(pr), gp = t.gstPct, P = pr.project || {}, fee = Math.max(0, +P.designFee || 0), feeGst = Math.max(0, +P.designGst || 0);
-    const one = (p, base, g, seg, label) => ({ pr, seg, due: p.due, paid: p.paid, who: P.client || '', what: [label, p.milestone].filter(Boolean).join(': '),
-      total: base * (1 + (p.noGst ? 0 : g) / 100) * (+p.pct || 0) / 100 });
+    // total = what is still to come in: a stage received in parts counts only its balance
+    const one = (p, base, g, seg, label) => {
+      const s = window.portalPay(p, base * (1 + (p.noGst ? 0 : g) / 100) * (+p.pct || 0) / 100);
+      return { pr, seg, due: p.due, paid: s.full, who: P.client || '', what: [label, p.milestone].filter(Boolean).join(': ') + (s.got && s.left ? ' (balance)' : ''), total: s.left };
+    };
     return [...(pr.payments || []).map(p => one(p, t.payBase, gp, 'contract', '')), ...(pr.designPays || []).map(p => one(p, fee, feeGst, 'design', 'Design fee'))];
   };
   const vendorDues = pr => (pr.vendorPays || []).map(v => ({ pr, seg: 'vendors', due: v.due, paid: v.paid, who: v.vendor || '', what: v.work || '', total: vendorRow(v).total }));
@@ -453,7 +456,7 @@
   const samePct = (a, b) => Math.abs((+a || 0) - b) < 1e-6; // shares worked out from amounts can be off in the last decimals
   // still exactly one of the usual schedules, with no dates entered: safe to swap for another type's
   const isUsualSchedule = ps => !ps.length || Object.values(PAY_TEMPLATES).some(t => t.length === ps.length &&
-    t.every(([m, pct], i) => ps[i].milestone === m && samePct(ps[i].pct, pct) && !ps[i].due && !ps[i].paid));
+    t.every(([m, pct], i) => ps[i].milestone === m && samePct(ps[i].pct, pct) && !ps[i].due && !ps[i].paid && !(ps[i].recs || []).length));
   const sameAsUsual = (ps, type) => {
     const t = PAY_TEMPLATES[type];
     return !!t && t.length === ps.length && t.every(([m, pct], i) => ps[i].milestone === m && samePct(ps[i].pct, pct));
@@ -1026,7 +1029,22 @@
     });
     put(`${key}-pct`, `${pct2(sum.pct)}%`); put(`${key}-sumPct`, `${pct2(sum.pct)}%`);
     put(`${key}-sumAmt`, rupees(sum.base)); put(`${key}-sumGst`, rupees(sum.gst)); put(`${key}-sumTot`, rupees(sum.total));
+    showReceipts(key);
     const w = $(`${key}-warn`); if (w) w.hidden = pctOk(sum.pct) || byAmount(key);
+  }
+  // money received against a stage: in one go (p.paid, a date), or in parts (p.recs = [{ date, amt }]); see portalPay
+  const balText = s => s.over ? `<b class="ad-over">${rupees(s.over)} more than this stage</b>` : s.left ? `Balance receivable <b>${rupees(s.left)}</b>` : '<b class="ad-ok"><i class="fa-solid fa-circle-check"></i> Fully received</b>';
+  const gotCell = s => `<span class="ad-got-cell">Balance <b>${rupees(s.left)}</b><small>Received ${rupees(s.got)}</small></span>`;
+  // after an amount or date changes: every receipt's balance, the stage's own balance, and the totals above the table
+  function showReceipts(key) {
+    const all = cur[key].map(p => window.portalPay(p, payRow(key, p).total));
+    all.forEach((s, i) => {
+      s.rows.forEach((r, j) => { const e = document.querySelector(`[data-calc="rc-${key}-${i}-${j}"]`); if (e) e.innerHTML = balText(r); });
+      const c = document.querySelector(`[data-calc="got-${key}-${i}"]`), b = document.querySelector(`[data-paidtoday="${key}:${i}"]`), part = document.querySelector(`.ad-part[data-addrec="${key}:${i}"]`);
+      if (c) c.innerHTML = gotCell(s);
+      if (b) b.hidden = s.full; if (part) part.hidden = s.full;
+    });
+    put(`${key}-gotSum`, rupees(all.reduce((t, s) => t + s.got, 0))); put(`${key}-leftSum`, rupees(all.reduce((t, s) => t + s.left, 0)));
   }
   // the names the studio bills in, for each design fee stage (p.billTo). The first is the usual one: a stage without billTo is billed in it
   const BILL_NAMES = ['Urban Arch Studio', 'Urban Creations', 'Utkarsh Raipat'];
@@ -1038,10 +1056,13 @@
     if (last >= 0 && Math.abs((+before || 0) - list[last].pct) > 1e-9) setDirty(true);
     const sum = list.reduce((s, p) => s + (+p.pct || 0), 0), rows = list.map(p => payRow(key, p)), S = k => rows.reduce((s, r) => s + r[k], 0);
     const am = byAmount(key), bills = key === 'designPays';
+    list.forEach(p => { if (p.recs && p.recs.length > 1) p.recs.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999')); });
+    const pay = list.map((p, i) => window.portalPay(p, rows[i].total)), P = k => pay.reduce((s, x) => s + x[k], 0);
     const lock = ' readonly tabindex="-1" title="The last one is what is left of the total"', pctLock = ' readonly tabindex="-1" title="Worked out from the amounts"';
     return `
       <p class="ad-warn" id="${key}-warn"${pctOk(sum) || !list.length || am ? ' hidden' : ''}><i class="fa-solid fa-circle-exclamation"></i><span>The shares add up to <b data-calc="${key}-pct">${pct2(sum)}%</b>; they should add up to 100%.</span></p>
-      ${list.length ? `<div class="ad-table-wrap"><table class="ad-table ad-pay${bills ? ' ad-df' : ''}">
+      ${list.length ? `<div class="ad-form ad-fee ad-got"><div class="pt-field"><span>Received so far</span><b class="ad-fee-total" data-calc="${key}-gotSum">${rupees(P('got'))}</b></div><div class="pt-field"><span>Balance receivable</span><b class="ad-fee-total" data-calc="${key}-leftSum">${rupees(P('left'))}</b></div></div>
+      <div class="ad-table-wrap"><table class="ad-table ad-pay${bills ? ' ad-df' : ''}">
         <thead><tr><th>${key === 'payments' ? 'Milestone' : 'Stage'}</th><th class="n">Share %</th><th class="n">Amount (₹)</th><th class="n">GST${gp ? ` ${gp}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Received on</th>${bills ? '<th>Billed to</th>' : ''}<th>Invoice</th><th></th></tr></thead>
         <tbody>${list.map((p, i) => { const k = `${key}:${i}`; return `
           <tr>
@@ -1051,15 +1072,22 @@
             <td class="calc" data-l="GST${gp ? ` ${gp}%` : ''}"><label class="ad-gst-tick" title="Charge GST on this ${word}"><input type="checkbox" data-py="${k}:gst"${p.noGst ? '' : ' checked'} aria-label="GST on ${esc(p.milestone || `this ${word}`)}"><span data-calc="${key}-g${i}">${rupees(rows[i].gst)}</span></label></td>
             <td class="calc" data-l="Total"><b data-calc="${key}-t${i}">${rupees(rows[i].total)}</b></td>
             <td data-l="Due date"><input type="date" data-py="${k}:due" value="${esc(p.due || '')}" aria-label="Due date"></td>
-            <td data-l="Received on"><input type="date" data-py="${k}:paid" value="${esc(p.paid || '')}" aria-label="Date received"></td>${bills ? `
+            <td data-l="${pay[i].rows.length ? 'Received' : 'Received on'}">${pay[i].rows.length ? `<div data-calc="got-${key}-${i}">${gotCell(pay[i])}</div>` : `<input type="date" data-py="${k}:paid" value="${esc(p.paid || '')}" aria-label="Date received"><button class="ad-part" data-addrec="${k}" type="button"${p.paid ? ' hidden' : ''}>+ Part payment</button>`}</td>${bills ? `
             <td class="wide" data-l="Billed to"><select class="w-bill" data-py="${k}:billTo" aria-label="Billed to, for ${esc(p.milestone || `this ${word}`)}">${BILL_NAMES.map((n, j) => `<option value="${j ? n : ''}"${(p.billTo || '') === (j ? n : '') ? ' selected' : ''}>${n}</option>`).join('')}</select></td>` : ''}
             <td class="ad-center" data-l="Invoice">${invCell(key, i, p)}</td>
             <td class="btns"><div class="ad-row-btns">
-              <button class="ad-btn ghost small" data-paidtoday="${k}" type="button"${p.paid ? ' hidden' : ''}>Received today</button>
+              <button class="ad-btn ghost small" data-paidtoday="${k}" type="button" title="${pay[i].rows.length ? 'The balance' : 'The whole amount'} was received today"${pay[i].full ? ' hidden' : ''}>Received today</button>
               ${am ? moveBtns(`data-pmove="${k}`, i, list.length, word) : i < last ? moveBtns(`data-pmove="${k}`, i, last, word) : ''}
               <button class="ad-icon del" data-delpay="${k}" type="button" aria-label="Delete ${word}"><i class="fa-solid fa-trash"></i></button>
             </div></td>
-          </tr>`; }).join('')}
+          </tr>${pay[i].rows.length ? `
+          <tr class="ad-recs"><td class="wide" colspan="${bills ? 10 : 9}">${pay[i].rows.map((r, j) => `
+            <div class="ad-rec"><span class="ad-rec-n">Receipt ${j + 1}</span>
+              <input type="date" data-rc="${k}:${j}:date" value="${esc(r.date || '')}" aria-label="Receipt ${j + 1}, date">
+              <input type="number" inputmode="numeric" min="0" step="any" data-rc="${k}:${j}:amt" value="${r.amt || ''}" placeholder="Amount (₹)" aria-label="Receipt ${j + 1}, amount received in rupees, with GST">
+              <span class="ad-rec-bal" data-calc="rc-${key}-${i}-${j}">${balText(r)}</span>
+              <button class="ad-icon del" data-delrec="${k}:${j}" type="button" aria-label="Delete receipt ${j + 1}"><i class="fa-solid fa-trash"></i></button></div>`).join('')}
+            <button class="ad-btn ghost small ad-add" data-addrec="${k}" type="button"><i class="fa-solid fa-plus"></i> Add receipt</button></td></tr>` : ''}`; }).join('')}
         </tbody>
         <tfoot><tr class="ad-foot"><td>Total</td><td class="calc" data-l="Share" data-calc="${key}-sumPct">${pct2(sum)}%</td><td class="calc" data-l="Before GST" data-calc="${key}-sumAmt">${rupees(S('base'))}</td><td class="calc" data-l="GST" data-calc="${key}-sumGst">${rupees(S('gst'))}</td><td class="calc" data-l="With GST"><b data-calc="${key}-sumTot">${rupees(S('total'))}</b></td><td colspan="${bills ? 5 : 4}"></td></tr></tfoot></table></div>` : `<p class="pt-empty">No ${word}s yet.</p>`}`;
   }
@@ -1112,7 +1140,7 @@
       ${schedBanner(t)}
       <p class="ad-hint">${t.payContract > 0
         ? `Each instalment is a share of the contract value from the BOQ (${rupees(t.payContract)}${t.gstPct ? `, plus ${t.gstPct}% GST = ${rupees(t.payContract * (1 + t.gstPct / 100))}` : ''}). Type either the share or the amount before GST. The last instalment can't be typed: it is always what is left, so the total tallies.`
-        : `This project has no BOQ yet, so type each instalment's amount before GST, the last one too. The contract value is their total, and the shares are worked out for you. Once a BOQ is added, the instalments become the same shares of the BOQ value.`} Untick GST on an instalment that is paid without GST. Enter the date when a payment is received, and attach its invoice with the clip (PDF or photo); the client can open it once you Save.</p>
+        : `This project has no BOQ yet, so type each instalment's amount before GST, the last one too. The contract value is their total, and the shares are worked out for you. Once a BOQ is added, the instalments become the same shares of the BOQ value.`} Untick GST on an instalment that is paid without GST. Enter the date when a payment is received; if it comes in parts, press “Part payment” and add each amount (with GST) as it comes, and the balance is worked out after each one. Attach its invoice with the clip (PDF or photo); the client can open it once you Save.</p>
       <div class="ad-form ad-fee">
         <label class="pt-field"><span>GST on contract (%)</span><input type="number" min="0" max="100" step="any" data-gst value="${t.gstPct || ''}" placeholder="e.g. 18"></label>
         <p class="ad-hint">The same GST as on the BOQ tab: changing it here changes it there too.</p>
@@ -1127,7 +1155,7 @@
     else if (paySeg === 'design') {
       const fee = SCHED.designPays.base(), dg = SCHED.designPays.gstPct();
       body = `
-      <p class="ad-hint">The design fee is separate from the BOQ. Type the fee before GST, then split it into stages by share or amount, as with the contract. The client sees it in its own section. “Billed to” is the name you bill that stage in; it is for the studio only and isn't shown to the client. Leave the fee empty if this project has no separate design fee.</p>
+      <p class="ad-hint">The design fee is separate from the BOQ. Type the fee before GST, then split it into stages by share or amount, as with the contract. The client sees it in its own section. If a stage is paid in parts, press “Part payment” and add each amount (with GST) as it comes; the balance is worked out after each one, and the client sees it too. “Billed to” is the name you bill that stage in; it is for the studio only and isn't shown to the client. Leave the fee empty if this project has no separate design fee.</p>
       <div class="ad-form ad-fee">
         <label class="pt-field"><span>Design fee before GST (₹)</span><input type="number" min="0" step="1" data-df="designFee" value="${fee || ''}" placeholder="e.g. 300000"></label>
         <label class="pt-field"><span>GST on design fee (%)</span><input type="number" min="0" max="100" step="any" data-df="designGst" value="${dg || ''}" placeholder="e.g. 18"></label>
@@ -2187,7 +2215,12 @@
       else p[f] = f === 'pct' ? (v === '' ? 0 : +v) : (v || (f === 'milestone' ? '' : null));
       if (f === 'pct' && key === 'payments') p.amt = SCHED.payments.base() * (+p.pct || 0) / 100; // a typed share fixes the amount it is today
       if (f === 'pct' || f === 'amt' || f === 'gst') balancePays(key, el);
-      if (f === 'paid') { const b = document.querySelector(`[data-paidtoday="${key}:${i}"]`); if (b) b.hidden = !!p.paid; }
+      if (f === 'paid') showReceipts(key);
+    }
+    else if (el.dataset.rc) {
+      const [key, i, j, f] = el.dataset.rc.split(':');
+      cur[key][+i].recs[+j][f] = f === 'amt' ? Math.max(0, +v || 0) : v || null;
+      showReceipts(key);
     }
     else if (el.dataset.df) {
       cur.project[el.dataset.df] = v === '' ? null : Math.max(0, +v || 0);
@@ -2302,7 +2335,19 @@
     else if (d.payseg) { paySeg = d.payseg; renderEditor(); }
     else if (d.addpay) restructure(() => cur[d.addpay].push({ milestone: '', pct: 0, due: null, paid: null })); // the new last row takes what is left
     else if (b.id === 'designTemplate') restructure(() => { cur.designPays = DESIGN_TEMPLATE.map(([milestone, pct]) => ({ milestone, pct, due: null, paid: null })); });
-    else if (d.paidtoday) { const [key, i] = d.paidtoday.split(':'); restructure(() => { cur[key][+i].paid = todayISO; }); }
+    else if (d.paidtoday) { // the whole amount, or what is left of a stage received in parts
+      const [key, i] = d.paidtoday.split(':'), p = cur[key][+i], left = window.portalPay(p, payRow(key, p).total).left;
+      restructure(() => { if ((p.recs || []).length) { p.recs = p.recs.filter(r => +r.amt > 0); p.recs.push({ date: todayISO, amt: Math.round(left) }); } else p.paid = todayISO; });
+    }
+    else if (d.addrec) {
+      const [key, i] = d.addrec.split(':'), p = cur[key][+i];
+      restructure(() => { p.recs = [...(p.recs || []), { date: todayISO, amt: 0 }]; p.paid = null; });
+      const L = document.querySelectorAll(`[data-rc^="${key}:${i}:"][data-rc$=":amt"]`); ([...L].find(x => !x.value) || L[L.length - 1])?.focus();
+    }
+    else if (d.delrec) {
+      const [key, i, j] = d.delrec.split(':'), p = cur[key][+i];
+      if (!(+p.recs[+j].amt > 0) || confirm('Delete this receipt?')) restructure(() => { p.recs.splice(+j, 1); if (!p.recs.length) delete p.recs; });
+    }
     else if (d.delpay) { const [key, i] = d.delpay.split(':'); if (confirm(`Delete this ${SCHED[key].word}?`)) restructure(() => cur[key].splice(+i, 1)); }
     // move an instalment; the last one (what is left of the total) stays last unless the amounts are all typed
     else if (d.pmove) restructure(() => { const [key, i, s] = d.pmove.split(':'); swap(cur[key], +i, +i + +s); });

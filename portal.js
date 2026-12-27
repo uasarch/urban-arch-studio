@@ -47,7 +47,9 @@
     const contract = groups.reduce((s, g) => s + g.amount, 0);
     const overall = contract ? groups.reduce((s, g) => s + g.amount * g.done / 100, 0) / contract * 100 : 0;
     const gstPct = Math.max(0, +((pr.project || {}).gst) || 0), gst = contract * gstPct / 100, total = contract + gst; // payments are shares of the total with GST
-    const statusOf = p => (p.paid ? 'paid' : p.due && day(p.due) < TODAY ? 'overdue' : p.due && daysBetween(TODAY, day(p.due)) <= 30 ? 'due' : 'upcoming');
+    const statusOf = p => (p.full ? 'paid' : p.due && day(p.due) < TODAY ? 'overdue' : p.due && daysBetween(TODAY, day(p.due)) <= 30 ? 'due' : 'upcoming');
+    // what has been received against it, in one go or in parts (portalPay): got, left, full, rows
+    const withPay = (p, base, gst) => { const amount = base + gst, x = { ...p, base, gst, amount, ...window.portalPay(p, amount) }; return { ...x, status: statusOf(x) }; };
     // instalments are shares of the BOQ value; a project without a BOQ has typed amounts (amt), and its total is their sum
     // while the BOQ awaits approval they follow the studio's latest BOQ (a tentative schedule); see portalBoq.payState
     window.portalBoq.off = !!DATA.approvalsOff;
@@ -57,26 +59,26 @@
     const srcBoq = payState.state === 'tentative' && pr.boqDraft ? payState.boq.map((g, gi) => ({ group: g.group || 'Items', gi, items: window.portalBoq.rows(g) })).filter(x => x.items.length) : null;
     const payBase = pc > 0 ? pc : (pr.payments || []).reduce((s, p) => s + Math.max(0, +p.amt || 0), 0), payGst = payBase * gstPct / 100;
     const pays = (pr.payments || []).map(p => {
-      const f = (+p.pct || 0) / 100, base = payBase * f, pgst = p.noGst ? 0 : payGst * f, amount = base + pgst;
-      return { ...p, base, gst: pgst, amount, status: statusOf(p) };
+      const f = (+p.pct || 0) / 100, base = payBase * f, pgst = p.noGst ? 0 : payGst * f;
+      return withPay(p, base, pgst);
     }).map((p, i) => ({ ...p, src: `payments:${i}` }));
     // the design fee: a lump sum of its own, split into stages; and the vendor payments the studio chose to show
     const P0 = pr.project || {}, fee = Math.max(0, +P0.designFee || 0), feeGstPct = Math.max(0, +P0.designGst || 0);
     const design = fee ? (pr.designPays || []).map(p => {
       const base = fee * (+p.pct || 0) / 100, g = p.noGst ? 0 : base * feeGstPct / 100;
-      return { ...p, base, gst: g, amount: base + g, status: statusOf(p) };
+      return withPay(p, base, g);
     }).map((p, i) => ({ ...p, src: `designPays:${i}` })) : [];
     const vendors = (pr.vendorPays || []).map((v, i) => ({ ...v, src: `vendorPays:${i}` })).filter(v => v.show).map(v => {
       const base = Math.max(0, +v.amount || 0), g = base * Math.max(0, +v.gst || 0) / 100;
-      return { ...v, milestone: [v.vendor, v.work].filter(Boolean).join(' · ') || 'Vendor', gstPct: Math.max(0, +v.gst || 0), base, gst: g, amount: base + g, status: statusOf(v) };
+      return { ...withPay(v, base, g), milestone: [v.vendor, v.work].filter(Boolean).join(' · ') || 'Vendor', gstPct: Math.max(0, +v.gst || 0) };
     }).reverse().sort((a, b) => (b.paid || b.due || '9999-99-99').localeCompare(a.paid || a.due || '9999-99-99')); // newest first, by date paid, or due until then; no date on top (as on the staff page)
     const payTotal = payBase + payGst * (1 - pays.filter(p => p.noGst).reduce((s, p) => s + (+p.pct || 0), 0) / 100); // what the client pays
-    const paid = pays.filter(p => p.status === 'paid').reduce((s, p) => s + p.amount, 0);
+    const paid = pays.reduce((s, p) => s + p.got, 0);
     const isDue = p => p.status === 'overdue' || p.status === 'due';
-    const cDueAmt = pays.filter(isDue).reduce((s, p) => s + p.amount, 0); // the contract's part, for its payment bar
+    const cDueAmt = pays.filter(isDue).reduce((s, p) => s + p.left, 0); // the contract's part, for its payment bar
     // everything due now: contract instalments, design fee stages and shown vendor payments
     const dueNow = [...pays.filter(isDue), ...design.filter(isDue).map(p => ({ ...p, milestone: `Design fee: ${p.milestone}` })), ...vendors.filter(isDue).map(p => ({ ...p, milestone: `Vendor: ${p.milestone}` }))];
-    const dueAmt = dueNow.reduce((s, p) => s + p.amount, 0);
+    const dueAmt = dueNow.reduce((s, p) => s + p.left, 0);
     const stages = (pr.stages || []).filter(s => s.planned && s.planned[0] && s.planned[1]).map(s => {
       const [ps, pe] = s.planned.map(day), [as, ae] = (s.actual || []).map(day);
       const progress = +s.progress || 0;
@@ -102,11 +104,13 @@
     upcoming: chip('idle', 'fa-circle', 'Upcoming')
   }[s.status]);
   const payChip = p => ({
-    paid: chip('good', 'fa-circle-check', `Paid ${shortDate(p.paid)}`),
+    paid: chip('good', 'fa-circle-check', p.paid ? `Paid ${shortDate(p.paid)}` : 'Paid'),
     overdue: chip('bad', 'fa-circle-exclamation', `Overdue ${daysBetween(day(p.due), TODAY)} days`),
     due: chip('warn', 'fa-clock', 'Due soon'),
-    upcoming: chip('idle', 'fa-circle', 'Upcoming')
+    upcoming: chip('idle', p.got ? 'fa-circle-half-stroke' : 'fa-circle', p.got ? 'Part paid' : 'Upcoming')
   }[p.status]);
+  // each part received, with the balance after it
+  const payRecs = p => p.rows.map(r => `<small class="pay-rec">${r.date ? `${fmtDate(r.date)}: ` : ''}${rupees(r.amt)} received · Balance <b>${rupees(r.left)}</b></small>`).join('');
   const empty = text => `<p class="pt-empty">${esc(text)}</p>`;
 
   /* ---------- Render ---------- */
@@ -278,11 +282,11 @@
       <thead><tr><th>${first}</th>${share ? '<th class="n">Share</th>' : ''}<th class="n">Amount</th><th class="n">${gstHead}</th><th class="n">Total</th><th>Due date</th><th>Status</th>${hasInv(rows) ? '<th>Invoice</th>' : ''}</tr></thead>
       <tbody>${rows.map(p => `
         <tr><td class="strong">${esc(p.milestone)}</td>${share ? `<td class="n">${+(+p.pct || 0).toFixed(2)}%</td>` : ''}<td class="n">${rupees(p.base)}</td><td class="n">${p.gst ? rupees(p.gst) : 'No GST'}${!share && p.gstPct ? `<small class="muted"> (${+p.gstPct.toFixed(2)}%)</small>` : ''}</td><td class="n strong">${rupees(p.amount)}</td>
-        <td>${fmtDate(p.due) || '–'}</td><td>${payChip(p)}</td>${hasInv(rows) ? invTd(p) : ''}</tr>`).join('')}
+        <td>${fmtDate(p.due) || '–'}</td><td>${payChip(p)}${payRecs(p)}</td>${hasInv(rows) ? invTd(p) : ''}</tr>`).join('')}
       </tbody>
       <tfoot><tr class="pay-foot"><td class="strong">Total</td>${share ? `<td class="n">${+rows.reduce((s, p) => s + (+p.pct || 0), 0).toFixed(2)}%</td>` : ''}<td class="n">${rupees(rows.reduce((s, p) => s + p.base, 0))}</td><td class="n">${rupees(rows.reduce((s, p) => s + p.gst, 0))}</td><td class="n strong">${rupees(rows.reduce((s, p) => s + p.amount, 0))}</td><td colspan="${hasInv(rows) ? 3 : 2}"></td></tr></tfoot>
     </table></div>`;
-    const paidOf = rows => rows.filter(p => p.status === 'paid').reduce((s, p) => s + p.amount, 0), sumOf = rows => rows.reduce((s, p) => s + p.amount, 0);
+    const paidOf = rows => rows.reduce((s, p) => s + p.got, 0), sumOf = rows => rows.reduce((s, p) => s + p.amount, 0);
     const subSum = rows => `<p class="pay-sub-sum">Paid <b>${rupees(paidOf(rows))}</b> of ${rupees(sumOf(rows))} · Balance <b>${rupees(sumOf(rows) - paidOf(rows))}</b></p>`;
     // the boxes and the bar over a schedule: its value, paid so far, balance. The contract and the design fee both use it
     const payBoxes = (label, total, paid, due) => {
@@ -304,7 +308,7 @@
     // the whole fee with GST, less the GST of the stages marked as having none
     const feeTotal = fee + fee * feeGstPct / 100 * (1 - design.filter(p => p.noGst).reduce((s, p) => s + (+p.pct || 0), 0) / 100);
     $('designPay').innerHTML = design.length ? `<h3 class="pay-h">Design fee</h3>
-      <div class="pay-sum">${payBoxes(`Design fee${feeGstPct ? ' with GST' : ''}`, feeTotal, paidOf(design), sumOf(design.filter(p => p.status === 'overdue' || p.status === 'due')))}</div>${payTable(design, 'Stage', feeGstPct ? `GST ${feeGstPct}%` : 'GST', true)}` : '';
+      <div class="pay-sum">${payBoxes(`Design fee${feeGstPct ? ' with GST' : ''}`, feeTotal, paidOf(design), design.filter(p => p.status === 'overdue' || p.status === 'due').reduce((s, p) => s + p.left, 0))}</div>${payTable(design, 'Stage', feeGstPct ? `GST ${feeGstPct}%` : 'GST', true)}` : '';
     $('vendorPay').innerHTML = vendors.length ? `<h3 class="pay-h">Payments to vendors</h3>
       <p class="pay-note">Paid directly to these vendors, apart from the contract.</p>${payTable(vendors, 'Vendor', 'GST', false)}${subSum(vendors)}` : '';
     const anyPay = pays.length || design.length || vendors.length;
@@ -326,7 +330,7 @@
       <thead><tr><th>Milestone</th><th class="n">Share</th><th class="n">Amount</th><th class="n">GST${gstPct ? ` ${gstPct}%` : ''}</th><th class="n">Total</th><th>Due date</th><th>Status</th>${hasInv(pays) ? '<th>Invoice</th>' : ''}</tr></thead>
       <tbody>${pays.map((p, k) => `
         <tr id="py-${k}"><td class="strong">${esc(p.milestone)}</td><td class="n">${+(+p.pct || 0).toFixed(2)}%</td><td class="n">${rupees(p.base)}</td><td class="n">${p.noGst ? 'No GST' : rupees(p.gst)}</td><td class="n strong">${rupees(p.amount)}</td>
-        <td>${fmtDate(p.due)}</td><td>${payChip(p)}</td>${hasInv(pays) ? invTd(p) : ''}</tr>`).join('')}
+        <td>${fmtDate(p.due)}</td><td>${payChip(p)}${payRecs(p)}</td>${hasInv(pays) ? invTd(p) : ''}</tr>`).join('')}
       </tbody>
       <tfoot><tr class="pay-foot"><td class="strong">Total</td><td class="n">${+sumPct.toFixed(2)}%</td><td class="n">${rupees(pays.reduce((s, p) => s + p.base, 0))}</td><td class="n">${rupees(pays.reduce((s, p) => s + p.gst, 0))}</td><td class="n strong">${rupees(pays.reduce((s, p) => s + p.amount, 0))}</td><td colspan="${hasInv(pays) ? 3 : 2}"></td></tr></tfoot>`;
 
@@ -1105,9 +1109,9 @@
     // Something specific named in the question
     if (mile && moneyQ && (!stage || mile.n >= stage.n)) {
       const p = mile.x;
-      const st = { paid: `Paid on ${fmtDate(p.paid)}.`, overdue: `Due ${fmtDate(p.due)}, now ${daysBetween(day(p.due), TODAY)} days overdue.`, due: `Due ${fmtDate(p.due)} (${inDays(daysBetween(TODAY, day(p.due)))}).`, upcoming: p.due ? `Expected around ${fmtDate(p.due)}.` : 'Date to be confirmed.' }[p.status];
+      const st = { paid: p.paid ? `Paid on ${fmtDate(p.paid)}.` : 'Paid.', overdue: `Due ${fmtDate(p.due)}, now ${daysBetween(day(p.due), TODAY)} days overdue.`, due: `Due ${fmtDate(p.due)} (${inDays(daysBetween(TODAY, day(p.due)))}).`, upcoming: p.due ? `Expected around ${fmtDate(p.due)}.` : 'Date to be confirmed.' }[p.status];
       return {
-        html: `<p><b>${esc(p.milestone)}</b> ${payChip(p)}</p><p>${+(+p.pct || 0).toFixed(2)}% of the contract: <b>${rupees(p.amount)}</b>. ${st}</p>${jumpBtn(`#py-${mile.k}`, 'Show in payments')}`,
+        html: `<p><b>${esc(p.milestone)}</b> ${payChip(p)}</p><p>${+(+p.pct || 0).toFixed(2)}% of the contract: <b>${rupees(p.amount)}</b>. ${st}${p.got && p.left ? ` ${rupees(p.got)} received so far, balance <b>${rupees(p.left)}</b>.` : ''}</p>${jumpBtn(`#py-${mile.k}`, 'Show in payments')}`,
         chips: ['How much do I owe?', 'What have I paid so far?', 'What is next?']
       };
     }
@@ -1135,10 +1139,10 @@
     // General topics
     if (t === 'paid') {
       if (!pays.length) return notYet('payment schedule');
-      const done = pays.filter(p => p.status === 'paid');
+      const done = pays.filter(p => p.got > 0);
       return {
         html: `<p>You have paid <b>${rupees(paid)}</b> of ${rupees(payTotal)}${gstPct ? ' (with GST)' : ''} (${payTotal ? Math.round(paid / payTotal * 100) : 0}%).</p>
-          ${done.length ? `<ul class="ask-list">${done.map(p => `<li><span>${esc(p.milestone)}<small>${fmtDate(p.paid)}</small></span><b>${rupees(p.amount)}</b></li>`).join('')}</ul>` : ''}
+          ${done.length ? `<ul class="ask-list">${done.map(p => `<li><span>${esc(p.milestone)}<small>${p.full ? fmtDate(p.paid) : `Part paid, balance ${rupees(p.left)}`}</small></span><b>${rupees(p.got)}</b></li>`).join('')}</ul>` : ''}
           ${dueAmt ? `<p class="ask-sub">${rupees(dueAmt)} is due now.</p>` : ''}
           ${tentNote}${jumpBtn('#payments', 'Show payments')}`,
         chips: ['How much do I owe?', 'When is the next payment?', 'What is the total cost?']
@@ -1150,11 +1154,11 @@
       return {
         html: dueNow.length
           ? `<p>You have <b>${rupees(dueAmt)}</b> due now:</p>
-            <ul class="ask-list">${dueNow.map(p => `<li><span>${esc(p.milestone)}<small>${p.status === 'overdue' ? `Overdue by ${daysBetween(day(p.due), TODAY)} days` : `Due ${fmtDate(p.due)}`}</small></span><b>${rupees(p.amount)}</b></li>`).join('')}</ul>
+            <ul class="ask-list">${dueNow.map(p => `<li><span>${esc(p.milestone)}<small>${p.status === 'overdue' ? `Overdue by ${daysBetween(day(p.due), TODAY)} days` : `Due ${fmtDate(p.due)}`}</small></span><b>${rupees(p.left)}</b></li>`).join('')}</ul>
             <p class="ask-sub">Paid so far: ${rupees(paid)} of ${rupees(payTotal)}.${next ? ` After that: ${rupees(next.amount)} at “${esc(next.milestone)}”${next.due ? `, around ${fmtDate(next.due)}` : ''}.` : ''}</p>
             ${tentNote}${jumpBtn('#payments', 'Show payments')}
             ${waBtn(`I'd like to talk about the payment for "${dueNow[0].milestone}".`, 'Message the studio about this payment')}`
-          : `<p>Nothing is due right now.</p><p class="ask-sub">Paid so far: ${rupees(paid)} of ${rupees(payTotal)}.${next ? ` Next: ${rupees(next.amount)} at “${esc(next.milestone)}”${next.due ? `, around ${fmtDate(next.due)}` : ''}.` : ''}</p>${tentNote}${jumpBtn('#payments', 'Show payments')}`,
+          : `<p>Nothing is due right now.</p><p class="ask-sub">Paid so far: ${rupees(paid)} of ${rupees(payTotal)}.${next ? ` Next: ${rupees(next.left)} at “${esc(next.milestone)}”${next.due ? `, around ${fmtDate(next.due)}` : ''}.` : ''}</p>${tentNote}${jumpBtn('#payments', 'Show payments')}`,
         chips: ['What have I paid so far?', 'What is the total cost?', 'What is next?']
       };
     }
@@ -1189,7 +1193,7 @@
       return {
         html: `${active.length ? `<p><b>Now on site</b></p>${active.map(x => `${bar(x.progress, x.name)}<p class="ask-sub">Planned to finish ${fmtDate(iso(x.pe))}.</p>`).join('')}` : '<p>No stage is under way right now.</p>'}
           ${soon.length ? `<p><b>Coming up</b></p><p>${soon.map(x => `${esc(x.name)}, ${x.status === 'late' ? 'due to have started' : 'starting'} ${fmtDate(iso(x.ps))}`).join('<br>')}</p>` : ''}
-          ${pay ? `<p><b>Next payment</b></p><p>${rupees(pay.amount)} for “${esc(pay.milestone)}”${pay.due ? `, ${pay.status === 'overdue' ? 'overdue since' : 'due'} ${fmtDate(pay.due)}` : ''}.</p>` : ''}
+          ${pay ? `<p><b>Next payment</b></p><p>${rupees(pay.left)} for “${esc(pay.milestone)}”${pay.due ? `, ${pay.status === 'overdue' ? 'overdue since' : 'due'} ${fmtDate(pay.due)}` : ''}.</p>` : ''}
           ${jumpBtn('#timeline', 'Show the timeline')}`,
         chips: ['Is anything delayed?', 'Show me site photos', 'When is handover?']
       };

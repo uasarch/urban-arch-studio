@@ -320,6 +320,22 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-wk-note.muted { color: var(--muted); }
 .ad-table select.w-unit { width: 108px; }
 .ad-table select.w-bill { width: 158px; }
+/* money received in parts: the receipts of a stage, under it, each with the balance after it */
+.ad-got { margin: 0 0 12px; }
+.ad-got .ad-fee-total { padding: .2rem 0; }
+.ad-part { display: block; margin-top: 4px; padding: 2px 0; border: 0; background: none; font: inherit; font-size: .82rem; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ad-part:hover { color: var(--ink); }
+.ad-part[hidden] { display: none; }
+.ad-got-cell { display: block; font-size: .92rem; white-space: nowrap; color: var(--ink); }
+.ad-got-cell small { display: block; margin-top: 2px; font-size: .82rem; color: var(--muted); }
+.ad-table tr:has(+ .ad-recs) td { border-bottom: 0; }
+.ad-table .ad-recs td { padding: 0 6px 14px; }
+.ad-rec { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding-left: 14px; border-left: 2px solid var(--line); }
+.ad-rec-n { width: 72px; font-size: .88rem; color: var(--muted); }
+.ad-table .ad-rec input[type="date"] { width: 138px; min-width: 0; }
+.ad-table .ad-rec input[type="number"] { width: 130px; }
+.ad-rec-bal { min-width: 230px; font-size: .95rem; color: var(--text); }
+.ad-rec-bal b { color: var(--ink); } .ad-rec-bal .ad-over { color: var(--bad); }
 /* design fee stages: narrower boxes, so the Billed to column fits the page too */
 @media (min-width: 761px) {
   .ad-df th { letter-spacing: .05em; }
@@ -514,6 +530,16 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
   .ad-vp tr:has(+ .ad-vp-note) { margin-bottom: 0; border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; }
   .ad-vp .ad-vp-note { border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding-top: 0; }
   .ad-vp-note textarea { font-size: 16px; }
+  .ad-pay tr:has(+ .ad-recs) { margin-bottom: 0; border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; }
+  .ad-pay .ad-recs { border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding-top: 0; }
+  .ad-pay .ad-recs td { padding: 0; }
+  .ad-rec { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 6px 8px; margin-bottom: 14px; padding-left: 10px; }
+  .ad-rec-n { grid-column: 1 / -1; width: auto; }
+  .ad-table.ad-pay .ad-rec input { width: 100%; }
+  .ad-rec-bal { grid-column: 1 / -1; min-width: 0; }
+  .ad-rec .ad-icon { grid-column: 3; grid-row: 2; }
+  .ad-part { min-height: 40px; }
+  .ad-fee.ad-got { grid-template-columns: 1fr 1fr; gap: 12px; }
   .ad-pay select.w-mode, .ad-pay select.w-bill { width: 100%; min-height: 44px; font-size: 16px; }
   .ad-pay input[type="date"] { -webkit-appearance: none; appearance: none; padding-right: .4rem; }
   .ad-pay input[type="date"]::-webkit-date-and-time-value { text-align: left; }

@@ -93,6 +93,16 @@
   };
   // off: approvals are not switched on (the pages set it from the loaded data)
   window.portalBoq = { rows: boqRows, heads: boqHeads, flat: boqFlat, diff: boqDiff, status: boqStatus, value: boqValue, when, payState, payContract, changeState, off: false };
+  // Money received against one payment of this size (with GST): received in full on one date (p.paid), or in parts,
+  // p.recs = [{ date, amt }]. rows = each receipt with the balance left after it. Under a rupee left counts as settled.
+  window.portalPay = (p, amount) => {
+    const recs = p.recs || [];
+    if (!recs.length) return { rows: [], got: p.paid ? amount : 0, left: p.paid ? 0 : amount, full: !!p.paid, paid: p.paid || null, over: 0 };
+    let got = 0;
+    const rows = recs.map(r => { got += Math.max(0, +r.amt || 0); const d = amount - got; return { date: r.date || null, amt: Math.max(0, +r.amt || 0), left: d < 1 ? 0 : d, over: d <= -1 ? -d : 0 }; });
+    const end = rows[rows.length - 1], full = got > 0 && !end.left;
+    return { rows, got, left: end.left, full, paid: full ? recs.map(r => r.date || '').sort().pop() || null : null, over: end.over };
+  };
   const boqGroup = (group, gi, items) => {
     const amount = items.reduce((s, i) => s + i.amount, 0);
     return { group, gi, items, amount, done: amount ? items.reduce((s, i) => s + i.amount * i.done / 100, 0) / amount * 100 : 0 };
@@ -113,20 +123,20 @@
     // a project without a BOQ has typed instalment amounts (amt): the payments' total is their sum
     const pc = payContract(pr); // the BOQ value the payments follow (see payState)
     const payBase = pc > 0 ? pc : (pr.payments || []).reduce((s, p) => s + Math.max(0, +p.amt || 0), 0), payGst = payBase * gstPct / 100;
+    const statusOf = p => (p.full ? 'Paid' : p.due && day(p.due) < TODAY ? 'Overdue' : p.due && daysBetween(TODAY, day(p.due)) <= 30 ? 'Due soon' : 'Upcoming');
+    const withPay = (p, base, gst) => { const amount = base + gst, x = { ...p, base, gst, amount, ...window.portalPay(p, amount) }; return { ...x, status: statusOf(x) }; };
     const pays = (pr.payments || []).map(p => {
-      const status = p.paid ? 'Paid' : p.due && day(p.due) < TODAY ? 'Overdue' : p.due && daysBetween(TODAY, day(p.due)) <= 30 ? 'Due soon' : 'Upcoming';
       const f = (+p.pct || 0) / 100, base = payBase * f, pgst = p.noGst ? 0 : payGst * f;
-      return { ...p, base, gst: pgst, amount: base + pgst, status };
+      return withPay(p, base, pgst);
     });
-    const statusOf = p => (p.paid ? 'Paid' : p.due && day(p.due) < TODAY ? 'Overdue' : p.due && daysBetween(TODAY, day(p.due)) <= 30 ? 'Due soon' : 'Upcoming');
     // the design fee (a lump sum split into stages) and the vendor payments shown to the client
     const fee = Math.max(0, +P.designFee || 0), feeGstPct = Math.max(0, +P.designGst || 0);
-    const design = fee ? (pr.designPays || []).map(p => { const base = fee * (+p.pct || 0) / 100, g = p.noGst ? 0 : base * feeGstPct / 100; return { ...p, base, gst: g, amount: base + g, status: statusOf(p) }; }) : [];
-    const vendors = (pr.vendorPays || []).filter(v => v.show).map(v => { const base = Math.max(0, +v.amount || 0), g = base * Math.max(0, +v.gst || 0) / 100; return { ...v, gstPct: Math.max(0, +v.gst || 0), base, gst: g, amount: base + g, status: statusOf(v) }; })
+    const design = fee ? (pr.designPays || []).map(p => { const base = fee * (+p.pct || 0) / 100, g = p.noGst ? 0 : base * feeGstPct / 100; return withPay(p, base, g); }) : [];
+    const vendors = (pr.vendorPays || []).filter(v => v.show).map(v => { const base = Math.max(0, +v.amount || 0), g = base * Math.max(0, +v.gst || 0) / 100; return { ...withPay(v, base, g), gstPct: Math.max(0, +v.gst || 0) }; })
       .reverse().sort((a, b) => (b.paid || b.due || '9999-99-99').localeCompare(a.paid || a.due || '9999-99-99')); // newest first, by date paid, or due until then; no date on top (as on the staff page)
     const isDue = p => p.status === 'Overdue' || p.status === 'Due soon';
-    const paid = pays.filter(p => p.status === 'Paid').reduce((s, p) => s + p.amount, 0);
-    const due = [...pays, ...design, ...vendors].filter(isDue).reduce((s, p) => s + p.amount, 0);
+    const paid = pays.reduce((s, p) => s + p.got, 0);
+    const due = [...pays, ...design, ...vendors].filter(isDue).reduce((s, p) => s + p.left, 0);
     const stages = (pr.stages || []).map(s => {
       const progress = +s.progress || 0, ps = (s.planned || [])[0], as = (s.actual || [])[0];
       const status = progress >= 100 ? 'Done' : as ? `In progress (${progress}%)` : ps && day(ps) < TODAY ? 'Not started, late' : 'Upcoming';
@@ -295,12 +305,14 @@
     // an Invoice column (the attached file's name), only when a row of that table has one
     const hasInv = rows => rows.some(p => p.inv && p.inv.file);
     const invCol = rows => (hasInv(rows) ? ['Invoice'] : []), invOf = (rows, p) => (hasInv(rows) ? [p.inv && p.inv.file ? esc(p.inv.fname || 'Attached') : '–'] : []);
+    // the status, and under it each part received with the balance after it
+    const payText = p => [p.full ? `Paid${p.paid ? ` ${fmtDate(p.paid)}` : ''}` : esc(p.got ? `Part paid, ${p.status.toLowerCase()}` : p.status), ...p.rows.map(r => `${r.date ? `${fmtDate(r.date)}: ` : ''}${rupees(r.amt)} received, balance ${rupees(r.left)}`)].join('<br>');
     // design fee and vendor tables, with a totals row and paid / balance
     const subPays = (rows, first, gstHead, share) => {
-      const T = k => rows.reduce((s, p) => s + (+p[k] || 0), 0), paidAmt = rows.filter(p => p.status === 'Paid').reduce((s, p) => s + p.amount, 0);
+      const T = k => rows.reduce((s, p) => s + (+p[k] || 0), 0), paidAmt = rows.reduce((s, p) => s + p.got, 0);
       const name = p => esc(share ? p.milestone : [p.vendor, p.work].filter(Boolean).join(' · ') || 'Vendor');
       return table([first, ...(share ? ['Share'] : []), 'Amount', gstHead, 'Total', 'Due date', 'Status', ...invCol(rows)],
-        [...rows.map(p => [`<b>${name(p)}</b>`, ...(share ? [`${+(+p.pct || 0).toFixed(2)}%`] : []), rupees(p.base), p.gst ? rupees(p.gst) : 'No GST', `<b>${rupees(p.amount)}</b>`, fmtDate(p.due) || '–', p.paid ? `Paid ${fmtDate(p.paid)}` : esc(p.status), ...invOf(rows, p)]),
+        [...rows.map(p => [`<b>${name(p)}</b>`, ...(share ? [`${+(+p.pct || 0).toFixed(2)}%`] : []), rupees(p.base), p.gst ? rupees(p.gst) : 'No GST', `<b>${rupees(p.amount)}</b>`, fmtDate(p.due) || '–', payText(p), ...invOf(rows, p)]),
           ['<b>Total</b>', ...(share ? [`<b>${+T('pct').toFixed(2)}%</b>`] : []), `<b>${rupees(T('base'))}</b>`, `<b>${rupees(T('gst'))}</b>`, `<b>${rupees(T('amount'))}</b>`, '', '', ...invOf(rows, {}).map(() => '')]],
         share ? [1, 2, 3, 4] : [1, 2, 3]) + `<p class="total"><span>Paid ${rupees(paidAmt)} · Balance</span><b>${rupees(T('amount') - paidAmt)}</b></p>`;
     };
@@ -348,7 +360,7 @@
         ${has('payments') ? `<h2>Payments${m.payState.state === 'tentative' ? ' (tentative)' : ''}</h2>
         ${m.pays.length && m.payState.state === 'tentative' ? '<p class="meta">Tentative schedule, worked out from the studio’s BOQ estimate. It becomes final once the client approves the BOQ.</p>' : ''}
         ${m.pays.length && m.payState.state === 'final' ? `<p class="meta">Final schedule, as per the BOQ the client approved on ${esc(when(m.payState.at))} (version ${esc(m.payState.version)}).</p>` : ''}
-        ${table(['Milestone', 'Share', 'Amount', m.gstPct ? `GST ${m.gstPct}%` : 'GST', 'Total', 'Due date', 'Status', ...invCol(m.pays)], [...m.pays.map(p => [`<b>${esc(p.milestone)}</b>`, `${+(+p.pct || 0).toFixed(2)}%`, rupees(p.base), p.noGst ? 'No GST' : rupees(p.gst), `<b>${rupees(p.amount)}</b>`, fmtDate(p.due) || '–', p.paid ? `Paid ${fmtDate(p.paid)}` : esc(p.status), ...invOf(m.pays, p)]),
+        ${table(['Milestone', 'Share', 'Amount', m.gstPct ? `GST ${m.gstPct}%` : 'GST', 'Total', 'Due date', 'Status', ...invCol(m.pays)], [...m.pays.map(p => [`<b>${esc(p.milestone)}</b>`, `${+(+p.pct || 0).toFixed(2)}%`, rupees(p.base), p.noGst ? 'No GST' : rupees(p.gst), `<b>${rupees(p.amount)}</b>`, fmtDate(p.due) || '–', payText(p), ...invOf(m.pays, p)]),
           ...(m.pays.length ? [(T => ['<b>Total</b>', `<b>${+T('pct').toFixed(2)}%</b>`, `<b>${rupees(T('base'))}</b>`, `<b>${rupees(T('gst'))}</b>`, `<b>${rupees(T('amount'))}</b>`, '', '', ...invOf(m.pays, {}).map(() => '')])(k => m.pays.reduce((s, p) => s + (+p[k] || 0), 0))] : [])], [1, 2, 3, 4])}
         ${m.pays.length ? `<p class="total"><span>Paid ${rupees(m.paid)} · Balance</span><b>${rupees(m.payTotal - m.paid)}</b></p>` : ''}` : ''}
         ${has('design') && m.design.length ? `<h2>Design fee</h2><p class="meta">${rupees(m.fee)}${m.feeGstPct ? ` plus ${m.feeGstPct}% GST` : ''}, paid in stages.</p>${subPays(m.design, 'Stage', m.feeGstPct ? `GST ${m.feeGstPct}%` : 'GST', true)}` : ''}
@@ -380,6 +392,7 @@
     await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
     const X = window.XLSX;
     const D = s => (s ? day(s) : null);
+    const recs = p => p.rows.map(r => `${r.date ? `${fmtDate(r.date)}: ` : ''}${Math.round(r.amt)}, balance ${Math.round(r.left)}`).join('; ');
     const inv = p => (p.inv && p.inv.file ? p.inv.fname || "Attached" : "");
     const ms = projects.map(summary);
     const sheets = {
@@ -389,10 +402,10 @@
         ...ms.flatMap(m => m.stages.map(s => [m.title, s.name, D(s.ps), D(s.pe), D(s.as), D(s.ae), s.progress, s.status]))],
       BOQ: [['Project', 'Group', 'Sub-group', 'Item', 'Qty', 'Unit', 'Rate (₹)', 'Amount (₹)', '% done'],
         ...ms.flatMap((m, k) => pickedGroups(projects[k], m, opts).flatMap(g => g.items.map(i => [m.title, g.group, i.sub || '', i.name, i.qty, i.unit, i.rate, i.amount, i.done])))],
-      Payments: [['Project', 'Milestone', 'Share %', 'Amount before GST (₹)', 'GST (₹)', 'Total (₹)', 'Due date', 'Received on', 'Status', 'Invoice', 'Schedule'],
-        ...ms.flatMap(m => m.pays.map(p => [m.title, p.milestone, +(+p.pct || 0).toFixed(2), Math.round(p.base), Math.round(p.gst), Math.round(p.amount), D(p.due), D(p.paid), p.status, inv(p), { tentative: 'Tentative', final: 'Final' }[m.payState.state] || '']))],
-      'Design fee': [['Project', 'Stage', 'Share %', 'Amount before GST (₹)', 'GST (₹)', 'Total (₹)', 'Due date', 'Received on', 'Status', 'Invoice'],
-        ...ms.flatMap(m => m.design.map(p => [m.title, p.milestone, +(+p.pct || 0).toFixed(2), Math.round(p.base), Math.round(p.gst), Math.round(p.amount), D(p.due), D(p.paid), p.status, inv(p)]))],
+      Payments: [['Project', 'Milestone', 'Share %', 'Amount before GST (₹)', 'GST (₹)', 'Total (₹)', 'Received (₹)', 'Balance (₹)', 'Due date', 'Received on', 'Status', 'Part payments', 'Invoice', 'Schedule'],
+        ...ms.flatMap(m => m.pays.map(p => [m.title, p.milestone, +(+p.pct || 0).toFixed(2), Math.round(p.base), Math.round(p.gst), Math.round(p.amount), Math.round(p.got), Math.round(p.left), D(p.due), D(p.paid), p.status, recs(p), inv(p), { tentative: 'Tentative', final: 'Final' }[m.payState.state] || '']))],
+      'Design fee': [['Project', 'Stage', 'Share %', 'Amount before GST (₹)', 'GST (₹)', 'Total (₹)', 'Received (₹)', 'Balance (₹)', 'Due date', 'Received on', 'Status', 'Part payments', 'Invoice'],
+        ...ms.flatMap(m => m.design.map(p => [m.title, p.milestone, +(+p.pct || 0).toFixed(2), Math.round(p.base), Math.round(p.gst), Math.round(p.amount), Math.round(p.got), Math.round(p.left), D(p.due), D(p.paid), p.status, recs(p), inv(p)]))],
       Vendors: [['Project', 'Vendor', 'Work', 'Amount before GST (₹)', 'GST %', 'GST (₹)', 'Total (₹)', 'Due date', 'Paid on', 'Status', 'Invoice'],
         ...ms.flatMap(m => m.vendors.map(v => [m.title, v.vendor || '', v.work || '', Math.round(v.base), v.gstPct, Math.round(v.gst), Math.round(v.amount), D(v.due), D(v.paid), v.status, inv(v)]))],
       'Site updates': [['Project', 'Date', 'Stage', 'What happened', 'Photos'],
