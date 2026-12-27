@@ -56,5 +56,5 @@
   .pp-inner:has(.pv) :is(.pp-lead, .pp-info dl, .pp-cta) { order: 2; } .pp-inner:has(.pv) .pv { order: 1; }
   .pp-inner:has(.pv) .pp-photos > :not(.pv) { order: 3; margin-top: 16px; } .pp-inner:has(.pv) .pp-cta { margin-bottom: 24px; }
 }
-@media (max-width: 600px) { .pv-grid { grid-template-columns: 1fr; } .pv-tall .pv-grid > :last-child { position: static; } .pv-names .q { display: none; } .pv-svg { width: calc(100% + 20px); margin: 0 -10px; } .pv-names { font-size: 51px; } .pv-tall .pv-names { --k: 1.15; } .pv-cam circle { r: 30px; } .pv-cam .in { r: 12px; } }
+@media (max-width: 600px) { .pv-grid { grid-template-columns: 1fr; } .pv-tall .pv-grid > :last-child { position: static; } .pv-names .q { display: none; } .pv-svg { width: calc(100% + 20px); margin: 0 -10px; } .pv-names { font-size: 51px; --k: 1.2; } .pv-tall .pv-names { --k: 1.15; } .pv-cam circle { r: 30px; } .pv-cam .in { r: 12px; } }
 @media (prefers-reduced-motion: reduce) { .pv-cam, .pv-photo img { transition: none; } }

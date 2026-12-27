@@ -2255,6 +2255,15 @@ window.PROJECTS = [
         "afterSmall": "../../thumbs/project-photos/guest-house-borivali-east/renders/2-living-room-dining-side-photo.jpg?v=ff480693"
       }
     ],
+    "planPhotos": [
+      {
+        "name": "toilet-1",
+        "src": "../../project-photos/guest-house-borivali-east/plan/toilet-1.jpg?v=e9a0118e",
+        "w": 2400,
+        "h": 1800,
+        "small": "../../thumbs/project-photos/guest-house-borivali-east/plan/toilet-1.jpg?v=e9a0118e"
+      }
+    ],
     "folder": "guest-house-borivali-east"
   },
   {

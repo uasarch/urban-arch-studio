@@ -46,7 +46,7 @@
   };
   const changes = p => Object.keys(SLIDERS).filter(k => SLIDERS[k].has(p));
   const KINDS = ['How it was built', 'Before and after', 'Render vs reality']; // in the order a project shows them
-  const PLANS = ['3bhk-residence-mulund-west', 'reve-your-serene-abode']; // projects with a floor plan on their page (tools/plans/)
+  const PLANS = ['3bhk-residence-mulund-west', 'reve-your-serene-abode', 'guest-house-borivali-east']; // projects with a floor plan on their page (tools/plans/)
   const mainSlider = p => KINDS.find(k => SLIDERS[k].has(p));
   const groups = (d, p) => [].concat(d.get(p) || []);
 

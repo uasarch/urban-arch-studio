@@ -304,8 +304,8 @@ def plan(p):
         extra = next((x for x in p.get("planPhotos", []) if s["photo"] == f"plan/{x['name']}"), None)
         if extra:  # a photo from the project's plan folder: shown here and nowhere else
             src, small, w, h = extra["src"], extra.get("small"), extra["w"], extra["h"]
-        elif isinstance(s["photo"], str):  # the finished photo of a before / after slider, by its file name
-            b = next((b for b in p.get("beforeAfter", []) if f"/{s['photo']}-after." in b["after"]), None)
+        elif isinstance(s["photo"], str):  # the finished photo of a slider, by its file name
+            b = next((b for b in p.get("beforeAfter", []) + p.get("renders", []) if re.search(rf"/{re.escape(s['photo'])}(-after)?\.", b["after"])), None)
             if not b:
                 continue
             src, small, w, h = b["after"], b.get("afterSmall"), b["w"], b["h"]
@@ -374,7 +374,7 @@ def render(p, prev_p, next_p, chrome_parts):
     walk = plan(p)
     if walk:  # above the photos
         figures.insert(0, walk)
-        ba_css += '\n  <link rel="stylesheet" href="plan-view.css?v=7">'
+        ba_css += '\n  <link rel="stylesheet" href="plan-view.css?v=8">'
         ba_js += '\n  <script src="plan-view.js?v=2"></script>'
     photos = "\n".join(figures)
     ld = [{
