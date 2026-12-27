@@ -251,6 +251,16 @@
   function showTabs() {
     const X = partsOn(), on = { timeline: X.timeline, boq: X.boq || cur.rooms.length > 0, updates: X.site };
     on.rooms = on.boq;
+    // only designing (no BOQ, site progress or vendor payments): no purchases, changes or work orders either, unless
+    // something is already in them. That is only known once they are read, so they are read here
+    if (!X.boq && !X.site && !X.vendors) {
+      if (!cur.buyLoad) loadBuys();
+      if (!cur.worksLoad) loadWorks();
+      const keep = (name, load, list) => load === 'error' || (load === 'ready' ? list().length > 0 : tab === name);
+      on.purchases = keep('purchases', cur.buyLoad, () => cur.purchases);
+      on.changes = keep('changes', cur.worksLoad, () => cur.works.changes);
+      on.orders = keep('orders', cur.worksLoad, () => cur.works.orders);
+    }
     document.querySelectorAll('#edTabs button').forEach(b => { b.hidden = on[b.dataset.tab] === false; });
     if (on[tab] === false) tab = 'details';
   }
@@ -397,7 +407,7 @@
         <h3>Client login</h3>
         ${loginSection()}
         <h3>What this project includes</h3>
-        <p class="ad-hint full">Switch off what this project doesn't have, for example when it is only designing. The client then doesn't see that part at all. Nothing is deleted, and you can switch it on again.</p>
+        <p class="ad-hint full">Switch off what this project doesn't have, for example when it is only designing. The client then doesn't see that part at all. Nothing is deleted, and you can switch it on again. With BOQ, Site progress and Payments to vendors all off, the Purchases, Changes and Work orders tabs are hidden here too, unless something is already in them.</p>
         <div class="ad-switches full">${[['noBoq', 'BOQ', 'Off: no BOQ and Rooms tabs here, and no BOQ for the client.'],
           ['noTimeline', 'Timeline', 'Off: no Timeline tab here, and no timeline for the client.'],
           ['noSite', 'Site progress', 'Off: no Site updates tab here, and the client sees no site updates or overall “% done”. A timeline, if there is one, still shows how far each stage is.'],
@@ -1524,7 +1534,7 @@ ${cur.project.type === 'architecture' ? `
     p.buyLoad = 'loading';
     try { const f = await DB.studioFile(buyFile(p.id)); p.purchases = (f.data && f.data.items) || []; p.buyVer = f.ver; p.buyLoad = 'ready'; }
     catch (x) { console.warn(x); p.buyLoad = 'error'; }
-    if (cur === p && tab === 'purchases') renderEditor();
+    if (cur === p) { if (tab === 'purchases') renderEditor(); else showTabs(); }
   }
   const buyChange = fn => restructure(() => { fn(); cur.buyDirty = true; });
   const buyIn = k => cur.purchases.filter(x => k === 'all' || buyState(x).seg === k);
@@ -1774,7 +1784,7 @@ ${cur.project.type === 'architecture' ? `
     if (p.worksLoad === 'loading') return;
     p.worksLoad = 'loading';
     try { await readWorks(p); } catch (x) { console.warn(x); p.worksLoad = 'error'; }
-    if (cur === p && (tab === 'changes' || tab === 'orders')) renderEditor();
+    if (cur === p) { if (tab === 'changes' || tab === 'orders') renderEditor(); else showTabs(); }
   }
   const worksWait = head => { // true while there is nothing to show yet
     if (cur.worksLoad === 'ready') return false;
