@@ -188,9 +188,40 @@
     renderEditor();
   });
   const lastLogin = pr => (logins.list.find(v => same(v.client_username, pr.login.username)) || {}).visited_at; // newest first
+  // the project list in groups, by type or by city; the choice is kept in this browser
+  const GROUPS = [['type', 'Type'], ['place', 'Location'], ['none', 'No groups']];
+  let groupBy = 'type';
+  try { const g = localStorage.getItem('uas-list-group'); if (GROUPS.some(([k]) => k === g)) groupBy = g; } catch (x) { /* private mode */ }
+  // the city is the last part of the location, leaving out a PIN code, the state and the country
+  const NOT_CITY = /^(india|jharkhand|maharashtra|bihar|west bengal|odisha|orissa|chhattisgarh|goa|gujarat|karnataka|kerala|tamil nadu|telangana|andhra pradesh|madhya pradesh|uttar pradesh|uttarakhand|rajasthan|punjab|haryana|himachal pradesh|assam)$/i;
+  const cityOf = loc => {
+    const parts = String(loc || '').split(',').map(s => s.replace(/[-–\s]*\b\d{3}\s?\d{3}\b/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    return parts.filter(s => !NOT_CITY.test(s)).pop() || parts[0] || '';
+  };
+  function listGroups() {
+    const types = Object.keys(TYPES), m = new Map();
+    data.projects.forEach(pr => {
+      const type = pr.project.type, name = groupBy === 'type' ? (TYPES[type] ? TYPES[type].label : '') : cityOf(pr.project.location), k = name.toLowerCase();
+      if (!m.has(k)) m.set(k, { name, at: groupBy === 'type' ? types.indexOf(type) : 0, list: [] });
+      m.get(k).list.push(pr);
+    });
+    // types in their usual order, cities with the most projects first, and those with nothing filled in last
+    return [...m.values()].sort((a, b) => !a.name - !b.name || a.at - b.at || (groupBy === 'type' ? 0 : b.list.length - a.list.length) || a.name.localeCompare(b.name));
+  }
+  $('listGroup').addEventListener('click', e => {
+    const b = e.target.closest('[data-group]');
+    if (!b) return;
+    groupBy = b.dataset.group;
+    try { localStorage.setItem('uas-list-group', groupBy); } catch (x) { /* private mode */ }
+    renderList();
+    document.querySelector(`[data-group="${groupBy}"]`).focus({ preventScroll: true });
+  });
   function renderList() {
     renderVendorDue();
-    $('projectList').innerHTML = data.projects.length ? data.projects.map(pr => {
+    const many = data.projects.length > 1;
+    $('listGroup').hidden = !many;
+    $('listGroup').innerHTML = many ? `<span id="listGroupL">Group by</span><div class="ad-seg" role="group" aria-labelledby="listGroupL">${GROUPS.map(([k, label]) => `<button type="button" data-group="${k}" aria-pressed="${k === groupBy}">${label}</button>`).join('')}</div>` : '';
+    const card = pr => {
       const t = totals(pr), dues = clientDues(pr).filter(x => !x.paid && x.due), add = f => dues.filter(x => f(dayDiff(x.due))).reduce((s, x) => s + x.total, 0);
       const late = add(n => n < 0), next = add(n => n >= 0 && n <= 30);
       return `
@@ -216,7 +247,9 @@
           </details>
         </div>
       </article>`;
-    }).join('') : '<p class="pt-empty">No projects yet. Click “New project” to add one.</p>';
+    };
+    $('projectList').innerHTML = data.projects.length ? (!many || groupBy === 'none' ? data.projects.map(card).join('')
+      : listGroups().map(g => `<h2 class="ad-list-head">${esc(g.name || (groupBy === 'type' ? 'Type not chosen' : 'No location'))} <span>${g.list.length} project${g.list.length === 1 ? '' : 's'}</span></h2>${g.list.map(card).join('')}`).join('')) : '<p class="pt-empty">No projects yet. Click “New project” to add one.</p>';
   }
 
   function openProject(id) {

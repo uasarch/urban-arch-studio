@@ -16,6 +16,12 @@
 
 /* project list */
 .ad-list { display: grid; gap: 12px; }
+.ad-list-by { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 28px 0 16px; font-size: .9rem; color: var(--muted); }
+.ad-list-by[hidden] { display: none; }
+.ad-list-by .ad-seg { margin: 0; }
+.ad-list-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 20px 0 2px; font-size: 1.25rem; }
+.ad-list-head:first-child { margin-top: 0; }
+.ad-list-head span { font-family: var(--body); font-size: .88rem; font-weight: 400; color: var(--muted); }
 .ad-card { display: grid; grid-template-columns: 1fr 140px 150px auto; gap: 20px; align-items: center; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .ad-card h3 { font-size: 1.1rem; }
 .ad-card p { font-size: .88rem; color: var(--muted); line-height: 1.5; margin-top: 2px; }
