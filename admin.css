@@ -336,6 +336,14 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-sug-list small { font-size: .8rem; opacity: .7; }
 .ad-selbar { margin: 0 0 12px; }
 .ad-selbar.on { align-items: center; }
+/* long lists (BOQ, purchases): the bar stays at the bottom of the screen while the list goes by */
+:is(.ad-boqg, .ad-by-card) ~ .ad-selbar.on { position: sticky; bottom: 0; z-index: 15; margin: 14px 0; padding: 12px 0; background: var(--bg); border-top: 1px solid var(--line); }
+body:has(:is(.ad-boqg, .ad-by-card) ~ .ad-selbar.on) .ad-toast { bottom: 84px; }
+@media (max-width: 760px) { body:has(:is(.ad-boqg, .ad-by-card) ~ .ad-selbar.on) .ad-toast { bottom: 136px; } }
+.ad-selpct { white-space: nowrap; }
+.ad-selbar .ad-selpct input { width: 120px; }
+.ad-group-head > .ad-tick, .ad-buy-head > .ad-tick { flex: none; }
+.ad-selbar select[data-selarg] { max-width: 260px; }
 .ad-selsum { font-size: .9rem; color: var(--ink-2, var(--ink)); }
 .ad-selbar :is(select, input) { width: auto; font: inherit; font-size: .88rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: .4rem .6rem; }
 @media (max-width: 760px) {
@@ -620,6 +628,7 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
   .ad-boqg .ad-group-head { gap: 4px 8px; margin-bottom: 4px; }
   .ad-boqg .ad-group-head .ad-in { flex: 1 1 100%; max-width: none; min-height: 44px; font-size: 16px; }
   .ad-boqg > .ad-group-head .ad-in { flex: 1 1 calc(100% - 60px); }
+  .ad-boqg .ad-group-head:has(> .ad-tick) .ad-in { flex: 1 1 calc(100% - 104px); }
   .ad-boqg .ad-icon { width: 44px; height: 44px; font-size: 1rem; }
   .ad-fold { display: block; flex: none; }
   .ad-fold i { transition: transform .2s; }

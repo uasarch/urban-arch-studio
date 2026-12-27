@@ -652,12 +652,13 @@
     return send + (line || hist ? `<div class="ad-ap ${S.state}">${line ? `<p>${line}${apView && apView.diff && apView.count ? ' Tags on the items below show what has changed since the client\'s last approval.' : ''}</p>` : ''}${hist}</div>` : '');
   }
   const parentOf = path => { const p = String(path).split('.'); const i = +p.pop(); return [p.join('.'), i]; };
+  const nodeTick = (path, name) => (selecting('boq') ? `<input type="checkbox" class="ad-tick" data-selnode="${path}" aria-label="Select everything in ${esc(name || 'this group')}">` : '');
   const itemTable = (items, path) => !items.length ? '' : `
           <div class="ad-table-wrap"><table class="ad-table ad-pay ad-bq">
             <thead><tr><th>Item</th><th class="n">Qty</th><th>Unit</th><th class="n">Rate (₹)</th><th class="n">Amount</th><th class="n">% done</th><th></th></tr></thead>
             <tbody>${items.map((it, ii) => { const k = `${path}:${ii}`; return `
               <tr>
-                <td class="wide"><input class="w-name" data-bi="${k}:0" value="${esc(it[0])}" aria-label="Item"></td>
+                <td class="wide">${selecting('boq') ? `<div class="ad-selcell">${selTick('boq', k, it, it[0] || 'this item')}` : ''}<input class="w-name" data-bi="${k}:0" value="${esc(it[0])}" aria-label="Item">${selecting('boq') ? '</div>' : ''}</td>
                 <td data-l="Qty"><input type="number" inputmode="decimal" min="0" step="any" class="w-num" data-bi="${k}:1" value="${esc(it[1])}" aria-label="Quantity"></td>
                 <td data-l="Unit"><input class="w-unit" data-bi="${k}:2" value="${esc(it[2])}" aria-label="Unit" list="units"></td>
                 <td data-l="Rate (₹)"><input type="number" inputmode="decimal" min="0" step="any" class="w-num" data-bi="${k}:3" value="${esc(it[3])}" aria-label="Rate"></td>
@@ -679,6 +680,7 @@
           ${subsOf(node).map((sg, si) => `
           <div class="ad-subgroup">
             <div class="ad-group-head">
+              ${nodeTick(`${path}.${si}`, sg.name)}
               <input class="ad-in" data-bsn="${path}.${si}" value="${esc(sg.name)}" aria-label="Sub-group name" placeholder="Sub-group, e.g. ${path.includes('.') ? 'Wardrobe' : 'Master bedroom'}">
               <span class="ad-sub" data-calc="n${path}.${si}">${rupees(sumOf(sg))}</span>
               ${moveBtns(`data-smove="${path}.${si}`, si, subsOf(node).length, 'sub-group')}
@@ -703,10 +705,12 @@
       ${boqApPanel()}
       <button class="ad-help-btn" data-help type="button" aria-expanded="false" aria-controls="boqHelp"><i class="fa-regular fa-circle-question"></i> How the BOQ works</button>
       <p class="ad-hint ad-help" id="boqHelp">Make a group for each trade (Carpentry, False ceiling…). Inside a group you can add items directly, or add sub-groups for rooms (Master bedroom, Guest bedroom…) with their own items. A sub-group can hold sub-groups of its own too (Wardrobe, Bed back panel…). You can add all the groups first and fill in the items later. Amounts work out from quantity × rate. “% done” drives the client's overall progress. Empty groups are not shown to the client. Changes to items reach the client only when you click “Send revision to client”, and then wait for the client's approval; “% done” goes to the client when you Save.</p>
+      ${selecting('boq') ? '' : selBar('boq')}
       ${cur.boqDraft.map((g, gi) => `
         <div class="ad-group ad-boqg${boqShut(g) ? ' shut' : ''}" data-boqg="${gi}">
           <div class="ad-group-head">
             <button class="ad-icon ad-fold" data-boqfold type="button" aria-expanded="${!boqShut(g)}" aria-label="Show the items of ${esc(g.group || 'this group')}"><i class="fa-solid fa-chevron-down"></i></button>
+            ${nodeTick(String(gi), g.group)}
             <input class="ad-in" data-bg="${gi}" value="${esc(g.group)}" aria-label="Group name" placeholder="Group, e.g. Carpentry">
             <span class="ad-sub" data-calc="n${gi}">${rupees(sumOf(g))}</span>
             <span class="ad-fold-n">${allItems(g).length} item${allItems(g).length === 1 ? '' : 's'}</span>
@@ -715,6 +719,7 @@
           </div>
           ${boqBody(g, String(gi), addBtn(`data-addgroupafter="${gi}"`, 'Add group below'))}
         </div>`).join('')}
+      ${selecting('boq') ? selBar('boq') : ''}
       <datalist id="units"><option value="sq ft"><option value="rft"><option value="nos"><option value="LS"><option value="points"><option value="sets"><option value="cu m"></datalist>
       <div class="ad-btn-row">
         <button class="ad-btn ghost small" id="addGroup" type="button"><i class="fa-solid fa-plus"></i> Add group</button>
@@ -724,6 +729,7 @@
       <div class="ad-sum"><span>Total contract value</span><b data-calc="total">${rupees(t.contract)}</b></div>
       <div class="ad-sum ad-gst"><label for="gstPct">GST</label><span class="ad-gst-in"><input id="gstPct" type="number" min="0" max="100" step="any" data-gst value="${t.gstPct || ''}" placeholder="0" aria-label="GST percent"> %</span><b data-calc="gst">${rupees(t.gst)}</b></div>
       <div class="ad-sum ad-grand"><span>Total including GST</span><b data-calc="grand">${rupees(t.total)}</b></div>`;
+    if (selecting('boq')) selNodes();
   }
 
   function showBoqTotals() {
@@ -1145,39 +1151,59 @@
   const feeByArea = () => cur.project.type === 'architecture' && +cur.project.designArea > 0 && +cur.project.designRate > 0;
   // the names the studio bills in, for each design fee stage (p.billTo). The first is the usual one: a stage without billTo is billed in it
   const BILL_NAMES = ['Urban Arch Studio', 'Urban Creations', 'Utkarsh Raipat'];
-  // choosing several instalments or vendor payments, to do one thing to all of them: paySel = { key, on: the chosen rows,
-  // act: what to do, date } while it is open. An invoice is frozen once raised, so its stage's GST, name and row stay as they are
+  // choosing several instalments, vendor payments, BOQ items ('boq') or purchases ('buys'), to do one thing to all of them:
+  // paySel = { key, on: the chosen rows, act: what to do, date, arg: a %, place or vendor } while it is open. An invoice is frozen once raised, so its stage's GST, name and row stay as they are
   let paySel = null;
-  const SEL_DATED = { due: 'Due date', paid: 'Date' };
-  const selActs = key => (key === 'vendorPays'
+  const SEL_DATED = { due: 'Due date', paid: 'Date', ordered: 'Ordered on', got: 'Received on', need: 'Needed on site by', eta: 'Expected on' };
+  const SEL_NUM = { done: ['Percent done', '0 to 100', 'min="0" max="100"'], rate: ['Change the rates by this percent', 'e.g. 5 or -5', ''] };
+  const SEL_LIST = { move: ['Group to move to', () => boqPlaces()], vendor: ['Vendor', () => [...vens].map(([k, v]) => [k, v.name]).sort((a, b) => a[1].localeCompare(b[1], 'en', { numeric: true }))] };
+  // every group and sub-group of the BOQ as [path, name with the groups around it]
+  const boqPlaces = () => { const walk = (n, path, names) => { const at = [...names, (names.length ? n.name : n.group) || 'No name']; return [[path, at.join(' › ')], ...subsOf(n).flatMap((s, i) => walk(s, `${path}.${i}`, at))]; }; return cur.boqDraft.flatMap((g, i) => walk(g, String(i), [])); };
+  const selRows = key => (key === 'boq' ? cur.boqDraft.flatMap(allItems) : key === 'buys' ? buyIn(buySeg) : cur[key]);
+  const selFind = (key, ref) => { if (key === 'boq') { const [path, i] = ref.split(':'); return nodeAt(path).items[+i]; } return (key === 'buys' ? cur.purchases : cur[key])[+ref]; };
+  const selTick = (key, ref, x, name) => `<input type="checkbox" class="ad-tick" data-paysel="${key}:${ref}"${paySel.on.has(x) ? ' checked' : ''} aria-label="Select ${esc(name)}">`;
+  const selecting = key => !!paySel && paySel.key === key && selRows(key).length > 1;
+  const selActs = key => (key === 'boq' ? [['done', 'Set % done'], ['rate', 'Raise or lower the rates by %'], ['move', 'Move to a group'], ['del', 'Delete']]
+    : key === 'buys' ? [['ordered', 'Mark as ordered'], ['got', 'Mark as received'], ['unordered', 'Mark as not ordered'], ['ungot', 'Mark as not received'], ['need', 'Set “needed on site by”'], ['eta', 'Set the expected delivery date'], ...(vens.size ? [['vendor', 'Set the vendor']] : []), ['del', 'Delete']]
+    : key === 'vendorPays'
     ? [['paid', 'Mark as paid'], ['unpaid', 'Mark as not paid'], ['due', 'Set the due date'], ['mode:cash', 'Paid by cash'], ['mode:online', 'Paid online'], ['show', 'Show to the client'], ['hide', 'Keep for the studio only'], ['del', 'Delete']]
     : [['paid', 'Mark as received'], ['unpaid', 'Mark as not received'], ['due', 'Set the due date'], ['gst', 'Charge GST'], ['nogst', 'No GST'],
       ...(key === 'designPays' ? BILL_NAMES.map((n, i) => [`bill:${i}`, `Billed to ${n}`]) : []), ['del', 'Delete']]);
-  const selOn = key => (paySel && paySel.key === key ? cur[key].filter(p => paySel.on.has(p)) : []);
+  const selOn = key => (paySel && paySel.key === key ? selRows(key).filter(p => paySel.on.has(p)) : []);
   const selSum = key => {
     const L = selOn(key), ven = key === 'vendorPays';
-    if (!L.length) return 'Tick the payments you want';
+    if (!L.length) return `Tick the ${key === 'boq' ? 'items' : key === 'buys' ? 'purchases' : 'payments'} you want`;
+    if (key === 'boq' || key === 'buys') return `<b>${L.length} selected</b> · ${rupees(L.reduce((s, x) => s + (key === 'boq' ? amt(x) : priceOf(x)), 0))}`;
     const s = L.reduce((a, p) => { const total = (ven ? vendorRow(p) : payRow(key, p)).total; return { total: a.total + total, left: a.left + (ven ? (p.paid ? 0 : total) : window.portalPay(p, total).left) }; }, { total: 0, left: 0 });
     return `<b>${L.length} selected</b> · ${rupees(s.total)}${s.left ? ` · ${rupees(s.left)} still to ${ven ? 'pay' : 'receive'}` : ''}`;
   };
   const selBar = key => {
-    if (cur[key].length < 2) return '';
+    const all = selRows(key).length;
+    if (all < 2) return '';
     if (!paySel || paySel.key !== key) return `<div class="ad-btn-row ad-selbar"><button class="ad-btn ghost small" data-selstart="${key}" type="button"><i class="fa-regular fa-square-check"></i> Select several</button></div>`;
-    const n = selOn(key).length, { act, date } = paySel;
+    const n = selOn(key).length, { act, date, arg } = paySel, num1 = SEL_NUM[act], list = SEL_LIST[act];
     return `<div class="ad-btn-row ad-selbar on">
-      <button class="ad-btn ghost small" data-selall="${key}" type="button">${n === cur[key].length ? 'Clear all' : 'Select all'}</button>
+      <button class="ad-btn ghost small" data-selall="${key}" type="button">${n === all ? 'Clear all' : 'Select all'}</button>
       <span class="ad-selsum" aria-live="polite">${selSum(key)}</span>
-      <select data-selact aria-label="What to do with the selected payments"><option value="">Choose what to do</option>${selActs(key).map(([k, l]) => `<option value="${k}"${k === act ? ' selected' : ''}>${l}</option>`).join('')}</select>
-      ${SEL_DATED[act] ? `<input type="date" data-seldate value="${esc(date)}" aria-label="${SEL_DATED[act]}">` : ''}
+      <select data-selact aria-label="What to do with the selected ones"><option value="">Choose what to do</option>${selActs(key).map(([k, l]) => `<option value="${k}"${k === act ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      ${SEL_DATED[act] ? `<input type="date" data-seldate value="${esc(date)}" aria-label="${SEL_DATED[act]}">` : ''}${num1 ? `<span class="ad-selpct"><input type="number" step="any" ${num1[2]} data-selarg value="${esc(arg)}" placeholder="${num1[1]}" aria-label="${num1[0]}"> %</span>` : ''}${list ? `<select data-selarg aria-label="${list[0]}"><option value="">Choose</option>${list[1]().map(([k, l]) => `<option value="${esc(k)}"${k === arg ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}
       <button class="ad-btn ${act === 'del' ? 'danger' : 'ghost'} small" data-selgo="${key}" type="button"${n && act ? '' : ' disabled'}>${act === 'del' ? '<i class="fa-solid fa-trash"></i> Delete' : 'Apply'}</button>
       <button class="ad-btn ghost small" data-seloff type="button">Done</button></div>`;
   };
-  const drawSel = () => { const e = paySel && document.querySelector('.ad-selbar.on'); if (e) e.outerHTML = selBar(paySel.key); };
+  const drawSel = () => { const e = paySel && document.querySelector('.ad-selbar.on'); if (e) e.outerHTML = selBar(paySel.key); selNodes(); };
+  // the tick on a BOQ group or sub-group: all of its items, some or none
+  const selNodes = () => document.querySelectorAll('[data-selnode]').forEach(b => { const L = allItems(nodeAt(b.dataset.selnode)), n = L.filter(x => paySel.on.has(x)).length; b.checked = n > 0 && n === L.length; b.indeterminate = n > 0 && n < L.length; b.disabled = !L.length; });
   $('edPanel').addEventListener('change', e => {
     const d = e.target.dataset;
     if (!paySel) return;
-    if (d.paysel !== undefined) { const [key, i] = d.paysel.split(':'); paySel.on[e.target.checked ? 'add' : 'delete'](cur[key][+i]); drawSel(); }
-    else if (d.selact !== undefined) { paySel.act = e.target.value; drawSel(); document.querySelector('[data-selact]').focus(); }
+    if (d.paysel !== undefined) { const [key, ...ref] = d.paysel.split(':'); paySel.on[e.target.checked ? 'add' : 'delete'](selFind(key, ref.join(':'))); drawSel(); }
+    else if (d.selnode !== undefined) {
+      const at = document.querySelectorAll(`[data-paysel^="boq:${d.selnode}:"], [data-paysel^="boq:${d.selnode}."]`);
+      allItems(nodeAt(d.selnode)).forEach(x => paySel.on[e.target.checked ? 'add' : 'delete'](x));
+      at.forEach(b => { b.checked = e.target.checked; }); drawSel();
+    }
+    else if (d.selarg !== undefined) paySel.arg = e.target.value;
+    else if (d.selact !== undefined) { paySel.act = e.target.value; paySel.arg = ''; drawSel(); document.querySelector('[data-selact]').focus(); }
     else if (d.seldate !== undefined) paySel.date = e.target.value;
   });
   // the whole amount, or what is left of a stage received in parts
@@ -1185,7 +1211,53 @@
     const left = window.portalPay(p, payRow(key, p).total).left;
     if ((p.recs || []).length) { p.recs = p.recs.filter(r => +r.amt > 0); p.recs.push({ date, amt: Math.round(left) }); } else p.paid = date;
   };
+  // BOQ items and purchases
+  function applyItems(key) {
+    const L = selOn(key), { act } = paySel, boq = key === 'boq', box = document.querySelector('[data-seldate], [data-selarg]'), v = box ? box.value : '';
+    const word = n => `${n} ${boq ? 'item' : 'purchase'}${n === 1 ? '' : 's'}`, need = msg => { toast(msg); box.focus(); };
+    if (!L.length || !act) return;
+    if (SEL_DATED[act] && !isDate(v)) return need('Choose the date first.');
+    if (SEL_LIST[act] && !v) return need(act === 'move' ? 'Choose the group first.' : 'Choose the vendor first.');
+    if (act === 'done' && (v === '' || +v < 0 || +v > 100)) return need('Type a number from 0 to 100.');
+    if (act === 'rate' && (!+v || +v <= -100 || +v > 1000)) return need('Type by how much to change the rates, for example 5, or -5 to lower them.');
+    const place = act === 'move' ? nodeAt(v) : null, isGot = x => buyState(x).seg === 'got';
+    const [skip, why] = act === 'move' ? [x => (place.items || []).includes(x), 'already in that group']
+      : act === 'rate' ? [x => !(+x[3] > 0), 'without a rate']
+      : act === 'ordered' ? [x => buyState(x).seg !== 'todo', 'already ordered or received']
+      : act === 'got' ? [isGot, 'already received']
+      : act === 'unordered' ? [x => buyState(x).seg !== 'way' || +x.gotQty > 0, 'not ordered yet, or already received']
+      : act === 'ungot' ? [x => !isGot(x), 'not received yet'] : [() => false, ''];
+    const go = L.filter(x => !skip(x)), left = L.length - go.length, rest = left ? ` ${left} left as ${left === 1 ? 'it was' : 'they were'} (${why}).` : '';
+    if (!go.length) return toast(`Nothing changed.${rest}`);
+    if (act === 'del') {
+      const has = f => go.filter(f).length, rooms = new Set(cur.rooms.flatMap(m => m.lines.map(l => l.bid)).filter(Boolean));
+      const a = boq ? has(x => +x[4] > 0) : has(x => x.ordered && !isGot(x)), b = boq ? has(x => rooms.has(x[5])) : has(isGot);
+      const lost = [a && `${a} ${boq ? 'with work already done' : 'already ordered'}`, b && `${b} ${boq ? 'that came from the Rooms tab' : 'already received'}`].filter(Boolean).join(' and ');
+      if (!confirm(`Delete ${word(go.length)} worth ${rupees(go.reduce((s, x) => s + (boq ? amt(x) : priceOf(x)), 0))}?${lost ? `\n\nThis includes ${lost}.` : ''}`)) return;
+    }
+    const gone = new Set(go), takeOut = n => { if (n.items) n.items = n.items.filter(x => !gone.has(x)); subsOf(n).forEach(takeOut); };
+    const run = boq ? restructure : buyChange;
+    run(() => {
+      if (boq && (act === 'del' || act === 'move')) { cur.boqDraft.forEach(takeOut); if (place) { place.items = [...(place.items || []), ...go]; boqOpen.add(cur.boqDraft[+v.split('.')[0]]); } }
+      else if (act === 'del') cur.purchases = cur.purchases.filter(x => !gone.has(x));
+      else go.forEach(x => {
+        if (act === 'done') { x[4] = +v; const live = byId(cur.boq, x[5]); if (live) live[4] = +v; } // goes to the client on Save, as when it is typed
+        else if (act === 'rate') { const n = +x[3] * (1 + +v / 100); x[3] = Number.isInteger(+x[3]) && +x[3] >= 20 ? Math.round(n) : round2(n); } // whole rupees stay whole
+        else if (act === 'ordered') { x.ordered = v; if (!x.due && +x.lead) x.due = addDays(v, Math.min(3650, Math.round(+x.lead))); }
+        else if (act === 'got') { x.got = v; x.gotQty = +x.qty || 0; }
+        else if (act === 'unordered') { x.ordered = null; x.due = null; }
+        else if (act === 'ungot') { x.got = null; x.gotQty = 0; }
+        else if (act === 'need') x.need = v;
+        else if (act === 'eta') x.due = v;
+        else if (act === 'vendor') { const n = vens.get(v); x.vendor = n.name; x.phone = n.phone || ''; venTyping.delete(x); }
+      });
+      if (act === 'del') paySel = null; else { paySel.act = ''; paySel.arg = ''; paySel.date = todayISO; }
+    });
+    document.querySelector('[data-selact]')?.focus({ preventScroll: true });
+    toast(`${word(go.length)} ${act === 'del' ? 'deleted' : act === 'move' ? 'moved' : 'changed'}.${rest} Click Save to keep the change${boq && act !== 'done' ? '; the client sees it after you send the revision' : ''}.`);
+  }
   function applySel(key) {
+    if (key === 'boq' || key === 'buys') return applyItems(key);
     const L = selOn(key), ven = key === 'vendorPays', { act } = paySel, date = SEL_DATED[act] ? document.querySelector('[data-seldate]').value : '';
     const word = n => `${n} ${ven ? 'vendor payment' : SCHED[key].word}${n === 1 ? '' : 's'}`;
     if (!L.length || !act) return;
@@ -1695,7 +1767,7 @@ ${cur.project.type === 'architecture' ? `
     return `
       <div class="ad-group ad-buy ad-by-card">
         <div class="ad-buy-head">
-          <button class="ad-icon" data-bytoggle="${i}" type="button" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${name}"><i class="fa-solid fa-chevron-${open ? 'down' : 'right'}"></i></button>
+          ${selecting('buys') ? selTick('buys', i, x, x.name || 'this purchase') : `<button class="ad-icon" data-bytoggle="${i}" type="button" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${name}"><i class="fa-solid fa-chevron-${open ? 'down' : 'right'}"></i></button>`}
           <div class="ad-buy-name"><b data-byname="${i}">${esc(x.name || 'Untitled item')}</b><small data-bysub="${i}">${buySub(x)}</small></div>
           <span class="ad-buy-qty" data-byqty="${i}">${esc(qtyText(x))}</span>
           <span class="ad-buy-amt" data-byamt="${i}">${rupees(priceOf(x))}</span>
@@ -1745,7 +1817,9 @@ ${cur.project.type === 'architecture' ? `
     const rows = cur.purchases.map((x, i) => ({ x, i })).filter(({ x }) => buySeg === 'all' || buyState(x).seg === buySeg);
     $('edPanel').innerHTML = `${head}
       ${cur.purchases.length ? `<div class="ad-seg" id="buySegs" role="tablist" aria-label="Show purchases">${buySegs()}</div>` : ''}
+      ${selecting('buys') ? '' : selBar('buys')}
       ${rows.map(({ x, i }) => buyRow(x, i)).join('') || `<p class="pt-empty">${cur.purchases.length ? 'Nothing here.' : 'No purchases yet.'}</p>`}
+      ${selecting('buys') ? selBar('buys') : ''}
       <div class="ad-btn-row">
         <button class="ad-btn small" data-buyfrom="lib" type="button"><i class="fa-solid fa-swatchbook"></i> Add from the library</button>
         <button class="ad-btn ghost small" data-buyfrom="boq" type="button"><i class="fa-solid fa-list"></i> Add from the BOQ</button>
@@ -1766,7 +1840,7 @@ ${cur.project.type === 'architecture' ? `
     }
     set('byamt', rupees(priceOf(x)));
     const ru = document.querySelector(`[data-by="${i}:ru"]`); if (ru) ru.placeholder = x.unit || 'same as quantity'; set('bychip', chipOf(buyState(x))); set('byact', buyAct(x, i));
-    $('buySegs').innerHTML = buySegs(); $('buySums').innerHTML = buySums();
+    $('buySegs').innerHTML = buySegs(); $('buySums').innerHTML = buySums(); drawSel();
   }
   $('edPanel').addEventListener('input', e => {
     const el = e.target;
@@ -2545,7 +2619,7 @@ ${cur.project.type === 'architecture' ? `
       put(`i${path}:${i}`, amt(list[+i]));
       // the totals of the sub-group the item is in, and of every sub-group and group around it
       path.split('.').forEach((_, d, a) => { const p = a.slice(0, d + 1).join('.'); put(`n${p}`, sumOf(nodeAt(p))); });
-      showBoqTotals();
+      showBoqTotals(); drawSel();
     }
     else if (el.dataset.gst !== undefined) {
       cur.project.gst = v === '' ? null : Math.max(0, +v || 0); showBoqTotals();
@@ -2685,9 +2759,9 @@ ${cur.project.type === 'architecture' ? `
       restructure(() => { cur.payments = payTemplate(cur.project.type); });
     }
     else if (d.payseg) { paySeg = d.payseg; paySel = null; renderEditor(); }
-    else if (d.selstart) { paySel = { key: d.selstart, on: new Set(), act: '', date: todayISO }; renderEditor(); document.querySelector('[data-selall]').focus(); }
-    else if (d.seloff !== undefined) { paySel = null; renderEditor(); document.querySelector('[data-selstart]')?.focus(); }
-    else if (d.selall) { const key = d.selall, all = cur[key]; paySel.on = new Set(selOn(key).length === all.length ? [] : all); renderEditor(); document.querySelector('[data-selall]').focus(); }
+    else if (d.selstart) { paySel = { key: d.selstart, on: new Set(), act: '', date: todayISO, arg: '' }; renderEditor(); document.querySelector('[data-selall]').focus({ preventScroll: true }); }
+    else if (d.seloff !== undefined) { paySel = null; renderEditor(); document.querySelector('[data-selstart]')?.focus({ preventScroll: true }); }
+    else if (d.selall) { const key = d.selall, all = selRows(key); paySel.on = new Set(selOn(key).length === all.length ? [] : all); renderEditor(); document.querySelector('[data-selall]').focus({ preventScroll: true }); }
     else if (d.selgo) applySel(d.selgo);
     else if (d.addpay) restructure(() => cur[d.addpay].push({ milestone: '', pct: 0, due: null, paid: null })); // the new last row takes what is left
     else if (b.id === 'designTemplate') restructure(() => { cur.designPays = DESIGN_TEMPLATE.map(([milestone, pct]) => ({ milestone, pct, due: null, paid: null })); });
