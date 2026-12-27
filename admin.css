@@ -327,6 +327,13 @@ textarea.ad-in { resize: vertical; line-height: 1.5; }
 .ad-part:hover { color: var(--ink); }
 .ad-part[hidden] { display: none; }
 .ad-pay .ad-center .ad-part { margin: 0 auto; white-space: nowrap; }
+.ad-sug { position: relative; }
+.ad-sug-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; max-height: 300px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 12px 30px rgb(0 0 0 / .35); padding: 4px; }
+.ad-sug-list button { display: block; width: 100%; min-height: 44px; text-align: left; background: none; border: 0; border-radius: 6px; padding: 8px 10px; color: var(--ink); font: inherit; cursor: pointer; }
+.ad-sug-list button:is(:hover, [aria-selected="true"]) { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.ad-sug-list :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-sug-list b { font-weight: 500; }
+.ad-sug-list small { font-size: .8rem; opacity: .7; }
 .ad-selbar { margin: 0 0 12px; }
 .ad-selbar.on { align-items: center; }
 .ad-selsum { font-size: .9rem; color: var(--ink-2, var(--ink)); }

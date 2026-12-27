@@ -393,7 +393,7 @@
           ${Object.entries(TYPES).map(([k, t]) => `
           <label><input type="radio" name="ptype" data-d="type" value="${k}"${P.type === k ? ' checked' : ''}><span><i class="fa-solid ${t.icon}"></i>${t.label}</span></label>`).join('')}
         </fieldset>
-        <label class="pt-field"><span>Client name</span><input data-d="client" value="${esc(P.client)}"></label>
+        <div class="pt-field ad-sug"><span id="cliLab">Client name</span><input data-d="client" value="${esc(P.client)}" role="combobox" aria-labelledby="cliLab" aria-autocomplete="list" aria-expanded="false" aria-controls="cliList" autocomplete="off"><div class="ad-sug-list" id="cliList" role="listbox" aria-label="Clients of the studio" hidden></div></div>
         <label class="pt-field"><span>Location</span><input data-d="location" value="${esc(P.location)}" placeholder="Area, City"></label>
         <label class="pt-field"><span>Project start date</span><input type="date" data-d="projectStart" value="${esc(P.projectStart)}"></label>
         <label class="pt-field"><span>Work started on site</span><input type="date" data-d="siteStart" value="${esc(P.siteStart)}"></label>
@@ -438,12 +438,69 @@
     setDirty(true); showTabs();
   });
 
+  // Clients the studio already has: their names are suggested under "Client name", and choosing one (there or under
+  // "Existing client") fills in the details from their other projects, the newest first
+  const cliPast = c => projectsOn(c.username, cur.id).sort((a, b) => String(b.project.updated || '').localeCompare(String(a.project.updated || '')));
+  const cliName = c => c.name || (cliPast(c).find(p => p.project.client) || { project: {} }).project.client || '';
+  const cliOthers = () => data.clients.filter(c => !same(c.username, cur.loginOwn));
+  const CLI_FILL = { email: 'email', phone: 'WhatsApp number', gstin: 'GST number', name: '', address: 'billing address', state: '' }; // the last four are project.billing
+  // fills what is empty, or what was filled in from another client before; anything typed by hand stays. c = null takes it out again
+  function cliFill(c, named) {
+    const P = cur.project, was = cur.autoFill || {}, now = {}, said = [], past = c ? cliPast(c) : [];
+    const put = (o, k, key, v) => { const old = String(o[k] || ''); if (old && old !== was[key]) return false; o[k] = v; if (v) now[key] = v; return !!v && v !== old; };
+    if (named) { P.client = cliName(c); now.client = P.client; } else put(P, 'client', 'client', c ? cliName(c) : '');
+    const B = { ...P.billing };
+    Object.entries(CLI_FILL).forEach(([k, label]) => {
+      const own = k === 'email' || k === 'phone', from = past.map(p => (own ? p.project : p.project.billing || {})[k]).find(Boolean) || '';
+      if (put(own ? P : B, k, k, from) && label) said.push(label);
+    });
+    if (P.billing || Object.values(B).some(Boolean)) P.billing = B;
+    cur.autoFill = now;
+    return said;
+  }
+  function cliPick(c, named) {
+    const fresh = !cur.savedLogin; // a saved project keeps its login when only the name is chosen
+    if (!named || fresh) { cur.loginMode = 'existing'; cur.login = { username: c.username, password: '' }; }
+    const said = cliFill(c, named), n = cliPast(c).length;
+    setDirty(true); renderEditor();
+    toast(`${named && fresh ? `This project goes under ${cliName(c) || c.username}'s login. ` : named ? 'The client login of this project stays the same. ' : ''}${said.length ? `Filled in from their other project${n === 1 ? '' : 's'}: ${said.join(', ').replace(/, ([^,]*)$/, ' and $1')}. Please check.` : 'Client chosen.'}`);
+  }
+  let cliAt = -1;
+  const cliBox = () => document.querySelector('[data-d="client"]');
+  const cliHide = () => { const l = $('cliList'), b = cliBox(); cliAt = -1; if (l) l.hidden = true; if (b) { b.setAttribute('aria-expanded', 'false'); b.removeAttribute('aria-activedescendant'); } };
+  function cliShow() {
+    const box = cliBox(), q = box.value.trim().toLowerCase();
+    const hits = cliOthers().map(c => ({ c, name: cliName(c) })).filter(x => x.name && (!q || ` ${x.name.toLowerCase()}`.includes(` ${q}`) || x.c.username.toLowerCase().startsWith(q)))
+      .sort((a, b) => a.name.localeCompare(b.name, 'en')).slice(0, 8);
+    cliHide();
+    if (!hits.length) return;
+    $('cliList').innerHTML = hits.map(({ c, name }, i) => `<button type="button" role="option" tabindex="-1" id="cli${i}" aria-selected="false" data-cli="${esc(c.username)}"><b>${esc(name)}</b><small>${esc([c.username, ...cliPast(c).slice(0, 2).map(p => p.project.title || 'Untitled project')].join(' · '))}</small></button>`).join('');
+    $('cliList').hidden = false; box.setAttribute('aria-expanded', 'true');
+  }
+  $('edPanel').addEventListener('focusin', e => { if (e.target === cliBox() && !e.target.value.trim()) cliShow(); });
+  $('edPanel').addEventListener('focusout', e => { if (e.target === cliBox()) cliHide(); });
+  $('edPanel').addEventListener('input', e => { if (e.target === cliBox()) cliShow(); });
+  $('edPanel').addEventListener('mousedown', e => { if (e.target.closest('[data-cli]')) e.preventDefault(); }); // keep the box in focus until the click lands
+  $('edPanel').addEventListener('click', e => { const b = e.target.closest('[data-cli]'); if (b) cliPick(clientOf(b.dataset.cli), true); });
+  $('edPanel').addEventListener('keydown', e => {
+    const l = $('cliList');
+    if (e.target !== cliBox() || !l || l.hidden) return;
+    const L = [...l.children];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      cliAt = (cliAt + (e.key === 'ArrowDown' ? 1 : cliAt < 0 ? 0 : -1) + L.length) % L.length;
+      L.forEach((b, i) => b.setAttribute('aria-selected', i === cliAt));
+      e.target.setAttribute('aria-activedescendant', L[cliAt].id); L[cliAt].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && cliAt >= 0) { e.preventDefault(); L[cliAt].click(); }
+    else if (e.key === 'Escape') { e.stopPropagation(); cliHide(); }
+  });
+
   function loginSection() {
-    const others = data.clients.filter(c => !same(c.username, cur.loginOwn));
-    const shared = cur.loginMode === 'existing' ? projectsOn(cur.login.username, cur.id) : [];
+    const others = cliOthers(), none = cur.loginMode === 'existing' && !cur.login.username;
+    const shared = cur.loginMode === 'existing' && !none ? projectsOn(cur.login.username, cur.id) : [];
     const label = c => {
       const n = projectsOn(c.username, cur.id).length;
-      return `${c.name || c.username} (${c.username}) · ${n} project${n === 1 ? '' : 's'}`;
+      return `${cliName(c) || c.username} (${c.username}) · ${n} project${n === 1 ? '' : 's'}`;
     };
     return `
         <fieldset class="ad-choice full">
@@ -453,14 +510,14 @@
         </fieldset>
         ${cur.loginMode === 'existing' ? `
         <label class="pt-field"><span>Client</span>
-          <select data-lsel>${others.map(c => `<option value="${esc(c.username)}"${same(c.username, cur.login.username) ? ' selected' : ''}>${esc(label(c))}</option>`).join('')}</select>
+          <select data-lsel>${none ? '<option value="" selected>Choose the client</option>' : ''}${others.map(c => `<option value="${esc(c.username)}"${same(c.username, cur.login.username) ? ' selected' : ''}>${esc(label(c))}</option>`).join('')}</select>
         </label>` : `
         <label class="pt-field"><span>Username</span><input data-l="username" value="${esc(cur.login.username)}" autocomplete="off"></label>`}
-        <label class="pt-field"><span>${cur.loginMode === 'new' && !cur.loginOwn ? 'Password' : 'New password'}</span>
+        ${none ? '' : `<label class="pt-field"><span>${cur.loginMode === 'new' && !cur.loginOwn ? 'Password' : 'New password'}</span>
           <span class="ad-inline"><input data-l="password" value="${esc(cur.login.password)}" autocomplete="off"${cur.loginMode === 'new' && !cur.loginOwn ? '' : ' placeholder="Leave empty to keep it"'}>
           <button class="ad-btn ghost small" id="genPass" type="button" title="Make a new random password"><i class="fa-solid fa-dice"></i> New</button></span>
-        </label>
-        <p class="ad-hint full">${cur.loginMode === 'existing'
+        </label>`}
+        <p class="ad-hint full">${none ? 'Choose the client, and their name, email, WhatsApp number and GST number are filled in from their other projects.' : cur.loginMode === 'existing'
           ? `This project will show up in the same login as ${shared.length ? shared.map(p => `“${esc(p.project.title || 'Untitled project')}”`).join(', ') : 'this client\'s other projects'}. After logging in, the client chooses which project to look at. Changing the password changes it for all their projects.`
           : (others.length ? 'For a client who already has a project with the studio, choose “Existing client” so they see all their projects with one login. ' : '') + 'Share the username and password with the client.'} Passwords are stored securely and can't be shown again later, so note a new one down before sharing it. To reset a forgotten password, type a new one (or click “New”) and Save.</p>`;
   }
@@ -2450,22 +2507,21 @@ ${cur.project.type === 'architecture' ? `
     else if (el.dataset.lmode) {
       cur.loginMode = el.dataset.lmode;
       if (cur.loginMode === 'existing') {
-        const first = data.clients.find(c => !same(c.username, cur.loginOwn));
-        cur.login = { username: first.username, password: '' };
-        if (!cur.project.client) cur.project.client = first.name || '';
+        // the client whose name is already typed, if there is just one; otherwise it is chosen from the list
+        const q = venKey(cur.project.client), hits = q ? cliOthers().filter(c => venKey(cliName(c)) === q) : [];
+        if (hits.length === 1) { cliPick(hits[0]); document.querySelector('[data-lsel]').focus(); return; }
+        cur.login = { username: '', password: '' };
       } else {
         const own = clientOf(cur.loginOwn);
+        cliFill(null);
         cur.login = own ? { username: own.username, password: '' }
           : { username: slug(cur.project.title || '').slice(0, 20) || `client${Math.floor(100 + Math.random() * 900)}`, password: randomPass() };
       }
       setDirty(true); renderEditor(); return;
     }
     else if (el.dataset.lsel !== undefined) {
-      const c = clientOf(v);
-      cur.login = { username: c.username, password: '' };
-      if (!cur.project.client) cur.project.client = c.name || '';
-      ['email', 'phone'].forEach(k => { cur.project[k] = cur.project[k] || (projectsOn(c.username, cur.id).find(p => p.project[k]) || { project: {} }).project[k] || ''; });
-      setDirty(true); renderEditor(); return;
+      if (v) { cliPick(clientOf(v)); document.querySelector('[data-lsel]').focus(); }
+      return;
     }
     else if (el.dataset.l !== undefined) cur.login[el.dataset.l] = v.trim();
     else if (el.dataset.st) {
@@ -2809,7 +2865,7 @@ ${cur.project.type === 'architecture' ? `
     const u = cur.login.username.trim().toLowerCase(), pass = cur.login.password;
     const brandNew = cur.loginMode === 'new' && !cur.loginOwn; // a login that doesn't exist yet
     const stop = msg => { tab = 'details'; renderEditor(); toast(msg); return false; };
-    if (!u) return stop('The client needs a username.');
+    if (!u) return stop(cur.loginMode === 'existing' ? 'Choose the client under “Client login” first, or pick “New login”.' : 'The client needs a username.');
     if (!/^[a-z0-9][a-z0-9._-]{1,39}$/.test(u)) return stop('A username needs 2 to 40 small letters or numbers (dots, dashes and underscores are fine), with no spaces.');
     if (u === 'demo' || u === 'studio') return stop(`“${u}” is kept for the studio. Choose a different username.`);
     if (brandNew && !pass) return stop('The new login needs a password. Click “New” to make one.');
