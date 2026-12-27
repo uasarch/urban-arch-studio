@@ -93,6 +93,13 @@
   };
   // off: approvals are not switched on (the pages set it from the loaded data)
   window.portalBoq = { rows: boqRows, heads: boqHeads, flat: boqFlat, diff: boqDiff, status: boqStatus, value: boqValue, when, payState, payContract, changeState, off: false };
+  // What a project includes. The studio switches parts off on the staff page (Details): a design-only project, say, has no
+  // BOQ, vendor payments, timeline or site progress. A BOQ, vendor payments or site updates already there are still shown.
+  // progress = the "% done" figures, which come from the BOQ
+  window.portalParts = pr => {
+    const P = pr.project || {}, boq = !P.noBoq || !!(boqFlat(pr.boq || []).length || boqFlat(pr.boqDraft || []).length);
+    return { timeline: !P.noTimeline, boq, vendors: !P.noVendors || !!(pr.vendorPays || []).length, site: !P.noSite || !!(pr.updates || []).length, progress: boq && !P.noSite };
+  };
   // Money received against one payment of this size (with GST): received in full on one date (p.paid), or in parts,
   // p.recs = [{ date, amt }]. rows = each receipt with the balance left after it. Under a rupee left counts as settled.
   window.portalPay = (p, amount) => {
@@ -385,23 +392,26 @@
     const dates = (a, b) => (a || b ? `${fmtDate(a) || '–'} → ${fmtDate(b) || (a ? 'ongoing' : '–')}` : '–');
 
     const body = projects.map((pr, k) => {
-      const m = summary(pr), P = m.P;
-      const has = k => wants(opts)(k) && !(k === 'boq' && opts.noBoq && opts.noBoq(pr)); // BOQ downloads can be off for one project
+      const m = summary(pr), P = m.P, X = window.portalParts(pr);
+      const has = k => wants(opts)(k) && ({ timeline: X.timeline, boq: X.boq, updates: X.site }[k] ?? true) && !(k === 'boq' && opts.noBoq && opts.noBoq(pr)); // BOQ downloads can be off for one project
       // the BOQ part: only the items picked for this download, with totals of those items
       const bg = pickedGroups(pr, m, opts), all = m.groups.reduce((s, g) => s + g.items.length, 0), nPicked = bg.reduce((s, g) => s + g.items.length, 0);
       const part = nPicked < all, bSum = bg.reduce((s, g) => s + g.amount, 0), bGst = bSum * m.gstPct / 100;
+      // only a design fee: no contract amounts to show
+      const feeOnly = !m.payTotal && m.design.length > 0, sumOf = k => m.design.reduce((s, p) => s + p[k], 0);
       // opts.approval: this is a BOQ the client approved (a frozen copy), so it shows the approval and no site progress
-      const ap = opts.approval, dn = ap ? () => [] : x => [x];
+      const ap = opts.approval, dn = ap || !X.progress ? () => [] : x => [x];
       return `
       <section class="proj"${k ? ' style="break-before:page"' : ''}>
         <p class="eyebrow">${esc(TYPES[P.type] || 'Project')}</p>
         <h1>${esc(m.title)}</h1>
         <p class="meta">${esc([P.location, P.client && `Client: ${P.client}`, P.architect && `Project lead: ${P.architect}`, P.updated && `Last updated ${fmtDate(P.updated)}`].filter(Boolean).join(' · '))}</p>
         ${ap ? `<p class="stamp"><b>Approved by the client · version ${esc(ap.version)}</b>${esc(when(ap.approved_at))} · ${esc(ap.signed_name)} (login ${esc(ap.client_username)})</p>` : `<div class="kpis">
-          <div><span>Progress</span><b>${Math.round(m.overall)}%</b></div>
-          <div><span>Handover</span><b>${P.handover ? fmtDate(P.handover) : 'To be confirmed'}</b></div>
-          <div><span>Contract value${m.gstPct ? ' with GST' : ''}</span><b>${rupees(m.payTotal)}</b></div>
-          <div><span>Paid so far</span><b>${rupees(m.paid)}</b></div>
+          ${X.progress ? `<div><span>Progress</span><b>${Math.round(m.overall)}%</b></div>` : ''}
+          ${X.timeline || P.handover ? `<div><span>Handover</span><b>${P.handover ? fmtDate(P.handover) : 'To be confirmed'}</b></div>` : ''}
+          ${feeOnly ? `<div><span>Design fee${m.feeGstPct ? ' with GST' : ''}</span><b>${rupees(sumOf('amount'))}</b></div>
+          <div><span>Paid so far</span><b>${rupees(sumOf('got'))}</b></div>` : `<div><span>Contract value${m.gstPct ? ' with GST' : ''}</span><b>${rupees(m.payTotal)}</b></div>
+          <div><span>Paid so far</span><b>${rupees(m.paid)}</b></div>`}
           <div><span>Due now</span><b>${rupees(m.due)}</b></div>
         </div>`}
 
@@ -410,7 +420,7 @@
 
         ${!has('boq') ? '' : `<h2>Bill of quantities</h2>${part && nPicked ? `<p class="meta">Selected items only: ${nPicked} of ${all}.</p>` : ''}`}
         ${!has('boq') ? '' : bg.length ? bg.map(g => `
-          <h3>${esc(g.group || 'Items')} <span>${rupees(g.amount)}${ap ? '' : ` · ${Math.round(g.done)}% done`}</span></h3>
+          <h3>${esc(g.group || 'Items')} <span>${rupees(g.amount)}${ap || !X.progress ? '' : ` · ${Math.round(g.done)}% done`}</span></h3>
           ${table(['Item', 'Qty', 'Unit', 'Rate', 'Amount', ...dn('Done')], g.items.flatMap((i, n) => [
             ...boqHeads(g.items, n).map(h => [`${'&nbsp;&nbsp;&nbsp;'.repeat(h.depth)}<b><i>${esc(h.name)}</i></b>`, '', '', '', `<b><i>${rupees(h.amount)}</i></b>`, ...dn('')]),
             ['&nbsp;&nbsp;&nbsp;'.repeat(i.trail.length) + esc(i.name), i.qty.toLocaleString('en-IN'), esc(i.unit), rupees(i.rate), `<b>${rupees(i.amount)}</b>`, ...dn(`${i.done}%`)]]), [1, 3, 4, 5])}`).join('') +
@@ -422,7 +432,7 @@
               ['&nbsp;&nbsp;&nbsp;'.repeat(i.trail.length + 1) + esc(i.name), i.qty.toLocaleString('en-IN'), esc(i.unit), rupees(i.rate), rupees(i.amount)]])]), [1, 3, 4])}
           <p class="total"><span>Tentative contract value</span><b>${rupees(S)}</b></p>${m.gstPct ? `<p class="total"><span>Including ${m.gstPct}% GST</span><b>${rupees(S * (1 + m.gstPct / 100))}</b></p>` : ''}`)(m.srcGroups.reduce((s, g) => s + g.amount, 0)) : ''}
 
-        ${has('payments') ? `<h2>Payments${m.payState.state === 'tentative' ? ' (tentative)' : ''}</h2>
+        ${has('payments') && !feeOnly ? `<h2>Payments${m.payState.state === 'tentative' ? ' (tentative)' : ''}</h2>
         ${m.pays.length && m.payState.state === 'tentative' ? '<p class="meta">Tentative schedule, worked out from the studio’s BOQ estimate. It becomes final once the client approves the BOQ.</p>' : ''}
         ${m.pays.length && m.payState.state === 'final' ? `<p class="meta">Final schedule, as per the BOQ the client approved on ${esc(when(m.payState.at))} (version ${esc(m.payState.version)}).</p>` : ''}
         ${table(['Milestone', 'Share', 'Amount', m.gstPct ? `GST ${m.gstPct}%` : 'GST', 'Total', 'Due date', 'Status', ...invCol(m.pays)], [...m.pays.map(p => [`<b>${esc(p.milestone)}</b>`, `${+(+p.pct || 0).toFixed(2)}%`, rupees(p.base), p.noGst ? 'No GST' : rupees(p.gst), `<b>${rupees(p.amount)}</b>`, fmtDate(p.due) || '–', payText(p), ...invOf(m.pays, p)]),
@@ -480,7 +490,9 @@
     };
     const money = { Summary: [8, 9, 10, 11], BOQ: [5, 6], Payments: [3] };
     const wb = X.utils.book_new();
-    Object.entries(sheets).filter(([name]) => !SHEET_PART[name] || has(SHEET_PART[name])).forEach(([name, rows]) => {
+    // a sheet for a part none of these projects has is left out
+    const PART = { Timeline: 'timeline', BOQ: 'boq', Vendors: 'vendors', 'Site updates': 'site' }, inUse = n => !PART[n] || projects.some(p => window.portalParts(p)[PART[n]]);
+    Object.entries(sheets).filter(([name]) => (!SHEET_PART[name] || has(SHEET_PART[name])) && inUse(name)).forEach(([name, rows]) => {
       const ws = X.utils.aoa_to_sheet(rows, { cellDates: true, dateNF: 'dd-mmm-yyyy' });
       ws['!cols'] = rows[0].map((h, c) => ({ wch: Math.min(60, Math.max(10, ...rows.map(r => String(r[c] instanceof Date ? '00-Mmm-0000' : r[c] ?? '').length + 2))) }));
       (money[name] || []).forEach(c => { for (let r = 1; r < rows.length; r++) { const cell = ws[X.utils.encode_cell({ r, c })]; if (cell) cell.z = '#,##0'; } });

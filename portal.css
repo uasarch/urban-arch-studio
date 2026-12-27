@@ -73,6 +73,7 @@
 .kpi-label { font-size: .85rem; color: var(--muted); }
 .kpi-value { font-family: var(--head); font-weight: 600; color: var(--ink); font-size: 1.7rem; line-height: 1.2; }
 .kpi-value.small { font-size: 1.2rem; font-weight: 500; }
+.no-done .boq-g summary .done, .no-done .boq-t :is(th, td):last-child { display: none; } /* a project without site progress */
 .kpi-sub { font-size: .88rem; color: var(--text); line-height: 1.5; }
 .meter { height: 8px; border-radius: 999px; background: var(--plan); overflow: hidden; margin-top: 6px; }
 .meter > span { display: block; height: 100%; background: var(--ink); border-radius: 999px; }

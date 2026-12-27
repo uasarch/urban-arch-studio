@@ -79,7 +79,8 @@
     // everything due now: contract instalments, design fee stages and shown vendor payments
     const dueNow = [...pays.filter(isDue), ...design.filter(isDue).map(p => ({ ...p, milestone: `Design fee: ${p.milestone}` })), ...vendors.filter(isDue).map(p => ({ ...p, milestone: `Vendor: ${p.milestone}` }))];
     const dueAmt = dueNow.reduce((s, p) => s + p.left, 0);
-    const stages = (pr.stages || []).filter(s => s.planned && s.planned[0] && s.planned[1]).map(s => {
+    const X = window.portalParts(pr);
+    const stages = (X.timeline ? pr.stages || [] : []).filter(s => s.planned && s.planned[0] && s.planned[1]).map(s => {
       const [ps, pe] = s.planned.map(day), [as, ae] = (s.actual || []).map(day);
       const progress = +s.progress || 0;
       let status, late = 0;
@@ -93,7 +94,7 @@
     const behind = lastDone ? Math.max(0, lastDone.late) : 0;
     const updates = [...(pr.updates || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const drawings = (pr.drawings || []).map((d, k) => ({ ...d, k })).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    return { pr, P: pr.project || {}, groups, contract, payBase, payState, srcBoq, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, stages, active, behind, updates, drawings };
+    return { pr, X, P: pr.project || {}, groups, contract, payBase, payState, srcBoq, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, stages, active, behind, updates, drawings };
   }
 
   const chip = (kind, icon, text) => `<span class="chip ${kind}"><i class="fa-solid ${icon}"></i>${esc(text)}</span>`;
@@ -133,31 +134,35 @@
       ${total > 0 ? `<div class="pt-dates-bar" role="img" aria-label="${gone} days elapsed since work started on site, ${left} days remaining until handover"><span style="width:${Math.min(100, gone / total * 100)}%"></span></div>` : ''}`;
   }
   function render() {
-    const { P, groups, contract, gstPct, gst, total, payTotal, payState, srcBoq, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, active, behind, updates } = M;
+    const { X, stages, P, groups, contract, gstPct, gst, total, payTotal, payState, srcBoq, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, active, behind, updates } = M;
     $('ptTitle').textContent = P.title || 'Your project';
     $('ptMeta').textContent = [TYPES[P.type], P.location, P.client, P.updated && `Updated ${fmtDate(P.updated)}`].filter(Boolean).join(' · ');
     $('ptSample').hidden = !M.pr.sample;
     markBoq();
     $('allProjects').hidden = projectsOf(USER).length < 2;
 
+    // the parts this project doesn't have (staff page, Details) are left out
+    Object.entries({ timeline: X.timeline, progress: X.site, boq: X.boq }).forEach(([id, on]) => { $(id).hidden = document.querySelector(`.pt-tabs a[href="#${id}"]`).hidden = !on; });
+    $('boq').classList.toggle('no-done', !X.progress);
+
     const nextPay = dueNow[0];
     $('ptKpis').innerHTML = `
-      <div class="kpi">
+      ${X.progress ? `<div class="kpi">
         <span class="kpi-label">Overall progress</span>
         <span class="kpi-value">${Math.round(overall)}%</span>
         <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(overall)}" aria-label="Overall progress"><span style="width:${overall}%"></span></div>
         <span class="kpi-sub">of the work by value</span>
-      </div>
-      <div class="kpi">
+      </div>` : ''}
+      ${X.timeline && X.site ? `<div class="kpi">
         <span class="kpi-label">Now on site</span>
         <span class="kpi-value small">${active.map(s => esc(s.name)).join('<br>') || 'Between stages'}</span>
         <span class="kpi-sub">${active.map(s => `${s.progress}%`).join(' · ')}</span>
-      </div>
-      <div class="kpi">
+      </div>` : ''}
+      ${X.timeline || P.handover ? `<div class="kpi">
         <span class="kpi-label">Handover</span>
         <span class="kpi-value small">${P.handover ? fmtDate(P.handover) : 'To be confirmed'}</span>
-        ${behind > 0 ? chip('warn', 'fa-triangle-exclamation', `${behind} days behind plan`) : chip('good', 'fa-circle-check', 'On track')}
-      </div>
+        ${!stages.length ? '' : behind > 0 ? chip('warn', 'fa-triangle-exclamation', `${behind} days behind plan`) : chip('good', 'fa-circle-check', 'On track')}
+      </div>` : ''}
       <div class="kpi">
         <span class="kpi-label">Amount due</span>
         <span class="kpi-value">${rupees(dueAmt)}</span>
@@ -215,7 +220,7 @@
       </article>`;
     }).join('');
 
-    $('boqNote').textContent = groups.length ? `${groups.reduce((s, g) => s + g.items.length, 0)} items · ${Math.round(overall)}% done by value` : srcBoq ? `${srcBoq.reduce((s, g) => s + g.items.length, 0)} items · tentative` : '';
+    $('boqNote').textContent = groups.length ? `${groups.reduce((s, g) => s + g.items.length, 0)} items${X.progress ? ` · ${Math.round(overall)}% done by value` : ''}` : srcBoq ? `${srcBoq.reduce((s, g) => s + g.items.length, 0)} items · tentative` : '';
     // approval: a banner above the BOQ, and with changes since the last approval, a tag on each changed or new item
     const S = boqState(), chgOf = (g, i) => { const t = S.state === 'pending' && S.diff.items.get(`${g.gi}|${i.key}`); return t && t.status !== 'same' ? t : null; };
     $('boqAp').innerHTML = apPanel(S);
@@ -649,10 +654,13 @@
   const dlParts = () => partBoxes.filter(b => b.checked && !b.disabled).map(b => b.value);
   const partsRefresh = () => {
     const boq = partBoxes.find(b => b.value === 'boq'), list = dlProjects();
-    boq.disabled = list.length > 0 && list.every(noBoq);
+    boq.disabled = list.length > 0 && list.every(p => noBoq(p) || !window.portalParts(p).boq);
     boq.closest('label').hidden = boq.disabled;
     $('dlBoq').hidden = boq.disabled || !boq.checked;
     const photos = partBoxes.find(b => b.value === 'photos'), updates = partBoxes.find(b => b.value === 'updates');
+    // a part none of the chosen projects has isn't offered
+    const gone = k => list.length > 0 && list.every(p => !window.portalParts(p)[k]);
+    partBoxes.forEach(b => { const k = { timeline: 'timeline', updates: 'site', photos: 'site', vendors: 'vendors' }[b.value]; if (k) b.closest('label').hidden = gone(k); });
     photos.disabled = !updates.checked;
     $('dlPartsAll').textContent = partBoxes.every(b => b.checked) ? 'Clear all' : 'Select all';
     try { localStorage.setItem(PARTS_KEY, JSON.stringify(partBoxes.filter(b => b.checked).map(b => b.value))); } catch (e) { /* private mode */ }
@@ -921,7 +929,7 @@
         <span class="pick-type">${esc(TYPES[P.type] || 'Project')}${pr.sample ? ' · <span class="pt-sample">Sample</span>' : ''}</span>
         <span class="pick-title">${esc(P.title || 'Your project')}</span>
         <span class="pick-meta">${esc([P.location, P.handover && `Handover ${fmtDate(P.handover)}`].filter(Boolean).join(' · '))}</span>
-        <span class="pick-bar"><span class="meter thin"><span style="width:${m.overall}%"></span></span><span>${Math.round(m.overall)}% done</span></span>
+        ${m.X.progress ? `<span class="pick-bar"><span class="meter thin"><span style="width:${m.overall}%"></span></span><span>${Math.round(m.overall)}% done</span></span>` : ''}
         <span class="pick-foot">${next ? payChip(next) + ` <b>${rupees(m.dueAmt)}</b> due` : chip('good', 'fa-circle-check', 'Nothing due')}<i class="fa-solid fa-arrow-right"></i></span>
       </button>`;
     }).join('');
@@ -951,16 +959,18 @@
     return m;
   };
   const START = ['How much do I owe?', 'What is happening on site?', 'What is next?', 'When is handover?', 'Is anything delayed?', 'Show me site photos', 'Show me the drawings', 'Talk to the studio'];
-  const setChips = list => { $('askChips').innerHTML = list.map(q => `<button type="button">${esc(q)}</button>`).join(''); };
+  // questions about a part this project doesn't have aren't suggested
+  const Q_PART = { 'What is happening on site?': 'site', 'Show me site photos': 'site', 'What is next?': 'timeline', 'Is anything delayed?': 'timeline' };
+  const setChips = list => { $('askChips').innerHTML = list.filter(q => !M || !Q_PART[q] || M.X[Q_PART[q]]).map(q => `<button type="button">${esc(q)}</button>`).join(''); };
 
   function openAsk() {
     ask.classList.add('open'); ask.setAttribute('aria-hidden', 'false'); $('askOpen').hidden = true;
     if (!greeted) {
       greeted = true;
       const a = M.active[0];
-      const now = a ? `${esc(a.name)} is ${a.progress}% done` : `the work is ${Math.round(M.overall)}% done overall`;
+      const now = [a ? `${esc(a.name)} is ${a.progress}% done` : M.X.progress ? `the work is ${Math.round(M.overall)}% done overall` : '', M.dueAmt ? `${rupees(M.dueAmt)} is due` : ''].filter(Boolean).join(', and ');
       say(`<p>Hello! I answer from your project's records: dates, costs, site progress and payments. English or Hinglish both work.</p>
-        <p class="ask-sub">Right now ${now}${M.dueAmt ? `, and ${rupees(M.dueAmt)} is due` : ''}.</p>`);
+        ${now ? `<p class="ask-sub">Right now ${now}.</p>` : ''}`);
       setChips(START);
     }
     setTimeout(() => $('askInput').focus(), 150);
@@ -1046,13 +1056,13 @@
   /* Pieces answers are built from */
   const waLink = q => `https://wa.me/${STUDIO.phone}?text=${encodeURIComponent(`Hello, this is about my project "${M.P.title || ''}"${M.P.location ? ` (${M.P.location})` : ''}.${q ? `\n\n${q}` : ''}`)}`;
   const waBtn = (q, label = 'Ask the studio on WhatsApp') => `<a class="ask-wa" href="${esc(waLink(q))}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i>${esc(label)}</a>`;
-  const jumpBtn = (sel, label) => `<button type="button" class="ask-jump" data-jump="${esc(sel)}">${esc(label)} <i class="fa-solid fa-arrow-right"></i></button>`;
+  const jumpBtn = (sel, label) => (document.querySelector(sel) || {}).hidden ? '' : `<button type="button" class="ask-jump" data-jump="${esc(sel)}">${esc(label)} <i class="fa-solid fa-arrow-right"></i></button>`;
   const bar = (pct, label = '') => `<span class="ask-meter">${label ? `<span class="ask-meter-name">${esc(label)}</span>` : ''}<span class="meter thin"><span style="width:${Math.round(pct)}%"></span></span><span>${Math.round(pct)}%</span></span>`;
   const photosOf = ups => ups.flatMap(u => (u.photos || []).map(src => ({ src, stage: u.stage })));
   const thumbs = list => list.length ? `<div class="ask-photos">${list.slice(0, 4).map(p =>
     `<a href="${esc(PH(p.src))}" target="_blank" rel="noopener"><img src="${esc(PH(p.src))}" alt="Site photo: ${esc(p.stage)}" loading="lazy"></a>`).join('')}</div>` : '';
   const inDays = n => n === 0 ? 'today' : n > 0 ? `in ${n} day${n === 1 ? '' : 's'}` : `${-n} day${n === -1 ? '' : 's'} ago`;
-  const notYet = what => ({ html: `<p>Your ${what} hasn't been added yet. The studio will put it up soon.</p>${waBtn(`Could you share the ${what} for my project?`)}` });
+  const notYet = (what, part) => (part && !M.X[part] ? { html: `<p>This project doesn't have a ${what}. For anything about it, please ask the studio.</p>${waBtn(`I have a question about the ${what} for my project.`)}`, chips: START } : { html: `<p>Your ${what} hasn't been added yet. The studio will put it up soon.</p>${waBtn(`Could you share the ${what} for my project?`)}` });
 
   function stageAnswer(st, wantPhotos) {
     const k = M.stages.indexOf(st);
@@ -1076,7 +1086,10 @@
   }
 
   function answer(q) {
-    const { P, groups, contract, payBase, gstPct, gst, total, payTotal, payState, overall, pays, paid, dueNow, dueAmt, stages, active, behind, updates } = M;
+    const { X, P, groups, contract, payBase, gst, total, payState, overall, dueNow, dueAmt, stages, active, behind, updates } = M;
+    // only a design fee, no contract: the payment questions are answered from the fee's stages
+    const feeOnly = !M.payTotal && M.design.length > 0, pays = feeOnly ? M.design : M.pays, sumOf = k => pays.reduce((s, p) => s + p[k], 0);
+    const paid = feeOnly ? sumOf('got') : M.paid, payTotal = feeOnly ? sumOf('amount') : M.payTotal, gstPct = feeOnly ? M.feeGstPct : M.gstPct;
     const tentNote = payState.state === 'tentative' ? '<p class="ask-sub">This payment schedule is tentative: it becomes final once you approve the BOQ.</p>' : '';
     const Q = readQuestion(q);
     const t = Q.top, sc = Q.score;
@@ -1118,7 +1131,7 @@
       const p = mile.x;
       const st = { paid: p.paid ? `Paid on ${fmtDate(p.paid)}.` : 'Paid.', overdue: `Due ${fmtDate(p.due)}, now ${daysBetween(day(p.due), TODAY)} days overdue.`, due: `Due ${fmtDate(p.due)} (${inDays(daysBetween(TODAY, day(p.due)))}).`, upcoming: p.due ? `Expected around ${fmtDate(p.due)}.` : 'Date to be confirmed.' }[p.status];
       return {
-        html: `<p><b>${esc(p.milestone)}</b> ${payChip(p)}</p><p>${+(+p.pct || 0).toFixed(2)}% of the contract: <b>${rupees(p.amount)}</b>. ${st}${p.got && p.left ? ` ${rupees(p.got)} received so far, balance <b>${rupees(p.left)}</b>.` : ''}</p>${jumpBtn(`#py-${mile.k}`, 'Show in payments')}`,
+        html: `<p><b>${esc(p.milestone)}</b> ${payChip(p)}</p><p>${+(+p.pct || 0).toFixed(2)}% of the ${feeOnly ? 'design fee' : 'contract'}: <b>${rupees(p.amount)}</b>. ${st}${p.got && p.left ? ` ${rupees(p.got)} received so far, balance <b>${rupees(p.left)}</b>.` : ''}</p>${jumpBtn(feeOnly ? '#payments' : `#py-${mile.k}`, 'Show in payments')}`,
         chips: ['How much do I owe?', 'What have I paid so far?', 'What is next?']
       };
     }
@@ -1170,14 +1183,14 @@
       };
     }
     if (t === 'delay') {
-      if (!stages.length) return notYet('project timeline');
+      if (!stages.length) return notYet('project timeline', 'timeline');
       const lateDone = stages.filter(x => x.status === 'done' && x.late > 0);
       const lateNow = stages.filter(x => x.status === 'late' || (x.status === 'active' && TODAY > x.pe));
       return {
         html: `<p>${behind > 0 ? `The project is running about <b>${behind} days behind</b> the original plan.` : 'The project is <b>on track</b>.'}</p>
           ${lateNow.length ? `<p>Needs attention: ${lateNow.map(x => esc(x.name)).join(', ')}.</p>` : ''}
           ${lateDone.length ? `<p class="ask-sub">Finished late: ${lateDone.map(x => `${esc(x.name)} (${x.late} days)`).join(', ')}.</p>` : ''}
-          <p>Handover is planned for ${handover}.</p>
+          <p>Handover is ${P.handover ? 'planned for ' : ''}${handover}.</p>
           ${jumpBtn('#timeline', 'Show the timeline')}
           ${behind > 0 ? waBtn('Could you tell me more about the delay and the plan to catch up?', 'Ask the studio about the delay') : ''}`,
         chips: ['When is handover?', 'What is next?', 'What is happening on site?']
@@ -1186,15 +1199,15 @@
     if (t === 'handover') {
       const left = stages.filter(x => x.status !== 'done');
       return {
-        html: `<p>Handover is planned for ${handover}${P.handover ? `, ${inDays(daysBetween(TODAY, day(P.handover)))}` : ''}.</p>
-          ${bar(overall, 'Work done')}
+        html: `<p>Handover is ${P.handover ? 'planned for ' : ''}${handover}${P.handover ? `, ${inDays(daysBetween(TODAY, day(P.handover)))}` : ''}.</p>
+          ${X.progress ? bar(overall, 'Work done') : ''}
           ${left.length ? `<p class="ask-sub">Still to come: ${left.map(x => `${esc(x.name)} (to finish ${shortDate(iso(x.pe))})`).join('; ')}.</p>` : ''}
           ${jumpBtn('#timeline', 'Show the timeline')}`,
         chips: ['Is anything delayed?', 'What is next?', 'How much do I owe?']
       };
     }
     if (t === 'next') {
-      if (!stages.length) return notYet('project timeline');
+      if (!stages.length) return notYet('project timeline', 'timeline');
       const soon = stages.filter(x => (x.status === 'upcoming' || x.status === 'late') && daysBetween(TODAY, x.ps) <= 45);
       const pay = dueNow[0] || pays.find(p => p.status === 'upcoming');
       return {
@@ -1215,9 +1228,10 @@
       };
     }
     if (t === 'site') {
+      if (!X.site && !X.progress) return notYet('site progress record', 'site');
       const u = updates[0];
       return {
-        html: `${bar(overall, 'Overall')}
+        html: `${X.progress ? bar(overall, 'Overall') : ''}
           ${active.map(x => bar(x.progress, x.name)).join('')}
           ${u ? `<p class="ask-sub">Latest update (${shortDate(u.date)}): ${esc(u.note)}</p>${thumbs(photosOf([u]))}` : ''}
           ${jumpBtn('#progress', 'Show site progress')}`,
@@ -1232,7 +1246,11 @@
           ${jumpBtn('#payments', 'Show payments')}`,
         chips: ['What have I paid so far?', 'How much do I owe?', 'What is the next payment?']
       };
-      if (!groups.length) return notYet('bill of quantities');
+      if (!groups.length && feeOnly) return {
+        html: `<p>The design fee is <b>${rupees(payTotal)}</b>${gstPct ? ' with GST' : ''}, paid in ${pays.length} stage${pays.length === 1 ? '' : 's'}.</p>${jumpBtn('#payments', 'Show payments')}`,
+        chips: ['What have I paid so far?', 'How much do I owe?']
+      };
+      if (!groups.length) return notYet('bill of quantities', 'boq');
       const top = [...groups].sort((a, b) => b.amount - a.amount).slice(0, 3);
       return {
         html: `<p>The total contract value is <b>${rupees(contract)}</b>${gstPct ? `, or <b>${rupees(total)}</b> with ${gstPct}% GST` : ''}.</p>

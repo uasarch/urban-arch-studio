@@ -203,7 +203,7 @@
           ${toldAt(pr.id) ? `<p>Client last notified: ${esc(toldAt(pr.id))}</p>` : ''}
           ${lastLogin(pr) ? `<p>Client last logged in: ${esc(window.portalBoq.when(lastLogin(pr)))}</p>` : ''}
         </div>
-        <div class="ad-num">Progress<b>${Math.round(t.progress)}%</b><div class="meter thin"><span style="width:${t.progress}%"></span></div></div>
+        <div class="ad-num">${window.portalParts(pr).progress ? `Progress<b>${Math.round(t.progress)}%</b><div class="meter thin"><span style="width:${t.progress}%"></span></div>` : ''}</div>
         ${late > 0 ? `<div class="ad-num late">Overdue<b>${rupees(late)}</b>${next > 0 ? `<small>Next 30 days ${rupees(next)}</small>` : ''}</div>` : `<div class="ad-num">Next 30 days<b>${rupees(next)}</b></div>`}
         <div class="ad-actions">
           <button class="ad-btn ghost small" data-view="${esc(pr.id)}" type="button"><i class="fa-solid fa-eye"></i> View as client</button>
@@ -232,7 +232,7 @@
     giveIds(cur.boq);
     cur.boqDraft = giveIds(cur.boqDraft || JSON.parse(JSON.stringify(cur.boq))); // the BOQ tab edits this; Send revision copies it to boq
     freezePays(); // the amounts as they stand now; from here a BOQ change moves only the last instalment
-    paySeg = 'contract';
+    paySeg = window.portalParts(pr).boq ? 'contract' : 'design'; // no BOQ: usually only a design fee
     pickOff = new WeakSet(); pickOpen = false; // every BOQ item ticked for downloads
     cur.removed = { drawings: [], photos: [] }; // stored files to delete once the project is saved without them
     cur.updatesWere = cur.updates.map(DB.updateKey); // the site page can post updates too: see saveProject
@@ -246,8 +246,17 @@
     renderEditor();
   }
 
+  // the tabs of the parts this project has (Details, "What this project includes")
+  const partsOn = () => window.portalParts(cur);
+  function showTabs() {
+    const X = partsOn(), on = { timeline: X.timeline, boq: X.boq || cur.rooms.length > 0, updates: X.site };
+    on.rooms = on.boq;
+    document.querySelectorAll('#edTabs button').forEach(b => { b.hidden = on[b.dataset.tab] === false; });
+    if (on[tab] === false) tab = 'details';
+  }
   function renderEditor() {
     fixLast('payments');
+    showTabs();
     $('edTitle').textContent = cur.project.title || 'Untitled project';
     $('edEyebrow').textContent = cur.sample ? 'Project · sample data' : 'Project';
     document.querySelectorAll('#edTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
@@ -387,6 +396,14 @@
         <p class="ad-hint full">The email and WhatsApp number are used by “Notify client”. For two email addresses, put a comma between them.</p>
         <h3>Client login</h3>
         ${loginSection()}
+        <h3>What this project includes</h3>
+        <p class="ad-hint full">Switch off what this project doesn't have, for example when it is only designing. The client then doesn't see that part at all. Nothing is deleted, and you can switch it on again.</p>
+        <div class="ad-switches full">${[['noBoq', 'BOQ', 'Off: no BOQ and Rooms tabs here, and no BOQ for the client.'],
+          ['noTimeline', 'Timeline', 'Off: no Timeline tab here, and no timeline for the client.'],
+          ['noSite', 'Site progress', 'Off: no Site updates tab here, and the client sees no site updates or overall “% done”. A timeline, if there is one, still shows how far each stage is.'],
+          ['noVendors', 'Payments to vendors', 'Off: no vendor payments under Payments.']].map(([k, t, hint]) => `
+          <label class="ad-switch"><input type="checkbox" role="switch" data-dlon="${k}"${P[k] ? '' : ' checked'}><span class="ad-switch-dot" aria-hidden="true"></span><span><b>${t}</b><small>${hint}</small></span></label>`).join('')}
+        </div>
         <h3>What the client can download</h3>
         <div class="ad-switches full">${[['noBoqDl', 'BOQ', 'Off: the client still sees the BOQ in the portal, with a watermark of their name and the date, but it is left out of their PDF and Excel downloads.'],
           ['noDrawDl', 'Drawings', 'Off: the client can still view PDFs and images, with a watermark of their name and the date, but there are no download buttons, and CAD files are not available.']].map(([k, t, hint]) => `
@@ -400,8 +417,15 @@
   $('edPanel').addEventListener('change', e => {
     const k = e.target.dataset.dlon;
     if (!k) return;
+    // a part that is already filled in can't be switched off: its amounts and photos would go missing
+    const items = b => (b || []).flatMap(allItems).length;
+    const why = e.target.checked ? '' : k === 'noBoq' && (items(cur.boq) || items(cur.boqDraft) || cur.rooms.length) ? 'This project already has BOQ items or rooms. Delete them first.'
+      : k === 'noVendors' && cur.vendorPays.length ? 'This project already has vendor payments. Delete them first.'
+      : k === 'noSite' && cur.updates.length ? 'This project already has site updates. Delete them first.' : '';
+    if (why) { e.target.checked = true; toast(why); return; }
     if (e.target.checked) delete cur.project[k]; else cur.project[k] = true;
-    setDirty(true);
+    if (k === 'noBoq') paySeg = e.target.checked ? 'contract' : 'design';
+    setDirty(true); showTabs();
   });
 
   function loginSection() {
@@ -1303,7 +1327,8 @@
   }
   function tabPayments() {
     const t = totals(cur);
-    const SEGS = [['contract', 'Contract (BOQ)'], ['design', 'Design fee'], ['vendors', 'Payments to vendors']];
+    const X = partsOn(), SEGS = [['contract', X.boq ? 'Contract (BOQ)' : 'Contract'], ['design', 'Design fee'], ...(X.vendors ? [['vendors', 'Payments to vendors']] : [])];
+    if (paySeg === 'vendors' && !X.vendors) paySeg = 'design';
     let body = '';
     if (paySeg === 'contract') body = `
       ${schedBanner(t)}
