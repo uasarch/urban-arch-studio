@@ -333,7 +333,7 @@ def plan(p):
             f'<button type="button" data-floor="{f["key"]}" aria-pressed="{"true" if f["key"] == first else "false"}">{esc(f["name"])}</button>'
             for f in d["floors"]) + "</div>" + "".join(
             f'<div class="pv-level" data-level="{f["key"]}"{"" if f["key"] == first else " hidden"}>{f["svg"]}</div>' for f in d["floors"]))
-    return (f'        <section class="pv{tall}" id="plan" data-start="{esc(d["start"])}"><h2>Walk through the home</h2>'
+    return (f'        <section class="pv{tall}" id="plan" data-start="{esc(d["start"])}"><h2>{esc(d.get("title", "Walk through the home"))}</h2>'
             f'<p class="pv-hint">Tap a room on the plan to see it. The marker shows where each photo was taken from.</p>'
             f'<div class="pv-grid"><div>{drawing}</div><div><div class="pv-photo"></div><div class="pv-bar"><p aria-live="polite"><b></b><small></small></p>'
             f'<button type="button" data-step="-1" aria-label="Previous photo"><i class="fa-solid fa-arrow-left"></i></button>'
