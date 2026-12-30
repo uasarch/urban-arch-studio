@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=44">
-  <link rel="stylesheet" href="portal.css?v=25">
-  <link rel="stylesheet" href="admin.css?v=61">
+  <link rel="stylesheet" href="portal.css?v=26">
+  <link rel="stylesheet" href="admin.css?v=62">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body class="portal-page admin-page">
@@ -142,7 +142,7 @@
             <button class="ad-btn ghost" id="noteRefresh" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button>
           </div>
         </div>
-        <p class="ad-hint">Client logins, newest first. If a client comes back within an hour, it counts as the same login.</p>
+        <p class="ad-hint">Client logins and what clients chose under Selections, newest first. If a client comes back within an hour, it counts as the same login.</p>
         <div class="ad-list" id="noteList"></div>
       </div>
     </section>
@@ -220,6 +220,7 @@
           <button role="tab" data-tab="purchases">Purchases</button>
           <button role="tab" data-tab="changes">Changes</button>
           <button role="tab" data-tab="orders">Work orders</button>
+          <button role="tab" data-tab="selections">Selections</button>
           <button role="tab" data-tab="updates">Site updates</button>
           <button role="tab" data-tab="drawings">Drawings</button>
         </div>
@@ -354,13 +355,13 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=20"></script>
-  <script src="portal-report.js?v=33"></script>
-  <script src="data/portal-demo.js?v=5"></script>
+  <script src="portal-db.js?v=21"></script>
+  <script src="portal-report.js?v=34"></script>
+  <script src="data/portal-demo.js?v=6"></script>
   <script src="cad-rooms.js?v=1"></script>
   <script src="script.js?v=40"></script>
   <script src="back.js?v=1"></script>
   <script src="cad-viewer/open.js?v=1"></script>
-  <script src="admin.js?v=95"></script>
+  <script src="admin.js?v=96"></script>
 </body>
 </html>

@@ -261,7 +261,7 @@
     // a login shared with other projects opens as "existing client"; a login of its own as "new login"
     cur.loginMode = projectsOn(pr.login.username, pr.id).length ? 'existing' : 'new';
     cur.loginOwn = cur.loginMode === 'new' ? pr.login.username : null; // its own login, which it may rename
-    ['stages', 'boq', 'payments', 'designPays', 'vendorPays', 'updates', 'drawings', 'approvals', 'rooms'].forEach(k => { cur[k] = cur[k] || []; });
+    ['stages', 'boq', 'payments', 'designPays', 'vendorPays', 'updates', 'drawings', 'approvals', 'rooms', 'selections', 'choices'].forEach(k => { cur[k] = cur[k] || []; });
     giveIds(cur.boq);
     cur.boqDraft = giveIds(cur.boqDraft || JSON.parse(JSON.stringify(cur.boq))); // the BOQ tab edits this; Send revision copies it to boq
     freezePays(); // the amounts as they stand now; from here a BOQ change moves only the last instalment
@@ -272,7 +272,7 @@
     cur.updatesWere = cur.updates.map(DB.updateKey); // the site page can post updates too: see saveProject
     cur.savedInv = invFiles(cur); // invoices on the server, to clear away those no longer used after a Save
     roomOpen = new Set(cur.rooms.slice(0, 1).map(r => r.id));
-    buyOpen = new Set(); workOpen = new Set(); buySeg = 'all'; // the purchases, changes and work orders load when their tab is opened
+    slOpen = new Set(); buyOpen = new Set(); workOpen = new Set(); buySeg = 'all'; // the purchases, changes and work orders load when their tab is opened
     tab = 'details'; paySel = null;
     setDirty(false);
     $('openSite').hidden = false; $('openSite').href = `site.html?project=${encodeURIComponent(id)}`;
@@ -306,7 +306,7 @@
     document.querySelectorAll('#edTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
     const on = document.querySelector('#edTabs [aria-selected="true"]'), bar = $('edTabs'); // on a phone the tabs scroll sideways: bring the open one into view
     if (on && (on.offsetLeft < bar.offsetLeft + bar.scrollLeft || on.offsetLeft + on.offsetWidth > bar.offsetLeft + bar.scrollLeft + bar.clientWidth)) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
-    ({ details: tabDetails, timeline: tabTimeline, rooms: tabRooms, boq: tabBoq, payments: tabPayments, purchases: tabPurchases, changes: tabChanges, orders: tabOrders, updates: tabUpdates, drawings: tabDrawings })[tab]();
+    ({ details: tabDetails, timeline: tabTimeline, rooms: tabRooms, boq: tabBoq, payments: tabPayments, purchases: tabPurchases, changes: tabChanges, orders: tabOrders, selections: tabSelections, updates: tabUpdates, drawings: tabDrawings })[tab]();
     const part = DL_PARTS[tab];
     if (part) $('edPanel').insertAdjacentHTML('afterbegin', `
       <div class="ad-dlbar"><span>Download the ${part.what} of this project</span>
@@ -2544,6 +2544,112 @@ ${cur.project.type === 'architecture' ? `
     if (confirm(`Delete “${m.name}” from the library? Purchases already made from it stay as they are.`)) writeMats(async () => mats.filter(x => x !== m), () => m.photo, 'Material deleted.');
   });
 
+  /* ---------- Selections: the client chooses between 2 to 4 options (supabase/selections.sql) ---------- */
+  // cur.selections: { id, round, room, item, note, by, on, show, opts: [{ id, name, note, diff, photo }] }. Only those marked
+  // "Client sees" go into the project's row; the rest stay in its private file (portal-db.js). A choice is a row of its own
+  // in the database (cur.choices) and locks the selection; "Ask again" starts the next round
+  let slOpen = new Set(), slMats = null; // slMats: null = the material library isn't read yet
+  const SL_MAX = 4;
+  const slPick = (pr, s) => window.portalPick(pr, s);
+  const slBad = s => (!String(s.item || '').trim() ? 'Type what is being chosen.' : s.opts.length < 2 ? 'Add at least 2 options.' : s.opts.some(o => !String(o.name || '').trim()) ? 'Give every option a name.' : '');
+  const slSub = s => esc([s.room, `${s.opts.length} option${s.opts.length === 1 ? '' : 's'}`, s.by && `decide by ${fmtDate(s.by)}`].filter(Boolean).join(' · '));
+  const slChip = s => {
+    const p = slPick(cur, s);
+    return chipOf(p ? { k: 'good', i: 'fa-circle-check', t: `Chosen: ${p.name}` } : !s.show ? { k: 'idle', i: 'fa-eye-slash', t: 'Only the studio sees it' }
+      : s.by && s.by < todayISO ? { k: 'bad', i: 'fa-triangle-exclamation', t: `Was due ${fmtDate(s.by)}` } : { k: 'warn', i: 'fa-clock', t: 'Waiting for the client' });
+  };
+  function slRow(s, i) {
+    const p = slPick(cur, s), open = slOpen.has(s.id), name = esc(s.item || 'selection'), off = p ? ' disabled' : '';
+    const old = (cur.choices || []).filter(c => c.selection_id === s.id && c.round < (s.round || 1));
+    const f = (k, label, v, attrs = '', cls = '') => `<label class="ad-buy-f${cls}"><span>${label}</span><input class="ad-in" data-sl="${i}:${k}" value="${esc(v ?? '')}" ${attrs}${off}></label>`;
+    return `
+      <div class="ad-group ad-buy ad-sl">
+        <div class="ad-buy-head">
+          <button class="ad-icon" data-slopen="${i}" type="button" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${name}"><i class="fa-solid fa-chevron-${open ? 'down' : 'right'}"></i></button>
+          <div class="ad-buy-name"><b data-slname="${i}">${esc(s.item || 'New selection')}</b><small data-slsub="${i}">${slSub(s)}</small></div>
+          <span data-bychip data-slchip="${i}">${slChip(s)}</span>
+          <button class="ad-icon del" data-sldel="${i}" type="button" aria-label="Delete ${name}"><i class="fa-solid fa-trash"></i></button>
+        </div>
+        ${!open ? '' : `
+        ${p ? `<div class="ad-sl-done"><p><b>${esc(p.name)}</b>, chosen by ${esc(p.by)} on ${esc(apWhen(p.at))}.</p>${p.note ? `<p>Comment: ${esc(p.note)}</p>` : ''}
+          <p class="ad-hint">The options are locked, so they stay as the client saw them. “Ask again” unlocks them for a new choice; this one stays on record.</p>
+          <button class="ad-btn ghost small" data-slagain="${i}" type="button"><i class="fa-solid fa-rotate-left"></i> Ask again</button></div>` : ''}
+        ${old.length ? `<p class="ad-hint">Earlier: ${old.map(c => `${esc(window.portalPickOf(c).name)}, ${esc(apWhen(c.chosen_at))}`).join('; ')}.</p>` : ''}
+        <div class="ad-buy-form">
+          ${f('item', 'What is being chosen', s.item, 'placeholder="e.g. Flooring marble" maxlength="100"', ' two')}
+          ${f('room', 'Room', s.room, 'placeholder="e.g. Living room" list="slRooms" maxlength="60" autocomplete="off"')}
+          ${f('by', 'Decide by', s.by, 'type="date"')}
+          ${f('note', 'Note for the client (optional)', s.note, 'maxlength="300"', ' wide')}
+        </div>
+        <div class="ad-sl-opts">${s.opts.map((o, k) => `
+          <fieldset class="ad-sl-opt"><legend>Option ${k + 1}</legend>
+            <div class="ad-sl-pic">${o.photo && PH(o.photo) ? `<img src="${esc(PH(o.photo))}" alt="Photo of option ${k + 1}">` : '<i class="fa-regular fa-image" aria-hidden="true"></i>'}</div>
+            ${p ? '' : `<label class="ad-btn ghost small ad-file"><i class="fa-solid fa-camera"></i> ${o.photo ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" data-slphoto="${i}:${k}" aria-label="Photo of option ${k + 1}"></label>`}
+            <label class="ad-buy-f"><span>Name</span><input class="ad-in" data-slo="${i}:${k}:name" value="${esc(o.name)}" maxlength="80" placeholder="e.g. Beige travertine"${off}></label>
+            <label class="ad-buy-f"><span>Description</span><input class="ad-in" data-slo="${i}:${k}:note" value="${esc(o.note)}" maxlength="200"${off}></label>
+            <label class="ad-buy-f"><span>Price difference before GST (₹)</span><input class="ad-in" type="number" step="any" data-slo="${i}:${k}:diff" value="${esc(o.diff ?? '')}" placeholder="Not shown"${off}></label>
+            ${p || s.opts.length <= 2 ? '' : `<button class="ad-link" data-slodel="${i}:${k}" type="button">Remove option ${k + 1}</button>`}
+          </fieldset>`).join('')}</div>
+        ${p ? '' : `<div class="ad-btn-row">
+          ${s.opts.length < SL_MAX ? `<button class="ad-btn ghost small" data-sloadd="${i}" type="button"><i class="fa-solid fa-plus"></i> Add an option</button>` : ''}
+          ${(slMats || []).length ? `<select class="ad-in ad-sl-lib" data-sllib="${i}" aria-label="Fill an option from the material library"><option value="">Fill an option from Materials…</option>${slMats.map(m => `<option value="${esc(m.id)}">${esc([m.name, m.brand, m.code].filter(Boolean).join(', '))}</option>`).join('')}</select>` : ''}
+        </div>
+        <div class="ad-btn-row ad-wk-ticks"><label><input type="checkbox" data-slshow="${i}"${s.show ? ' checked' : ''}> Client sees</label><span class="ad-hint">The client can choose once you tick this and press Save.</span></div>`}`}
+      </div>`;
+  }
+  function tabSelections() {
+    const L = cur.selections = cur.selections || [];
+    if (!slMats) { slMats = []; loadMats().then(() => { slMats = mats; if (tab === 'selections' && cur && !$('edPanel').contains(document.activeElement)) renderEditor(); }).catch(() => { slMats = null; }); }
+    $('edPanel').innerHTML = `
+      <h2>Selections</h2>
+      <p class="ad-hint">Give the client 2 to 4 options for a material, light or fitting. They compare the photos, choose one and sign with their name. A price difference is shown only if you type it: 0 shows as “No extra cost”, and a minus amount is a saving.</p>
+      ${data.choicesOff ? '<p class="ad-warn"><i class="fa-solid fa-circle-exclamation"></i><span>Clients can’t see selections yet. In Supabase → SQL Editor, run the file <code>supabase/selections.sql</code> once, then refresh this page. You can prepare selections meanwhile.</span></p>' : ''}
+      ${L.map(slRow).join('') || '<p class="pt-empty">No selections yet.</p>'}
+      <datalist id="slRooms">${[...new Set([...cur.rooms.map(r => r.name), ...L.map(s => s.room)].filter(Boolean))].map(r => `<option value="${esc(r)}">`).join('')}</datalist>
+      <div class="ad-btn-row"><button class="ad-btn small" id="slAdd" type="button"><i class="fa-solid fa-plus"></i> Add a selection</button></div>`;
+  }
+  const slOpt = () => ({ id: newId(), name: '', note: '', diff: null, photo: '' });
+  const slAt = v => { const [i, k, f] = v.split(':'), s = cur.selections[+i]; return { i: +i, s, k, f, o: s.opts[+k] }; };
+  const slDrop = o => { if (o.photo) cur.removed.photos.push(o.photo); };
+  $('edPanel').addEventListener('input', e => {
+    const d = e.target.dataset, v = e.target.value;
+    if (d.sl) {
+      const { i, s, k } = slAt(d.sl); s[k] = v; setDirty(true);
+      document.querySelector(`[data-slname="${i}"]`).textContent = s.item || 'New selection';
+      document.querySelector(`[data-slsub="${i}"]`).innerHTML = slSub(s); document.querySelector(`[data-slchip="${i}"]`).innerHTML = slChip(s);
+    } else if (d.slo) { const { o, f } = slAt(d.slo); o[f] = f === 'diff' ? (v === '' ? null : +v) : v; setDirty(true); }
+  });
+  $('edPanel').addEventListener('change', async e => {
+    const el = e.target, d = el.dataset;
+    if (d.slshow) {
+      const { s } = slAt(d.slshow), bad = el.checked && slBad(s);
+      if (bad) { el.checked = false; toast(bad); return; }
+      restructure(() => { s.show = el.checked; if (s.show) s.on = todayISO; });
+    } else if (d.slphoto && el.files[0]) {
+      const { o } = slAt(d.slphoto), f = el.files[0];
+      let src; try { src = await shrink(f); } catch (x) { toast(`${f.name} isn't a photo the browser can read`); return; }
+      await busy(async () => { const path = await DB.uploadPhoto(cur.id, src); restructure(() => { slDrop(o); o.photo = path; }); });
+    } else if (d.sllib && el.value) {
+      const { s } = slAt(d.sllib), m = slMats.find(x => x.id === el.value);
+      let o = s.opts.find(x => !x.name.trim() && !x.photo);
+      if (!o && s.opts.length >= SL_MAX) { el.value = ''; toast(`A selection can have up to ${SL_MAX} options.`); return; }
+      await busy(async () => {
+        const photo = m.photo ? await DB.copyPhoto(m.photo, cur.id) : '';
+        restructure(() => { if (!o) s.opts.push(o = slOpt()); Object.assign(o, { name: m.name || '', note: [m.brand, m.code].filter(Boolean).join(', '), photo }); });
+      });
+    }
+  });
+  $('edPanel').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset, focus = q => { const el = document.querySelector(q); if (el) el.focus(); };
+    if (b.id === 'slAdd') { restructure(() => { const s = { id: newId(), round: 1, room: '', item: '', note: '', by: '', show: false, opts: [slOpt(), slOpt()] }; cur.selections.push(s); slOpen.add(s.id); }); focus(`[data-sl="${cur.selections.length - 1}:item"]`); }
+    else if (d.slopen) { const { s } = slAt(d.slopen); if (!slOpen.delete(s.id)) slOpen.add(s.id); renderEditor(); focus(`[data-slopen="${d.slopen}"]`); }
+    else if (d.sloadd) { const { s, i } = slAt(d.sloadd); restructure(() => s.opts.push(slOpt())); focus(`[data-slo="${i}:${s.opts.length - 1}:name"]`); }
+    else if (d.slodel) { const { s, k, o } = slAt(d.slodel); restructure(() => { slDrop(o); s.opts.splice(+k, 1); }); }
+    else if (d.slagain) { const { s } = slAt(d.slagain); if (confirm(`Ask the client to choose “${s.item}” again? Their earlier choice stays on record.`)) restructure(() => { s.round = (s.round || 1) + 1; s.on = todayISO; }); }
+    else if (d.sldel) { const { s, i } = slAt(d.sldel); if (confirm(`Delete the selection “${s.item || 'New selection'}”?${s.show ? ' The client won’t see it any more once you Save.' : ''}`)) restructure(() => { s.opts.forEach(slDrop); cur.selections.splice(i, 1); }); }
+  });
+
   /* ---------- Site updates ---------- */
   let draftPhotos = [];
   function tabUpdates() {
@@ -2826,7 +2932,7 @@ ${cur.project.type === 'architecture' ? `
           await saveTold(d => { delete d[cur.id]; }).catch(x => console.warn(x));
           await DB.removeFiles({
             drawings: [...cur.drawings.flatMap(dwFiles), ...cur.removed.drawings, ...invFiles(cur), ...(cur.savedInv || []), `studio-library/${buyFile(cur.id)}`, `studio-library/${workFile(cur.id)}`, `studio-library/private/${cur.id}.json`, `studio-library/private-backup/${cur.id}.json`],
-            photos: [...cur.updates.flatMap(u => u.photos || []), ...cur.removed.photos]
+            photos: [...cur.updates.flatMap(u => u.photos || []), ...(cur.selections || []).flatMap(s => s.opts.map(o => o.photo)).filter(Boolean), ...cur.removed.photos]
           });
           if (!left) await DB.manage('delete', { username: login });
           await reload();
@@ -3060,6 +3166,8 @@ ${cur.project.type === 'architecture' ? `
     if (brandNew && !pass) return stop('The new login needs a password. Click “New” to make one.');
     if (pass && pass.length < 6) return stop('A password needs at least 6 characters.');
     if (!TYPES[cur.project.type]) return stop('Choose the project type: Architecture, Interior Design, Landscape Design or Project Management.');
+    const slWrong = (cur.selections || []).find(s => s.show && !slPick(cur, s) && slBad(s));
+    if (slWrong) { tab = 'selections'; slOpen.add(slWrong.id); renderEditor(); toast(`Selection “${slWrong.item || 'New selection'}”: ${slBad(slWrong)}`); return false; }
     // a new login can't take a username another client already has (their own login may keep its name)
     if (cur.loginMode === 'new' && clientOf(u) && !same(u, cur.loginOwn)) {
       return stop(`“${u}” is already another client's login. Choose a different username, or pick “Existing client” to add this project to their login.`);
@@ -3179,9 +3287,10 @@ ${cur.project.type === 'architecture' ? `
   const shownInv = pr => [...(pr.payments || []), ...(pr.designPays || []), ...(pr.vendorPays || []).filter(v => v.show)].flatMap(p => [p.inv && p.inv.file, p.bill && p.bill.id]).filter(Boolean);
   const updKey = u => `${u.date}|${u.stage || ''}|${String(u.note || '').slice(0, 60)}`;
   const stageKey = pr => JSON.stringify((pr.stages || []).map(s => [s.name, s.planned, s.actual, +s.progress || 0]));
+  const selAsked = pr => (data.choicesOff ? [] : (pr.selections || []).filter(s => s.show && !window.portalPick(pr, s))), selKey = s => `${s.id}:${s.round || 1}`; // waiting for the client to choose
   const seenOf = pr => ({
     updates: (pr.updates || []).map(updKey), drawings: (pr.drawings || []).map(d => d.file).filter(Boolean), inv: shownInv(pr), stages: stageKey(pr),
-    changes: (pr.changes || []).map(c => c.id), snags: (pr.snags || []).map(s => s.id), fixed: (pr.snags || []).filter(s => s.fixed).map(s => s.id)
+    sels: selAsked(pr).map(selKey), changes: (pr.changes || []).map(c => c.id), snags: (pr.snags || []).map(s => s.id), fixed: (pr.snags || []).filter(s => s.fixed).map(s => s.id)
   });
   // the lines of the message. Nothing said yet: what is dated in the last 7 days. Never amounts: the client logs in for those
   function whatsNew(pr, seen) {
@@ -3195,6 +3304,8 @@ ${cur.project.type === 'architecture' ? `
     const S = data.approvalsOff ? {} : window.portalBoq.status(pr);
     if (S.state === 'unapproved') out.push('The BOQ is ready for your approval');
     if (S.state === 'pending') out.push(`A revised BOQ is waiting for your approval (${n(S.count, 'change')})`);
+    const sl = fresh(selAsked(pr), selKey, (seen && seen.sels) || [], s => s.on);
+    if (sl.length) out.push(`${n(sl.length, 'selection')} for you to make${sl.length <= 3 ? `: ${sl.map(s => [s.room, s.item].filter(Boolean).join(', ')).join('; ')}` : ''}`);
     const ch = fresh(pr.changes || [], c => c.id, (seen && seen.changes) || [], c => c.date).length;
     if (ch) out.push(`${n(ch, 'change')} added to the change log`);
     if (seen && seen.stages !== stageKey(pr)) out.push('The timeline has been updated');
@@ -3279,8 +3390,9 @@ ${cur.project.type === 'architecture' ? `
       project: { title: '', type: '', location: '', client: '', architect: '', handover: null, updated: null },
       stages: [], boq: [], boqDraft: [], approvals: [], updates: [], drawings: [], removed: { drawings: [], photos: [] }, savedInv: [],
       payments: [], // filled with the usual schedule once a type is chosen
-      designPays: [], vendorPays: [], rooms: []
+      designPays: [], vendorPays: [], rooms: [], selections: [], choices: []
     };
+    slOpen = new Set();
     tab = 'details';
     setDirty(true);
     $('openSite').hidden = true; // until it is saved and opened again
@@ -3454,18 +3566,31 @@ ${cur.project.type === 'architecture' ? `
   });
 
   /* ---------- Notifications: client logins (supabase/client-logins.sql) ---------- */
-  const unseen = () => logins.list.filter(v => !v.seen_at);
+  let chosen = []; // what clients chose (Selections), newest first
+  const unseen = () => [...logins.list, ...chosen].filter(v => !v.seen_at);
   function showNoteCount() {
     const n = unseen().length, c = $('noteCount');
     c.hidden = !n; c.textContent = n > 99 ? '99+' : n;
     $('openNotes').setAttribute('aria-label', n ? `Notifications, ${n} new` : 'Notifications');
   }
   function renderNotes() {
-    if (logins.off) {
+    if (logins.off && !chosen.length) {
       $('noteList').innerHTML = '<p class="pt-empty">Login notifications aren\'t switched on yet. In Supabase → SQL Editor, run the file <code>supabase/client-logins.sql</code> once, then click Refresh.</p>';
       return;
     }
-    $('noteList').innerHTML = logins.list.map(v => {
+    $('noteList').innerHTML = [...logins.list, ...chosen].sort((x, y) => new Date(y.visited_at || y.chosen_at) - new Date(x.visited_at || x.chosen_at)).map(v => {
+      if (v.chosen_at) {
+        const p = window.portalPickOf(v), pr = data.projects.find(x => x.id === v.project_id), s = v.selection || {};
+        return `
+      <article class="ad-card ad-enq${v.seen_at ? '' : ' is-new'}">
+        <div>
+          <h3>${esc(p.by)} chose ${esc(p.name)}</h3>
+          <p>${esc([[s.room, s.item].filter(Boolean).join(', '), pr && (pr.project.title || 'Untitled project'), enqWhen(v.chosen_at)].filter(Boolean).join(' · '))}</p>
+          ${p.note ? `<p>Comment: ${esc(p.note)}</p>` : ''}
+        </div>
+        ${v.seen_at ? '' : '<div class="ad-actions"><span class="chip warn"><i class="fa-solid fa-circle"></i>New</span></div>'}
+      </article>`;
+      }
       const c = clientOf(v.client_username), on = projectsOn(v.client_username).map(p => p.project.title || 'Untitled project');
       return `
       <article class="ad-card ad-enq${v.seen_at ? '' : ' is-new'}">
@@ -3475,18 +3600,20 @@ ${cur.project.type === 'architecture' ? `
         </div>
         ${v.seen_at ? '' : '<div class="ad-actions"><span class="chip warn"><i class="fa-solid fa-circle"></i>New</span></div>'}
       </article>`;
-    }).join('') || '<p class="pt-empty">No client has logged in yet. Logins will show here.</p>';
+    }).join('') || '<p class="pt-empty">Nothing yet. Client logins and selections will show here.</p>';
   }
   // opening the screen counts as seeing them: they stay marked New on it until it is opened or refreshed again
   async function openNotes() {
     await loadLogins(); renderNotes(); showView('noteView');
     const news = unseen();
     if (!news.length) return;
-    await DB.loginsSeen(news[0].id);
+    const top = news.find(v => v.visited_at), ids = news.filter(v => v.chosen_at).map(v => v.id);
+    if (top) await DB.loginsSeen(top.id);
+    if (ids.length) await DB.choicesSeen(ids);
     news.forEach(v => { v.seen_at = new Date().toISOString(); });
     showNoteCount();
   }
-  async function loadLogins() { logins = DB ? await DB.logins() : { off: true, list: [] }; showNoteCount(); }
+  async function loadLogins() { [logins, chosen] = DB ? await Promise.all([DB.logins(), DB.choices()]) : [{ off: true, list: [] }, []]; showNoteCount(); }
   const firstLogins = () => loadLogins().then(() => { if (!$('listView').hidden) renderList(); }).catch(() => {});
   $('openNotes').addEventListener('click', () => busy(openNotes));
   $('noteRefresh').addEventListener('click', () => busy(async () => { await openNotes(); toast('Notifications refreshed.'); }));

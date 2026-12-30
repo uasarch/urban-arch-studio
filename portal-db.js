@@ -9,6 +9,7 @@
   const DOMAIN = 'portal.urbanarchstudio.in'; // username "sharma" logs in as sharma@portal.urbanarchstudio.in
   const BUCKET = 'site-photos';
   const PHOTO = 'sp:'; // a site photo kept in private storage is saved as "sp:<project id>/<file>"
+  const CHOICE = 'id, project_id, selection_id, round, selection, option_id, note, client_username, signed_name, chosen_at, seen_at';
   const DRAWINGS = 'drawings'; // drawings bucket: files under "<project id>/<file>"; a drawing keeps that path in "file"
   if (!window.supabase || !window.supabase.createClient) { window.UASDB = null; return; }
 
@@ -25,17 +26,17 @@
   };
 
   // a row from the database <-> a project as the portal and admin pages use it
-  const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], designPays: [], vendorPays: [], updates: [], drawings: [], rooms: [], snags: [], changes: [] }, r.data, { id: r.id, rowAt: r.updated_at, login: { username: r.client_username } });
+  const fromRow = r => Object.assign({ stages: [], boq: [], payments: [], designPays: [], vendorPays: [], updates: [], drawings: [], rooms: [], snags: [], changes: [], selections: [] }, r.data, { id: r.id, rowAt: r.updated_at, login: { username: r.client_username } });
   // What goes in the project's row. A client's login can read its whole row, so nothing private may be in it: rooms,
-  // vendor payments the client isn't shown, how a vendor was paid (mode: cash or online) or commented on (note), and BOQ changes made after the client approved are left out (see loadPrivate).
+  // vendor payments and selections the client isn't shown, how a vendor was paid (mode: cash or online) or commented on (note), and BOQ changes made after the client approved are left out (see loadPrivate).
   // boqDraft goes in only while the client is shown it, as a tentative schedule (draftShown; portalBoq.payState).
   // split marks a row written this way; a row without it still has everything in it.
-  const toData = (p, draftShown) => ({ split: 1, snags: p.snags || [], changes: p.changes || [], project: p.project || {}, stages: p.stages || [], boq: p.boq || [], boqDraft: (draftShown && p.boqDraft) || null, payments: p.payments || [], designPays: p.designPays || [], vendorPays: (p.vendorPays || []).filter(v => v.show).map(({ mode, note, ...v }) => v), updates: p.updates || [], drawings: p.drawings || [] });
+  const toData = (p, draftShown) => ({ split: 1, snags: p.snags || [], changes: p.changes || [], project: p.project || {}, stages: p.stages || [], boq: p.boq || [], boqDraft: (draftShown && p.boqDraft) || null, payments: p.payments || [], designPays: p.designPays || [], vendorPays: (p.vendorPays || []).filter(v => v.show).map(({ mode, note, ...v }) => v), updates: p.updates || [], drawings: p.drawings || [], selections: (p.selections || []).filter(s => s.show) });
   const privFile = id => `private/${id}.json`, privText = new Map(); // project id -> { ver, text } as last read or written here
   // writes the project's private file if it changed, and notes its new version on the project
   async function savePrivate(p) {
-    const priv = { vendorPays: p.vendorPays || [], rooms: p.rooms || [], boqDraft: p.boqDraft || null };
-    if (!p.privVer && !priv.rooms.length && !priv.boqDraft && priv.vendorPays.every(v => v.show && !v.mode && !v.note)) return; // nothing private yet
+    const priv = { vendorPays: p.vendorPays || [], rooms: p.rooms || [], boqDraft: p.boqDraft || null, selections: p.selections || [] };
+    if (!p.privVer && !priv.rooms.length && priv.selections.every(s => s.show) && !priv.boqDraft && priv.vendorPays.every(v => v.show && !v.mode && !v.note)) return; // nothing private yet
     const text = JSON.stringify(priv), was = privText.get(p.id);
     if (was && was.text === text) return;
     p.privVer = await window.UASDB.saveStudioFile(privFile(p.id), priv, p.privVer || null);
@@ -45,7 +46,7 @@
   // private photos need short-lived signed links; keep them in a map from "sp:..." to the link
   const photoUrls = new Map();
   async function signPhotos(kind, projects) {
-    const paths = [...new Set(projects.flatMap(p => [...(p.updates || []), ...(p.snags || [])].flatMap(u => u.photos || [])))]
+    const paths = [...new Set(projects.flatMap(p => [...[...(p.updates || []), ...(p.snags || [])].flatMap(u => u.photos || []), ...[...(p.selections || []), ...(p.choices || []).map(c => c.selection)].flatMap(s => ((s && s.opts) || []).map(o => o.photo))]))]
       .filter(s => typeof s === 'string' && s.startsWith(PHOTO) && !photoUrls.has(s)).map(s => s.slice(PHOTO.length));
     for (let i = 0; i < paths.length; i += 100) {
       const { data, error } = await client(kind).storage.from(BUCKET).createSignedUrls(paths.slice(i, i + 100), 6 * 3600);
@@ -125,8 +126,12 @@
       const ap = await c.from('boq_approvals').select('id, project_id, version, boq, gst, client_username, signed_name, approved_at').order('version');
       projects.forEach(p => { p.approvals = ap.error ? [] : ap.data.filter(a => a.project_id === p.id); });
       if (ap.error) console.warn('BOQ approvals could not be loaded:', ap.error.message);
+      // what the client chose (supabase/selections.sql), oldest first. Until that is run, selections stay hidden from clients
+      const ch = await c.from('selection_choices').select(CHOICE).order('chosen_at');
+      projects.forEach(p => { p.choices = ch.error ? [] : ch.data.filter(x => x.project_id === p.id); });
+      if (ch.error) console.warn('Selections could not be loaded:', ch.error.message);
       await signPhotos(kind, projects);
-      return { clients: cl.data, projects, approvalsOff: !!ap.error };
+      return { clients: cl.data, projects, approvalsOff: !!ap.error, choicesOff: !!ch.error };
     },
     // tell the studio that this client is in the portal (the database notes it at most once an hour; staff page, Notifications)
     async visited() {
@@ -145,6 +150,28 @@
         throw e;
       }
       return data;
+    },
+    // a client chooses one of the options they are shown; the database stamps the time, login and round (selections.sql)
+    async choose(projectId, selection, option, note, name) {
+      const { data, error } = await client('client').from('selection_choices')
+        .insert({ project_id: projectId, selection_id: selection.id, round: 0, selection, option_id: option, note: note || null, client_username: '', signed_name: name })
+        .select(CHOICE).single();
+      if (error) {
+        const e = fail(error, 'Could not save your choice'), m = error.message || '';
+        if (/SELECTION_CHANGED/.test(m)) e.message = 'The studio updated these options after this page was opened. Please refresh the page and choose again.';
+        else if (error.code === '23505') e.message = 'This has already been chosen. Refresh the page to see the choice.';
+        throw e;
+      }
+      return data;
+    },
+    // every client's choices for Notifications, newest first
+    async choices() {
+      const { data, error } = await client('staff').from('selection_choices').select(CHOICE).order('chosen_at', { ascending: false }).limit(300);
+      return error ? [] : data;
+    },
+    async choicesSeen(ids) {
+      const { error } = await client('staff').from('selection_choices').update({ seen_at: new Date().toISOString() }).in('id', ids);
+      if (error) throw fail(error, 'Could not mark the notifications as seen');
     },
     // client logins for the staff page's Notifications (supabase/client-logins.sql), newest first. off = not set up yet
     async logins() {
@@ -220,7 +247,9 @@
         if (!p.rooms.length) p.rooms = priv.rooms;
         if (p.vendorPays.every(v => v.show)) p.vendorPays = [...p.vendorPays, ...priv.vendorPays.filter(v => !v.show)];
         p.boqDraft = p.boqDraft || priv.boqDraft;
+        if (p.selections.every(s => s.show)) p.selections = [...p.selections, ...(priv.selections || []).filter(s => !s.show)];
       }));
+      await signPhotos('staff', projects); // the photos of selections the client isn't shown yet
     },
     // a project whose row still has private details in it: move them out. The first time, the row is copied to
     // studio-library/private-backup as it was. false = the row changed meanwhile, so it is left for the next time
@@ -302,6 +331,14 @@
       const { error } = await client('staff').storage.from(BUCKET).upload(path, await dataUrlToBlob(dataUrl), { contentType: 'image/jpeg', upsert: false });
       if (error) throw fail(error, 'Could not upload the photo');
       photoUrls.set(PHOTO + path, dataUrl); // show it straight away without another download
+      return PHOTO + path;
+    },
+    // a copy of a material's photo for a project, where its client can open it
+    async copyPhoto(photo, projectId) {
+      const path = `${projectId}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+      const { error } = await client('staff').storage.from(BUCKET).copy(photo.slice(PHOTO.length), path);
+      if (error) throw fail(error, 'Could not copy the photo');
+      photoUrls.set(PHOTO + path, photoUrls.get(photo) || ''); // the same picture
       return PHOTO + path;
     },
     // upload one drawing file (any type) to a project's folder; returns the details to keep in the project's drawing list

@@ -771,3 +771,16 @@ body:has(.ad-selbar.stick) .ad-toast { bottom: 84px; }
   .ad-dw-up .ad-file { width: 100%; min-height: 48px; }
 }
 @media (max-width: 389px) { .ad-dw-up .pt-field input[type="date"] { padding-left: .4rem; padding-right: .3rem; } }
+
+/* Selections tab */
+.ad-sl .ad-buy-head { grid-template-columns: 32px minmax(0, 1fr) auto 32px; }
+.ad-sl-done { margin: 14px 0 0; padding: 14px 16px; border-radius: 8px; background: var(--tint); color: var(--ink); }
+.ad-sl-done p { margin: 0 0 6px; }
+.ad-sl-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; margin-top: 16px; }
+.ad-sl-opt { display: grid; gap: 10px; align-content: start; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.ad-sl-opt legend { padding: 0 4px; font-size: .85rem; color: var(--muted); }
+.ad-sl-opt .ad-in, .ad-sl .ad-buy-form .ad-in { width: 100%; }
+.ad-sl-pic { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; background: var(--tint); color: var(--muted); }
+.ad-sl-pic img { width: 100%; height: 100%; object-fit: cover; }
+.ad-sl-lib { max-width: 320px; }
+@media (max-width: 760px) { .ad-sl .ad-buy-head > [data-bychip] { grid-column: 2 / -1; grid-row: 2; } }

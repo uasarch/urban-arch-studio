@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <script>try{var t=localStorage.getItem('uas-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=44">
-  <link rel="stylesheet" href="portal.css?v=25">
+  <link rel="stylesheet" href="portal.css?v=26">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 </head>
 <body class="portal-page">
@@ -148,6 +148,7 @@
           <a href="#progress">Site progress</a>
           <a href="#snags" id="snagTab" hidden>Snag list</a>
           <a href="#views3d" id="viewTab" hidden>3D views</a>
+          <a href="#selections" id="selTab" hidden>Selections</a>
           <a href="#drawings">Drawings</a>
           <a href="#boq">BOQ</a>
           <a href="#changes" id="changeTab" hidden>Changes</a>
@@ -187,6 +188,13 @@
         <div class="container">
           <div class="pt-sec-head"><h2>3D views</h2><p class="pt-sec-note" id="viewNote"></p></div>
           <div class="v3-list" id="viewList"></div>
+        </div>
+      </section>
+
+      <section class="pt-sec" id="selections" hidden>
+        <div class="container">
+          <div class="pt-sec-head"><h2>Selections</h2><p class="pt-sec-note" id="selNote"></p></div>
+          <div id="selList"></div>
         </div>
       </section>
 
@@ -329,12 +337,12 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=20"></script>
-  <script src="portal-report.js?v=33"></script>
-  <script src="data/portal-demo.js?v=5"></script>
+  <script src="portal-db.js?v=21"></script>
+  <script src="portal-report.js?v=34"></script>
+  <script src="data/portal-demo.js?v=6"></script>
   <script src="script.js?v=40"></script>
   <script src="back.js?v=1"></script>
   <script src="cad-viewer/open.js?v=1"></script>
-  <script src="portal.js?v=44"></script>
+  <script src="portal.js?v=45"></script>
 </body>
 </html>

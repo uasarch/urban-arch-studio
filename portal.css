@@ -482,3 +482,25 @@ button.v3-pic:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px
 .home-more{margin-top:10px;background:none;border:0;padding:6px 0;font:inherit;font-size:.9rem;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media(max-width:760px){.home-two{grid-template-columns:1fr;gap:0}.todo-list li{grid-template-columns:1fr auto}.todo-list li>div{grid-column:1/-1}.kpi-rows div{flex-wrap:wrap;gap:0 8px}.kpi-rows dd{text-align:left}.home-box{padding:16px}}
 .todo-list a.pt-logout{text-decoration:none}
+
+/* Selections: options to choose from */
+.sel { padding: 24px 0 32px; border-top: 1px solid var(--line); outline: none; scroll-margin-top: calc(var(--nav-h) + 60px); }
+.sel-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; border: 0; margin: 18px 0; padding: 0; min-width: 0; }
+.sel-opt { position: relative; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+.sel-opt label { display: block; height: 100%; }
+form .sel-opt label { cursor: pointer; }
+.sel-opt.on, .sel-opt:has(input:checked) { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.sel-opt:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+.sel-opt img, .sel-none { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--tint); }
+.sel-none { display: grid; place-items: center; color: var(--muted); font-size: 1.4rem; }
+.sel-txt { display: flex; gap: 10px; padding: 14px 16px; font-size: .95rem; }
+.sel-txt input { flex: none; accent-color: var(--ink); width: 18px; height: 18px; margin: 3px 0 0; }
+.sel-txt b { display: block; font-weight: 500; color: var(--ink); }
+.sel-txt small { display: block; color: var(--text); font-size: .88rem; }
+.sel-txt .sel-diff { color: var(--ink); margin-top: 4px; }
+.sel-txt .chip { margin-top: 8px; }
+.sel-big { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; text-decoration: none; }
+.sel-form { display: grid; gap: 14px; max-width: 560px; }
+.sel-form textarea { font: inherit; width: 100%; min-height: 80px; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--ink); }
+.sel-form .btn { justify-self: start; margin: 0; }
+.sel .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

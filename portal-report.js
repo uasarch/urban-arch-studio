@@ -102,6 +102,9 @@
   };
   // Money received against one payment of this size (with GST): received in full on one date (p.paid), or in parts,
   // p.recs = [{ date, amt }]. rows = each receipt with the balance left after it. Under a rupee left counts as settled.
+  // what the client chose in a choice row, and in the current round of a selection (null: not chosen yet)
+  window.portalPickOf = c => { const o = ((c.selection || {}).opts || []).find(x => x.id === c.option_id) || {}; return { id: c.option_id, name: o.name || 'Option', at: c.chosen_at, by: c.signed_name, note: c.note || '', sel: c.selection }; };
+  window.portalPick = (pr, s) => { const c = (pr.choices || []).find(x => x.selection_id === s.id && x.round === (s.round || 1)); return c ? window.portalPickOf(c) : null; };
   window.portalPay = (p, amount) => {
     const recs = p.recs || [];
     if (!recs.length) return { rows: [], got: p.paid ? amount : 0, left: p.paid ? 0 : amount, full: !!p.paid, paid: p.paid || null, over: 0 };

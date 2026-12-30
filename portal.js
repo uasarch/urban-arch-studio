@@ -169,9 +169,10 @@
     const S = boqState(), todo = [];
     dueNow.forEach(p => todo.push({ n: `Payment: ${p.milestone}`, d: `${rupees(p.left)}, due ${fmtDate(p.due)}`, c: p.status === 'overdue' ? payChip(p) : chip('warn', 'fa-clock', 'Due soon'), go: '#payments', b: 'See payment', o: p.status === 'overdue' ? 0 : 2 }));
     if (S.state === 'pending' || S.state === 'unapproved') todo.push({ n: S.state === 'pending' ? 'Revised BOQ' : 'BOQ', d: S.state === 'pending' ? `${S.count} change${S.count === 1 ? '' : 's'} to check and approve` : 'Check the items and approve', c: chip('warn', 'fa-clock', 'Your approval'), go: '#boq', b: 'Review BOQ', o: 1 });
+    picks(pr).filter(s => !window.portalPick(pr, s)).forEach(s => todo.push({ n: slName(s), d: `Choose 1 of ${s.opts.length} options${s.by ? ` by ${fmtDate(s.by)}` : ''}`, c: s.by && day(s.by) < TODAY ? chip('bad', 'fa-circle-exclamation', 'Choice overdue') : chip('warn', 'fa-clock', 'Your selection'), go: `#sel-${s.id}`, b: 'Choose', o: 1 }));
     todo.sort((a, b) => a.o - b.o);
     $('homeTodo').innerHTML = `<h2>Pending from you ${todo.length ? `<span class="count">${todo.length} action${todo.length === 1 ? '' : 's'}</span>` : ''}</h2>
-      ${todo.length ? `<ul class="todo-list">${todo.map(t => `<li><div><b>${esc(t.n)}</b><small>${esc(t.d)}</small></div>${t.c}<a class="pt-logout small" href="${t.go}">${t.b}</a></li>`).join('')}</ul>` : '<p class="kpi-sub">Nothing is waiting for you right now.</p>'}`;
+      ${todo.length ? `<ul class="todo-list">${todo.map(t => `<li><div><b>${esc(t.n)}</b><small>${esc(t.d)}</small></div>${t.c}<a class="pt-logout small" href="${esc(t.go)}">${t.b}</a></li>`).join('')}</ul>` : '<p class="kpi-sub">Nothing is waiting for you right now.</p>'}`;
 
     // what has happened, from dates already in the project
     const A = [], add = (d, i, t) => { if (d && day(d) <= TODAY) A.push({ d, i, t }); };
@@ -181,6 +182,7 @@
     (pr.approvals || []).forEach(a => add(iso(new Date(a.approved_at)), 'fa-circle-check', `You approved BOQ version ${a.version}`));
     (pr.changes || []).forEach(c => add(c.date, 'fa-pen', `Change added: ${c.title}`));
     (pr.snags || []).forEach(s => { add(s.raised, 'fa-list-check', `Snag noted: ${s.title}`); add(s.fixed, 'fa-list-check', `Snag fixed: ${s.title}`); });
+    if (!DATA.choicesOff) (pr.choices || []).forEach(c => add(iso(new Date(c.chosen_at)), 'fa-circle-check', `You chose ${window.portalPickOf(c).name} for ${slName(c.selection || {})}`));
     vendors.filter(v => v.paid).forEach(v => add(v.paid, 'fa-indian-rupee-sign', `Vendor payment made: ${v.milestone}, ${rupees(v.got)}`));
     A.sort((a, b) => b.d.localeCompare(a.d));
     $('homeAct').innerHTML = `<h2>Recent activity</h2>${A.length ? `<ul class="act-list">${A.slice(0, actAll ? 40 : 6).map(a => `<li><time datetime="${a.d}">${shortDate(a.d)}</time><i class="fa-solid ${a.i}" aria-hidden="true"></i><span>${esc(a.t)}</span></li>`).join('')}</ul>${A.length > 6 ? `<button class="home-more" type="button" id="homeMore">${actAll ? 'Show less' : 'Show more'}</button>` : ''}` : '<p class="kpi-sub">Nothing yet.</p>'}`;
@@ -203,6 +205,7 @@
     $('boq').classList.toggle('no-done', !X.progress);
 
     renderHome();
+    $('selList').innerHTML = ''; renderSelections();
     renderDates(P);
     renderGantt();
     renderViews();
@@ -627,6 +630,52 @@
       if (w) w.close();
       alert(`${x.message}. Please try again, or call the studio.`);
     } finally { b.disabled = false; }
+  });
+
+  /* ---------- Selections: the client chooses one of the options and signs ---------- */
+  // Shown by the studio from the staff page; each choice is a permanent row in the database (supabase/selections.sql),
+  // stamped there with the login and time. Nothing shows until that table is set up
+  const picks = pr => (DATA.choicesOff ? [] : pr.selections || []);
+  const slName = s => [s.room, s.item].filter(Boolean).join(': ');
+  const slDiff = o => (o.diff == null || o.diff === '' ? '' : +o.diff === 0 ? 'No extra cost' : `${rupees(Math.abs(o.diff))} ${o.diff > 0 ? 'extra' : 'less'}, before GST`);
+  function renderSelections() {
+    const L = picks(M.pr), typed = {};
+    document.querySelectorAll('#selList form').forEach(f => { typed[f.dataset.sel] = [...new FormData(f)]; }); // kept when another selection is confirmed
+    $('selections').hidden = $('selTab').hidden = !L.length;
+    $('selNote').textContent = L.length ? `${L.filter(s => !window.portalPick(M.pr, s)).length} to choose · ${L.filter(s => window.portalPick(M.pr, s)).length} chosen` : '';
+    const cards = (s, on) => s.opts.map((o, i) => `
+      <div class="sel-opt${on && on.id === o.id ? ' on' : ''}"><label>
+        ${o.photo ? `<img src="${esc(PH(o.photo))}" alt="${esc(o.name)}" loading="lazy">` : '<span class="sel-none"><i class="fa-regular fa-image" aria-hidden="true"></i></span>'}
+        <span class="sel-txt">${on ? '' : `<input type="radio" name="opt" value="${esc(o.id)}"${MODE === 'staff' ? ' disabled' : ''}>`}<span><b>${esc(o.name)}</b>${o.note ? `<small>${esc(o.note)}</small>` : ''}${slDiff(o) ? `<small class="sel-diff">${slDiff(o)}</small>` : ''}${on && on.id === o.id ? chip('good', 'fa-circle-check', 'Your choice') : ''}</span></span></label>
+        ${o.photo ? `<a class="sel-big" href="${esc(PH(o.photo))}" target="_blank" rel="noopener" aria-label="Open the photo of ${esc(o.name)}"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></a>` : ''}</div>`).join('');
+    $('selList').innerHTML = [...L].sort((a, b) => !!window.portalPick(M.pr, a) - !!window.portalPick(M.pr, b)).map(s => {
+      const p = window.portalPick(M.pr, s);
+      return `<article class="sel" id="sel-${esc(s.id)}"><h3>${esc(slName(s))}</h3>${s.note ? `<p>${esc(s.note)}</p>` : ''}
+        ${p ? `<p class="pt-sec-note">Chosen on ${esc(PB.when(p.at))}, signed by ${esc(p.by)}.${p.note ? ` Comment: ${esc(p.note)}` : ''}</p><div class="sel-opts">${cards(p.sel, p)}</div>`
+        : `<form data-sel="${esc(s.id)}" novalidate>${s.by ? `<p class="pt-sec-note">Please choose by ${fmtDate(s.by)}.</p>` : ''}
+          <fieldset class="sel-opts"><legend class="sr-only">Options for ${esc(slName(s))}</legend>${cards(s)}</fieldset>
+          ${MODE === 'staff' ? '<p class="boq-ap-note">You are viewing as the client. Only the client can choose.</p>' : `<div class="sel-form">
+            <label class="pt-field"><span>Comments (optional)</span><textarea name="note" maxlength="1000"></textarea></label>
+            <label class="pt-field"><span>Your full name</span><input name="by" autocomplete="name" maxlength="80"></label>
+            <p class="pt-dl-status" role="status"></p><button class="btn" type="submit">Confirm my choice</button>
+            <p class="pt-ap-small">Your choice is saved with your name and the date and time. To change it later, please ask the studio.</p></div>`}</form>`}</article>`;
+    }).join('');
+    document.querySelectorAll('#selList form').forEach(f => (typed[f.dataset.sel] || []).forEach(([k, v]) => { const el = f.elements[k]; if (el) el.value = v; }));
+  }
+  $('selList').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, s = picks(M.pr).find(x => x.id === f.dataset.sel), st = f.querySelector('[role=status]'), btn = f.querySelector('[type=submit]'), say = t => { st.textContent = t; };
+    const opt = (f.querySelector('[name=opt]:checked') || {}).value, name = f.elements.by.value.trim(), note = f.elements.note.value.trim();
+    if (!opt) return say('Please choose one of the options.');
+    if (name.length < 2) { say('Please type your full name.'); f.elements.by.focus(); return; }
+    btn.disabled = true; say('Saving your choice…');
+    const pr = M.pr;
+    try {
+      const row = MODE === 'demo' ? { id: `demo-${Date.now()}`, project_id: pr.id, selection_id: s.id, round: s.round || 1, selection: JSON.parse(JSON.stringify(s)), option_id: opt, note, signed_name: name, chosen_at: new Date().toISOString() }
+        : await window.UASDB.choose(pr.id, s, opt, note, name);
+      pr.choices = [...(pr.choices || []), row];
+      if (M && M.pr === pr) { renderSelections(); renderHome(); const el = $(`sel-${s.id}`); el.tabIndex = -1; el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); }
+    } catch (x) { btn.disabled = false; say(x && x.message ? x.message : 'Could not save your choice. Please try again.'); }
   });
 
   /* ---------- BOQ approval ---------- */

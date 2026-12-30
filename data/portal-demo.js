@@ -186,6 +186,11 @@ window.PORTAL_SAMPLE = {
   approve(flat, v1, "2026-08-08T11:30:00+05:30");
   approve(garden, copy(garden.boq), "2026-11-06T16:15:00+05:30");
 })();
+// a selection waiting for the client in the 3BHK
+window.PORTAL_SAMPLE.projects[0].selections = [{ id: "s0-floor", round: 1, show: true, room: "Living room", item: "Flooring marble", note: "All three are available in the size we need.", by: "2026-12-04", on: "2026-11-22", opts: [
+  { id: "a", name: "White marble, gold veins", note: "Polished", diff: 85000, photo: "assets/portal-sample/marble-gold.jpg" },
+  { id: "b", name: "Beige travertine", note: "Honed, filled", diff: 0, photo: "assets/portal-sample/travertine.jpg" },
+  { id: "c", name: "White marble, grey veins", note: "Polished", diff: 60000, photo: "assets/portal-sample/marble-grey.jpg" }] }];
 // move every date in the sample so that AS_IF becomes today (see the note at the top)
 (() => {
   const AS_IF = Date.UTC(2026, 10, 24), now = new Date();
