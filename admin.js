@@ -942,7 +942,7 @@
   function tabRooms() {
     $('edPanel').innerHTML = `
       <h2>Rooms</h2>
-      <p class="ad-hint">Enter each room's size and choose its finishes; the quantities work themselves out. Type sizes in feet, as 12.5 or 12'6". Doors and windows are taken off the walls, and doors off the skirting. If a rate already includes wastage, leave wastage at 0. The client sees nothing until you send the BOQ revision.</p>
+      <p class="ad-hint">Enter each room's size and choose its finishes; the quantities work themselves out. Type sizes in feet, as 12.5 or 12'6". Doors and windows are taken off the walls, and doors off the skirting. If a rate already includes wastage, leave wastage at 0. The client never sees this tab. Once you put a room in the BOQ and Save, its items can show to the client under Payments, marked “Tentative”, until they approve the BOQ. After they approve, later changes stay hidden until you send the BOQ revision.</p>
       ${libBar()}
       ${cur.rooms.map(roomCard).join('') || '<p class="pt-empty">No rooms yet.</p>'}
       <div class="ad-btn-row">
