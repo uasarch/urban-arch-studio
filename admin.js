@@ -727,7 +727,7 @@
     const sentAt = cur.project.boqSent ? ` (last sent ${apWhen(cur.project.boqSent)})` : '';
     const send = !unsent ? '' : `
       <div class="ad-ap send">
-        <p><b>Not sent to the client yet.</b> ${d.count ? `${d.count} item change${d.count === 1 ? '' : 's'}` : 'Group names or order changed'} compared with the BOQ the client sees${sentAt}. Until you send this revision, the client keeps seeing the last sent BOQ, and the payments follow it.</p>
+        <p><b>Not sent to the client yet.</b> ${d.count ? `${d.count} item change${d.count === 1 ? '' : 's'}` : 'Group names or order changed'} compared with the BOQ the client sees${sentAt}. ${draftShown(cur) ? 'The client can approve it only after you send it. But once you Save, they can already see it under Payments, marked “Tentative”, and the payment amounts follow it.' : 'Until you send this revision, the client keeps seeing the last sent BOQ, and the payments follow it.'}</p>
         <div class="ad-btn-row"><button class="ad-btn small" data-boqsend type="button"><i class="fa-solid fa-paper-plane"></i> Send revision to client</button><button class="ad-btn ghost small" data-boqdiscard type="button">Discard these changes</button></div>
       </div>`;
     if (data.approvalsOff) return send + '<p class="ad-ap off">Client approvals are not switched on yet: run <code>supabase/boq-approvals.sql</code> in the Supabase SQL Editor.</p>';
@@ -797,7 +797,7 @@
       <h2>Bill of quantities</h2>
       ${boqApPanel()}
       <button class="ad-help-btn" data-help type="button" aria-expanded="false" aria-controls="boqHelp"><i class="fa-regular fa-circle-question"></i> How the BOQ works</button>
-      <p class="ad-hint ad-help" id="boqHelp">Make a group for each trade (Carpentry, False ceiling…). Inside a group you can add items directly, or add sub-groups for rooms (Master bedroom, Guest bedroom…) with their own items. A sub-group can hold sub-groups of its own too (Wardrobe, Bed back panel…). You can add all the groups first and fill in the items later. Amounts work out from quantity × rate. “% done” drives the client's overall progress. Empty groups are not shown to the client. Changes to items reach the client only when you click “Send revision to client”, and then wait for the client's approval; “% done” goes to the client when you Save.</p>
+      <p class="ad-hint ad-help" id="boqHelp">Make a group for each trade (Carpentry, False ceiling…). Inside a group you can add items directly, or add sub-groups for rooms (Master bedroom, Guest bedroom…) with their own items. A sub-group can hold sub-groups of its own too (Wardrobe, Bed back panel…). You can add all the groups first and fill in the items later. Amounts work out from quantity × rate. “% done” drives the client's overall progress. Empty groups are not shown to the client. The client can approve changes to items only after you click “Send revision to client”. Until they approve the BOQ, what you Save can already show under their Payments, marked “Tentative”; after they approve, later changes stay hidden until you send them. “% done” goes to the client when you Save.</p>
       ${selecting('boq') ? '' : selBar('boq')}
       ${cur.boqDraft.map((g, gi) => `
         <div class="ad-group ad-boqg${boqShut(g) ? ' shut' : ''}" data-boqg="${gi}">
@@ -3182,7 +3182,7 @@ ${cur.project.type === 'architecture' ? `
       const list = await readBoqFile(f);
       if (!list.length) { toast('No rows with a quantity were found. Type quantities in the Qty column, save the file, and upload it again.'); return; }
       const sum = list.reduce((s, x) => s + x.qty * x.rate, 0);
-      if (!confirm(`Add ${list.length} item${list.length === 1 ? '' : 's'} from ${f.name} (${rupees(sum)} before GST) to this BOQ?\n\nItems already in the BOQ stay. An item with the same name in the same group and sub-group takes the file's quantity, unit and rate. The client sees nothing until you send the revision.`)) return;
+      if (!confirm(`Add ${list.length} item${list.length === 1 ? '' : 's'} from ${f.name} (${rupees(sum)} before GST) to this BOQ?\n\nItems already in the BOQ stay. An item with the same name in the same group and sub-group takes the file's quantity, unit and rate. ${draftShown(cur) ? 'Once you Save, the client can see these items under Payments, marked “Tentative”. They can approve them only after you send the revision.' : 'The client sees nothing until you send the revision.'}`)) return;
       let r;
       restructure(() => { r = mergeBoq(list); });
       toast(`${r.added} item${r.added === 1 ? '' : 's'} added${r.updated ? `, ${r.updated} updated` : ''}. Check them, then send the revision to the client.`);
