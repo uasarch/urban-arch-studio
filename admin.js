@@ -198,17 +198,50 @@
     const parts = String(loc || '').split(',').map(s => s.replace(/[-–\s]*\b\d{3}\s?\d{3}\b/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
     return parts.filter(s => !NOT_CITY.test(s)).pop() || parts[0] || '';
   };
-  function listGroups() {
-    const types = Object.keys(TYPES), m = new Map();
-    data.projects.forEach(pr => {
-      const type = pr.project.type, name = groupBy === 'type' ? (TYPES[type] ? TYPES[type].label : '') : cityOf(pr.project.location), k = name.toLowerCase();
-      if (!m.has(k)) m.set(k, { name, at: groupBy === 'type' ? types.indexOf(type) : 0, list: [] });
-      m.get(k).list.push(pr);
+  // what a project is filed under, by type or by city: [key, name]; '-' when it isn't filled in
+  const fileUnder = (pr, by) => {
+    const t = pr.project.type, name = by === 'type' ? (TYPES[t] ? TYPES[t].label : '') : cityOf(pr.project.location);
+    return [name.toLowerCase() || '-', name || (by === 'type' ? 'Type not chosen' : 'No location')];
+  };
+  function listGroups(list, by) {
+    const types = Object.values(TYPES).map(t => t.label), m = new Map();
+    list.forEach(pr => {
+      const [key, name] = fileUnder(pr, by);
+      if (!m.has(key)) m.set(key, { key, name, at: by === 'type' ? types.indexOf(name) : 0, list: [] });
+      m.get(key).list.push(pr);
     });
     // types in their usual order, cities with the most projects first, and those with nothing filled in last
-    return [...m.values()].sort((a, b) => !a.name - !b.name || a.at - b.at || (groupBy === 'type' ? 0 : b.list.length - a.list.length) || a.name.localeCompare(b.name));
+    return [...m.values()].sort((a, b) => (a.key === '-') - (b.key === '-') || a.at - b.at || (by === 'type' ? 0 : b.list.length - a.list.length) || a.name.localeCompare(b.name));
   }
+  // the drop-downs above the list. Not kept after a reload, so no project stays hidden from an earlier day
+  const listOnly = { type: '', place: '' };
+  const listFiltered = () => !!(listOnly.type || listOnly.place);
+  // the closed groups, as "type:interior design" or "place:mumbai", kept in this browser. While a drop-down is in use
+  // the groups start open and what is closed then is not kept
+  let shutKept = new Set(), shutNow = new Set();
+  try { shutKept = new Set([].concat(JSON.parse(localStorage.getItem('uas-list-shut')) || [])); } catch (x) { /* private mode */ }
+  const shutSet = () => (listFiltered() ? shutNow : shutKept);
+  const setShut = (keys, shut) => {
+    keys.forEach(k => shutSet()[shut ? 'add' : 'delete'](k));
+    if (!listFiltered()) try { localStorage.setItem('uas-list-shut', JSON.stringify([...shutKept])); } catch (x) { /* private mode */ }
+    document.querySelectorAll('#projectList [data-fold]').forEach(b => {
+      const open = !shutSet().has(b.dataset.fold);
+      b.setAttribute('aria-expanded', open);
+      $(b.getAttribute('aria-controls')).hidden = !open;
+    });
+  };
+  $('listGroup').addEventListener('change', e => {
+    const by = e.target.dataset.only;
+    if (!by) return;
+    listOnly[by] = e.target.value;
+    shutNow = new Set();
+    renderList();
+    document.querySelector(`[data-only="${by}"]`).focus({ preventScroll: true });
+  });
   $('listGroup').addEventListener('click', e => {
+    const all = e.target.closest('[data-foldall]');
+    if (all) return setShut([...document.querySelectorAll('#projectList [data-fold]')].map(x => x.dataset.fold), all.dataset.foldall === 'shut');
+    if (e.target.closest('[data-showall]')) return showAllProjects();
     const b = e.target.closest('[data-group]');
     if (!b) return;
     groupBy = b.dataset.group;
@@ -216,11 +249,27 @@
     renderList();
     document.querySelector(`[data-group="${groupBy}"]`).focus({ preventScroll: true });
   });
+  const showAllProjects = () => {
+    listOnly.type = listOnly.place = ''; shutNow = new Set();
+    renderList();
+    document.querySelector('[data-only="type"]').focus({ preventScroll: true });
+  };
+  const overdueOf = pr => clientDues(pr).filter(x => !x.paid && x.due && dayDiff(x.due) < 0).reduce((s, x) => s + x.total, 0);
+  let listBarWas = ''; // the bar is redrawn only when it changes, so a refresh doesn't close an open drop-down
   function renderList() {
     renderVendorDue();
     const many = data.projects.length > 1;
     $('listGroup').hidden = !many;
-    $('listGroup').innerHTML = many ? `<span id="listGroupL">Group by</span><div class="ad-seg" role="group" aria-labelledby="listGroupL">${GROUPS.map(([k, label]) => `<button type="button" data-group="${k}" aria-pressed="${k === groupBy}">${label}</button>`).join('')}</div>` : '';
+    // a filter whose type or city no longer has a project is dropped
+    ['type', 'place'].forEach(by => { if (!many || !data.projects.some(pr => fileUnder(pr, by)[0] === listOnly[by])) listOnly[by] = ''; });
+    const shown = data.projects.filter(pr => ['type', 'place'].every(by => !listOnly[by] || fileUnder(pr, by)[0] === listOnly[by]));
+    const groups = many && groupBy !== 'none' ? listGroups(shown, groupBy) : [];
+    const only = (by, label, all) => `<label class="ad-list-only"><span>${label}</span><select class="ad-in" data-only="${by}"><option value="">${all}</option>${listGroups(data.projects, by).map(g => `<option value="${esc(g.key)}"${g.key === listOnly[by] ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>`;
+    const bar = many ? `<div class="ad-list-row">${only('type', 'Type', 'All types')}${only('place', 'Location', 'All locations')}
+        <span role="status">${listFiltered() ? `${shown.length} of ${data.projects.length} projects` : `${data.projects.length} projects`}</span>${listFiltered() ? '<button type="button" class="ad-link" data-showall>Show all</button>' : ''}</div>
+      <div class="ad-list-row"><span id="listGroupL">Group by</span><div class="ad-seg" role="group" aria-labelledby="listGroupL">${GROUPS.map(([k, label]) => `<button type="button" data-group="${k}" aria-pressed="${k === groupBy}">${label}</button>`).join('')}</div>
+        ${groups.length > 1 ? '<span class="ad-list-all"><button type="button" class="ad-link" data-foldall="open">Open all</button><button type="button" class="ad-link" data-foldall="shut">Close all</button></span>' : ''}</div>` : '';
+    if (bar !== listBarWas) $('listGroup').innerHTML = listBarWas = bar;
     const card = pr => {
       const t = totals(pr), dues = clientDues(pr).filter(x => !x.paid && x.due), add = f => dues.filter(x => f(dayDiff(x.due))).reduce((s, x) => s + x.total, 0);
       const late = add(n => n < 0), next = add(n => n >= 0 && n <= 30);
@@ -248,8 +297,16 @@
         </div>
       </article>`;
     };
-    $('projectList').innerHTML = data.projects.length ? (!many || groupBy === 'none' ? data.projects.map(card).join('')
-      : listGroups().map(g => `<h2 class="ad-list-head">${esc(g.name || (groupBy === 'type' ? 'Type not chosen' : 'No location'))} <span>${g.list.length} project${g.list.length === 1 ? '' : 's'}</span></h2>${g.list.map(card).join('')}`).join('')) : '<p class="pt-empty">No projects yet. Click “New project” to add one.</p>';
+    const group = (g, i) => {
+      const key = `${groupBy}:${g.key}`, open = !shutSet().has(key), late = g.list.reduce((s, pr) => s + overdueOf(pr), 0);
+      return `<section>
+        <h2 class="ad-list-head"><button type="button" data-fold="${esc(key)}" aria-expanded="${open}" aria-controls="listGroup${i}"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>${esc(g.name)} <span>${g.list.length} project${g.list.length === 1 ? '' : 's'}</span>${late > 0 ? ` <span class="late">${rupees(late)} overdue</span>` : ''}</button></h2>
+        <div class="ad-list" id="listGroup${i}"${open ? '' : ' hidden'}>${g.list.map(card).join('')}</div>
+      </section>`;
+    };
+    $('projectList').innerHTML = !data.projects.length ? '<p class="pt-empty">No projects yet. Click “New project” to add one.</p>'
+      : !shown.length ? '<p class="pt-empty">No projects of this type in this location.</p>'
+      : groups.length ? groups.map(group).join('') : shown.map(card).join('');
   }
 
   function openProject(id) {
@@ -3363,6 +3420,7 @@ ${cur.project.type === 'architecture' ? `
   $('projectList').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.fold) return setShut([b.dataset.fold], b.getAttribute('aria-expanded') === 'true');
     if (b.dataset.edit) openProject(b.dataset.edit);
     if (b.dataset.view) viewAsClient(b.dataset.view);
     const one = data.projects.find(p => p.id === (b.dataset.pdf || b.dataset.xls));
