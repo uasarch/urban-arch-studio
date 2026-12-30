@@ -458,3 +458,27 @@ button.v3-pic:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px
   .boq-t .boq-sub td:empty { display: none; }
   .boq-t tr.chg { background: color-mix(in srgb, #fab219 7%, transparent); } .boq-t.pt-table tr.chg td { background: none; }
 }
+
+/* Dashboard: pending from you, recent activity, what happens next */
+.kpi-pair{display:grid;gap:12px;margin-top:4px}
+.kpi-pair p{display:flex;justify-content:space-between;align-items:baseline;margin:0;font-size:.9rem;color:var(--text)}
+.kpi-pair b{font-family:var(--head);font-weight:600;font-size:1.25rem;color:var(--ink)}
+.kpi-rows{margin:4px 0 2px;display:grid;gap:5px;font-size:.9rem}
+.kpi-rows div{display:flex;justify-content:space-between;gap:10px}
+.kpi-rows dt{color:var(--text)}.kpi-rows dd{margin:0;color:var(--ink);font-weight:500;text-align:right}
+.home-box{margin-top:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:20px}
+.home-box h2+.kpi-sub{margin:8px 0 0}
+.home-box h2{font-size:1.15rem;display:flex;gap:10px;align-items:center;margin:0}
+.home-box .count{font-family:var(--body);font-size:.85rem;font-weight:400;color:var(--muted)}
+.todo-list,.act-list,.next-list{list-style:none;margin:12px 0 0;padding:0}
+.todo-list li{display:grid;grid-template-columns:1fr auto auto;gap:8px 18px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+.todo-list b,.next-list b{display:block;font-weight:500;color:var(--ink)}
+.todo-list small,.next-list small{color:var(--text);font-size:.88rem}
+.home-two{display:grid;grid-template-columns:3fr 2fr;gap:16px;align-items:start}
+.home-two:has(#homeNext[hidden]){grid-template-columns:1fr}
+.act-list li{display:grid;grid-template-columns:62px 18px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:.93rem;color:var(--ink)}
+.act-list time{color:var(--text)}.act-list i{color:var(--muted);margin-top:4px;font-size:.85rem}
+.next-list li{padding:11px 0;border-top:1px solid var(--line)}
+.home-more{margin-top:10px;background:none;border:0;padding:6px 0;font:inherit;font-size:.9rem;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media(max-width:760px){.home-two{grid-template-columns:1fr;gap:0}.todo-list li{grid-template-columns:1fr auto}.todo-list li>div{grid-column:1/-1}.kpi-rows div{flex-wrap:wrap;gap:0 8px}.kpi-rows dd{text-align:left}.home-box{padding:16px}}
+.todo-list a.pt-logout{text-decoration:none}

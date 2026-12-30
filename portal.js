@@ -94,7 +94,8 @@
     const behind = lastDone ? Math.max(0, lastDone.late) : 0;
     const updates = [...(pr.updates || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const files = (pr.drawings || []).map((d, k) => ({ ...d, k })).sort((a, b) => (b.date || '').localeCompare(a.date || '')), drawings = files.filter(d => !d.is3d), views = files.filter(d => d.is3d);
-    return { pr, X, P: pr.project || {}, groups, contract, payBase, payState, srcBoq, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, stages, active, behind, updates, drawings, views };
+    const end = P0.handedOver || P0.handoverNow || P0.handover || null; // handover as it stands now: done, revised or planned
+    return { pr, X, end, P: pr.project || {}, groups, contract, payBase, payState, srcBoq, gstPct, gst, total, payTotal, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, stages, active, behind, updates, drawings, views };
   }
 
   const chip = (kind, icon, text) => `<span class="chip ${kind}"><i class="fa-solid ${icon}"></i>${esc(text)}</span>`;
@@ -118,21 +119,77 @@
   // project start, start on site, handover, and the days gone and left. Only what the studio typed on the staff page
   // (Details) is shown: no start date, no strip. Days elapsed and the bar count from the day work started on site
   function renderDates(P) {
-    const start = P.projectStart || P.siteStart, site = day(P.siteStart), end = day(P.handover), box = $('ptDates');
+    const start = P.projectStart || P.siteStart, site = day(P.siteStart), end = day(M.end), over = day(P.handedOver), box = $('ptDates');
     box.hidden = !start;
     if (!start) { box.innerHTML = ''; return; }
-    const gone = site ? Math.max(0, daysBetween(site, TODAY)) : 0, left = end ? Math.max(0, daysBetween(TODAY, end)) : 0;
+    const gone = site ? Math.max(0, daysBetween(site, over || TODAY)) : 0, left = end ? Math.max(0, daysBetween(TODAY, end)) : 0;
     const total = site && end ? daysBetween(site, end) : 0;
     const cells = [
       P.projectStart && ['Project start', fmtDate(P.projectStart)],
       P.siteStart && [site > TODAY ? 'Work starts on site' : 'Work started on site', fmtDate(P.siteStart)],
-      end && ['Handover', fmtDate(P.handover)],
+      end && [over ? 'Handed over' : 'Handover', fmtDate(M.end)],
       site && ['Days elapsed', gone.toLocaleString('en-IN'), site > TODAY ? 'Not started on site yet' : 'since work started on site'],
-      end && ['Days remaining', left.toLocaleString('en-IN'), end < TODAY ? 'The handover date has passed' : '']
+      end && !over && ['Days remaining', left.toLocaleString('en-IN'), end < TODAY ? 'The handover date has passed' : '']
     ].filter(Boolean);
     box.innerHTML = `<dl>${cells.map(([k, v, sub]) => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`).join('')}</dl>
       ${total > 0 ? `<div class="pt-dates-bar" role="img" aria-label="${gone} days elapsed since work started on site, ${left} days remaining until handover"><span style="width:${Math.min(100, gone / total * 100)}%"></span></div>` : ''}`;
   }
+  /* ---------- Dashboard: the four cards, what is waiting for the client, recent activity and what comes next ---------- */
+  // All of it comes from what is already in the project. handoverNow (revised) and handedOver are typed by the studio
+  // on the staff page (Details); left empty, no delay is guessed
+  let actAll = false;
+  const nDays = n => `${n} day${n === 1 ? '' : 's'}`;
+  function renderHome() {
+    const { X, P, pr, contract, end, overall, paid, payTotal, stages, active, dueNow, dueAmt, pays, design, vendors, updates } = M;
+    const next = stages.filter(s => s.status === 'upcoming' || s.status === 'late').sort((a, b) => a.ps - b.ps);
+    const allDone = X.progress && contract ? overall >= 99.95 : stages.length > 0 && stages.every(s => s.status === 'done');
+    const paidPct = payTotal ? Math.min(100, paid / payTotal * 100) : 0;
+    const over = dueNow.filter(p => p.status === 'overdue'), overAmt = over.reduce((s, p) => s + p.left, 0);
+    const nextDue = [...pays, ...design, ...vendors].filter(p => !p.full && p.due && day(p.due) >= TODAY).sort((a, b) => a.due.localeCompare(b.due))[0];
+    const meter = (label, v) => `<div><p><span>${label}</span><b>${Math.round(v)}%</b></p><div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(v)}" aria-label="${label}"><span style="width:${v}%"></span></div></div>`;
+    const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+    const revised = !!P.handoverNow && P.handoverNow !== P.handover && !P.handedOver;
+    const slip = P.handover && (revised || P.handedOver) ? daysBetween(day(P.handover), day(end)) : 0, left = end ? daysBetween(TODAY, day(end)) : 0;
+    $('ptKpis').innerHTML = `
+      ${X.progress || payTotal ? `<div class="kpi"><span class="kpi-label">Progress</span><div class="kpi-pair">${X.progress ? meter('Work done', overall) : ''}${payTotal ? meter('Paid', paidPct) : ''}</div></div>` : ''}
+      ${X.timeline && X.site ? `<div class="kpi"><span class="kpi-label">Now on site</span>
+        <span class="kpi-value small">${P.handedOver ? 'Handed over' : active.length ? active.map(s => esc(s.name)).join('<br>') : allDone ? 'Work complete, handover pending' : next[0] ? `Next: ${esc(next[0].name)}` : 'To be confirmed'}</span>
+        <span class="kpi-sub">${active.length && !P.handedOver ? active.map(s => `${s.progress}%`).join(' · ') + ' done' : !P.handedOver && !allDone && next[0] ? `Planned from ${shortDate(iso(next[0].ps))}` : ''}</span></div>` : ''}
+      ${X.timeline || end ? `<div class="kpi"><span class="kpi-label">${revised ? 'Handover, revised date' : 'Handover'}</span>
+        <span class="kpi-value small">${end ? fmtDate(end) : 'To be confirmed'}</span>
+        ${P.handover && (revised || P.handedOver) ? `<dl class="kpi-rows">${row('Originally planned', fmtDate(P.handover))}</dl>` : ''}
+        ${P.handedOver ? chip('good', 'fa-circle-check', 'Handed over') : !end ? '' : left < 0 ? chip('warn', 'fa-triangle-exclamation', `${revised ? 'Revised' : 'Planned'} date has passed`)
+          : slip > 0 ? chip('warn', 'fa-triangle-exclamation', `${nDays(slip)} later than planned`) : slip < 0 ? chip('good', 'fa-circle-check', `${nDays(-slip)} earlier than planned`)
+            : `<span class="kpi-sub">${left ? `${nDays(left)} to go` : 'Today'}</span>`}</div>` : ''}
+      <div class="kpi"><span class="kpi-label">Amount due</span><span class="kpi-value">${rupees(dueAmt)}</span>
+        <dl class="kpi-rows">${overAmt ? row('Overdue', `<span style="color:var(--bad-text)">${rupees(overAmt)}</span>`) : ''}${nextDue ? row('Next due', fmtDate(nextDue.due)) : ''}</dl>
+        ${dueAmt ? '' : chip('good', 'fa-circle-check', 'Nothing due')}</div>`;
+
+    // what the client has to do
+    const S = boqState(), todo = [];
+    dueNow.forEach(p => todo.push({ n: `Payment: ${p.milestone}`, d: `${rupees(p.left)}, due ${fmtDate(p.due)}`, c: p.status === 'overdue' ? payChip(p) : chip('warn', 'fa-clock', 'Due soon'), go: '#payments', b: 'See payment', o: p.status === 'overdue' ? 0 : 2 }));
+    if (S.state === 'pending' || S.state === 'unapproved') todo.push({ n: S.state === 'pending' ? 'Revised BOQ' : 'BOQ', d: S.state === 'pending' ? `${S.count} change${S.count === 1 ? '' : 's'} to check and approve` : 'Check the items and approve', c: chip('warn', 'fa-clock', 'Your approval'), go: '#boq', b: 'Review BOQ', o: 1 });
+    todo.sort((a, b) => a.o - b.o);
+    $('homeTodo').innerHTML = `<h2>Pending from you ${todo.length ? `<span class="count">${todo.length} action${todo.length === 1 ? '' : 's'}</span>` : ''}</h2>
+      ${todo.length ? `<ul class="todo-list">${todo.map(t => `<li><div><b>${esc(t.n)}</b><small>${esc(t.d)}</small></div>${t.c}<a class="pt-logout small" href="${t.go}">${t.b}</a></li>`).join('')}</ul>` : '<p class="kpi-sub">Nothing is waiting for you right now.</p>'}`;
+
+    // what has happened, from dates already in the project
+    const A = [], add = (d, i, t) => { if (d && day(d) <= TODAY) A.push({ d, i, t }); };
+    updates.forEach(u => { const n = (u.photos || []).length; add(u.date, 'fa-helmet-safety', `Site update${u.stage ? `, ${u.stage}` : ''}${n ? `: ${n} photo${n === 1 ? '' : 's'}` : ''}`); });
+    (pr.drawings || []).forEach(d => add(d.date, 'fa-ruler-combined', `${d.is3d ? '3D view' : 'Drawing'} shared: ${[d.name || d.fname, d.rev].filter(Boolean).join(' ')}`));
+    [...pays, ...design.map(p => ({ ...p, milestone: `Design fee, ${p.milestone}` }))].forEach(p => (p.rows.length ? p.rows : p.paid ? [{ date: p.paid, amt: p.amount }] : []).forEach(r => add(r.date, 'fa-indian-rupee-sign', `Payment received: ${p.milestone}, ${rupees(r.amt)}`)));
+    (pr.approvals || []).forEach(a => add(iso(new Date(a.approved_at)), 'fa-circle-check', `You approved BOQ version ${a.version}`));
+    (pr.changes || []).forEach(c => add(c.date, 'fa-pen', `Change added: ${c.title}`));
+    (pr.snags || []).forEach(s => { add(s.raised, 'fa-list-check', `Snag noted: ${s.title}`); add(s.fixed, 'fa-list-check', `Snag fixed: ${s.title}`); });
+    vendors.filter(v => v.paid).forEach(v => add(v.paid, 'fa-indian-rupee-sign', `Vendor payment made: ${v.milestone}, ${rupees(v.got)}`));
+    A.sort((a, b) => b.d.localeCompare(a.d));
+    $('homeAct').innerHTML = `<h2>Recent activity</h2>${A.length ? `<ul class="act-list">${A.slice(0, actAll ? 40 : 6).map(a => `<li><time datetime="${a.d}">${shortDate(a.d)}</time><i class="fa-solid ${a.i}" aria-hidden="true"></i><span>${esc(a.t)}</span></li>`).join('')}</ul>${A.length > 6 ? `<button class="home-more" type="button" id="homeMore">${actAll ? 'Show less' : 'Show more'}</button>` : ''}` : '<p class="kpi-sub">Nothing yet.</p>'}`;
+    $('homeNext').hidden = !stages.length && !end; // no timeline and no handover date: nothing to say
+    $('homeNext').innerHTML = `<h2>What happens next</h2>${next.length && !P.handedOver ? `<ul class="next-list">${next.slice(0, 2).map(s => `<li><b>${esc(s.name)}</b><small>Planned ${fmtDate(iso(s.ps))} to ${fmtDate(iso(s.pe))}</small></li>`).join('')}</ul>`
+      : `<p class="kpi-sub">${P.handedOver ? 'The project has been handed over.' : allDone ? `Handover${end ? `, ${left < 0 ? 'date to be confirmed' : `${revised ? 'now expected' : 'planned for'} ${fmtDate(end)}`}` : ''}.` : 'No further stages planned.'}</p>`}`;
+  }
+  $('homeAct').addEventListener('click', e => { if (e.target.id === 'homeMore') { actAll = !actAll; renderHome(); $('homeMore').focus(); } });
+
   function render() {
     const { X, stages, P, groups, contract, gstPct, gst, total, payTotal, payState, srcBoq, overall, pays, paid, dueNow, dueAmt, cDueAmt, design, fee, feeGstPct, vendors, active, behind, updates } = M;
     $('ptTitle').textContent = P.title || 'Your project';
@@ -145,31 +202,7 @@
     Object.entries({ timeline: X.timeline, progress: X.site, boq: X.boq }).forEach(([id, on]) => { $(id).hidden = document.querySelector(`.pt-tabs a[href="#${id}"]`).hidden = !on; });
     $('boq').classList.toggle('no-done', !X.progress);
 
-    const nextPay = dueNow[0];
-    $('ptKpis').innerHTML = `
-      ${X.progress ? `<div class="kpi">
-        <span class="kpi-label">Overall progress</span>
-        <span class="kpi-value">${Math.round(overall)}%</span>
-        <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(overall)}" aria-label="Overall progress"><span style="width:${overall}%"></span></div>
-        <span class="kpi-sub">of the work by value</span>
-      </div>` : ''}
-      ${X.timeline && X.site ? `<div class="kpi">
-        <span class="kpi-label">Now on site</span>
-        <span class="kpi-value small">${active.map(s => esc(s.name)).join('<br>') || 'Between stages'}</span>
-        <span class="kpi-sub">${active.map(s => `${s.progress}%`).join(' · ')}</span>
-      </div>` : ''}
-      ${X.timeline || P.handover ? `<div class="kpi">
-        <span class="kpi-label">Handover</span>
-        <span class="kpi-value small">${P.handover ? fmtDate(P.handover) : 'To be confirmed'}</span>
-        ${!stages.length ? '' : behind > 0 ? chip('warn', 'fa-triangle-exclamation', `${behind} days behind plan`) : chip('good', 'fa-circle-check', 'On track')}
-      </div>` : ''}
-      <div class="kpi">
-        <span class="kpi-label">Amount due</span>
-        <span class="kpi-value">${rupees(dueAmt)}</span>
-        ${nextPay ? payChip(nextPay) : chip('good', 'fa-circle-check', 'Nothing due')}
-        ${nextPay ? `<span class="kpi-sub">${dueNow.length > 1 ? `${dueNow.length} payments: ${dueNow.map(p => esc(p.milestone)).join(', ')}` : esc(nextPay.milestone)}</span>` : ''}
-      </div>`;
-
+    renderHome();
     renderDates(P);
     renderGantt();
     renderViews();
@@ -888,7 +921,7 @@
     document.querySelectorAll('[data-studio]').forEach(b => { b.hidden = MODE !== 'staff'; });
     $('logout').hidden = $('logoutPick').hidden = MODE === 'staff';
     $('askOpen').hidden = !pr;
-    closeAsk(); closeDownloads(); apClose(); onlyChg = false;
+    closeAsk(); closeDownloads(); apClose(); onlyChg = actAll = false;
     log.innerHTML = ''; greeted = false; setChips(START);
     if (pr) render();
     window.scrollTo(0, 0);
@@ -975,7 +1008,7 @@
       <button class="pick" type="button" data-pick="${esc(pr.id)}">
         <span class="pick-type">${esc(TYPES[P.type] || 'Project')}${pr.sample ? ' · <span class="pt-sample">Sample</span>' : ''}</span>
         <span class="pick-title">${esc(P.title || 'Your project')}</span>
-        <span class="pick-meta">${esc([P.location, P.handover && `Handover ${fmtDate(P.handover)}`].filter(Boolean).join(' · '))}</span>
+        <span class="pick-meta">${esc([P.location, m.end && `${P.handedOver ? 'Handed over' : 'Handover'} ${fmtDate(m.end)}`].filter(Boolean).join(' · '))}</span>
         ${m.X.progress ? `<span class="pick-bar"><span class="meter thin"><span style="width:${m.overall}%"></span></span><span>${Math.round(m.overall)}% done</span></span>` : ''}
         <span class="pick-foot">${next ? payChip(next) + ` <b>${rupees(m.dueAmt)}</b> due` : chip('good', 'fa-circle-check', 'Nothing due')}<i class="fa-solid fa-arrow-right"></i></span>
       </button>`;
@@ -1140,7 +1173,9 @@
     const tentNote = payState.state === 'tentative' ? '<p class="ask-sub">This payment schedule is tentative: it becomes final once you approve the BOQ.</p>' : '';
     const Q = readQuestion(q);
     const t = Q.top, sc = Q.score;
-    const handover = P.handover ? `<b>${fmtDate(P.handover)}</b>` : 'not fixed yet';
+    const end = M.end, slip = P.handover && end ? daysBetween(day(P.handover), day(end)) : 0;
+    const handover = P.handedOver ? `The project was handed over on <b>${fmtDate(end)}</b>` : !end ? 'Handover is not fixed yet'
+      : slip ? `Handover is now expected on <b>${fmtDate(end)}</b>, ${Math.abs(slip)} day${Math.abs(slip) === 1 ? '' : 's'} ${slip > 0 ? 'later' : 'earlier'} than first planned (${fmtDate(P.handover)})` : `Handover is planned for <b>${fmtDate(end)}</b>`;
     const items = groups.flatMap((g, gk) => g.items.map(i => ({ ...i, group: g.group, gk })));
     const stage = Q.best(stages, s => s.name);
     const item = Q.best(items, i => `${i.name} ${i.sub}`);
@@ -1234,10 +1269,10 @@
       const lateDone = stages.filter(x => x.status === 'done' && x.late > 0);
       const lateNow = stages.filter(x => x.status === 'late' || (x.status === 'active' && TODAY > x.pe));
       return {
-        html: `<p>${behind > 0 ? `The project is running about <b>${behind} days behind</b> the original plan.` : 'The project is <b>on track</b>.'}</p>
+        html: `<p>${slip > 0 ? `The handover date has moved by <b>${slip} day${slip === 1 ? '' : 's'}</b>.` : behind > 0 ? `The project is running about <b>${behind} days behind</b> the original plan.` : 'The project is <b>on track</b>.'}</p>
           ${lateNow.length ? `<p>Needs attention: ${lateNow.map(x => esc(x.name)).join(', ')}.</p>` : ''}
           ${lateDone.length ? `<p class="ask-sub">Finished late: ${lateDone.map(x => `${esc(x.name)} (${x.late} days)`).join(', ')}.</p>` : ''}
-          <p>Handover is ${P.handover ? 'planned for ' : ''}${handover}.</p>
+          <p>${handover}.</p>
           ${jumpBtn('#timeline', 'Show the timeline')}
           ${behind > 0 ? waBtn('Could you tell me more about the delay and the plan to catch up?', 'Ask the studio about the delay') : ''}`,
         chips: ['When is handover?', 'What is next?', 'What is happening on site?']
@@ -1246,7 +1281,7 @@
     if (t === 'handover') {
       const left = stages.filter(x => x.status !== 'done');
       return {
-        html: `<p>Handover is ${P.handover ? 'planned for ' : ''}${handover}${P.handover ? `, ${inDays(daysBetween(TODAY, day(P.handover)))}` : ''}.</p>
+        html: `<p>${handover}${end && !P.handedOver ? `, ${inDays(daysBetween(TODAY, day(end)))}` : ''}.</p>
           ${X.progress ? bar(overall, 'Work done') : ''}
           ${left.length ? `<p class="ask-sub">Still to come: ${left.map(x => `${esc(x.name)} (to finish ${shortDate(iso(x.pe))})`).join('; ')}.</p>` : ''}
           ${jumpBtn('#timeline', 'Show the timeline')}`,

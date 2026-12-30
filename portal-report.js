@@ -408,7 +408,7 @@
         <p class="meta">${esc([P.location, P.client && `Client: ${P.client}`, P.architect && `Project lead: ${P.architect}`, P.updated && `Last updated ${fmtDate(P.updated)}`].filter(Boolean).join(' · '))}</p>
         ${ap ? `<p class="stamp"><b>Approved by the client · version ${esc(ap.version)}</b>${esc(when(ap.approved_at))} · ${esc(ap.signed_name)} (login ${esc(ap.client_username)})</p>` : `<div class="kpis">
           ${X.progress ? `<div><span>Progress</span><b>${Math.round(m.overall)}%</b></div>` : ''}
-          ${X.timeline || P.handover ? `<div><span>Handover</span><b>${P.handover ? fmtDate(P.handover) : 'To be confirmed'}</b></div>` : ''}
+          ${X.timeline || P.handover || P.handoverNow || P.handedOver ? `<div><span>${P.handedOver ? 'Handed over' : P.handoverNow && P.handoverNow !== P.handover ? 'Handover (revised)' : 'Handover'}</span><b>${fmtDate(P.handedOver || P.handoverNow || P.handover) || 'To be confirmed'}</b></div>` : ''}
           ${feeOnly ? `<div><span>Design fee${m.feeGstPct ? ' with GST' : ''}</span><b>${rupees(sumOf('amount'))}</b></div>
           <div><span>Paid so far</span><b>${rupees(sumOf('got'))}</b></div>` : `<div><span>Contract value${m.gstPct ? ' with GST' : ''}</span><b>${rupees(m.payTotal)}</b></div>
           <div><span>Paid so far</span><b>${rupees(m.paid)}</b></div>`}
@@ -472,7 +472,7 @@
     const ms = projects.map(summary);
     const sheets = {
       Summary: [['Project', 'Type', 'Location', 'Client', 'Project lead', 'Handover', 'Last updated', 'Progress %', 'Contract value (₹)', 'GST %', 'Total with GST (₹)', 'Paid (₹)', 'Balance (₹)', 'Due now (₹)'],
-        ...ms.map(m => [m.title, TYPES[m.P.type] || '', m.P.location || '', m.P.client || '', m.P.architect || '', D(m.P.handover), D(m.P.updated), Math.round(m.overall), Math.round(m.payBase), m.gstPct, Math.round(m.payTotal), Math.round(m.paid), Math.round(m.payTotal - m.paid), Math.round(m.due)])],
+        ...ms.map(m => [m.title, TYPES[m.P.type] || '', m.P.location || '', m.P.client || '', m.P.architect || '', D(m.P.handedOver || m.P.handoverNow || m.P.handover), D(m.P.updated), Math.round(m.overall), Math.round(m.payBase), m.gstPct, Math.round(m.payTotal), Math.round(m.paid), Math.round(m.payTotal - m.paid), Math.round(m.due)])],
       Timeline: [['Project', 'Stage', 'Planned start', 'Planned finish', 'Actual start', 'Actual finish', '% done', 'Status'],
         ...ms.flatMap(m => m.stages.map(s => [m.title, s.name, D(s.ps), D(s.pe), D(s.as), D(s.ae), s.progress, s.status]))],
       BOQ: [['Project', 'Group', 'Sub-group', 'Item', 'Qty', 'Unit', 'Rate (₹)', 'Amount (₹)', '% done'],

@@ -432,11 +432,13 @@
         <label class="pt-field"><span>Project start date</span><input type="date" data-d="projectStart" value="${esc(P.projectStart)}"></label>
         <label class="pt-field"><span>Work started on site</span><input type="date" data-d="siteStart" value="${esc(P.siteStart)}"></label>
         <label class="pt-field"><span>Handover date</span><input type="date" data-d="handover" value="${esc(P.handover)}"></label>
+        <label class="pt-field"><span>Revised handover (if it moved)</span><input type="date" data-d="handoverNow" value="${esc(P.handoverNow)}"></label>
+        <label class="pt-field"><span>Handed over on</span><input type="date" data-d="handedOver" value="${esc(P.handedOver)}"></label>
         <label class="pt-field"><span>Project lead</span><input data-d="architect" value="${esc(P.architect)}"></label>
         <label class="pt-field"><span>Client email</span><input data-d="email" value="${esc(P.email)}" inputmode="email" autocomplete="off" placeholder="name@example.com"></label>
         <label class="pt-field"><span>Client WhatsApp number</span><input data-d="phone" value="${esc(P.phone)}" type="tel" autocomplete="off" placeholder="10-digit mobile number"></label>
         <label class="pt-field"><span>Client GST number (if any)</span><input data-cgst value="${esc((P.billing || {}).gstin)}" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="15 characters, e.g. 27ABCDE1234F1Z5"><small class="ad-bill-off" id="cgstBad"${cgstBad() ? '' : ' hidden'}>This GST number has a typing mistake. Please check it.</small></label>
-        <p class="ad-hint full">The client sees the start dates, with the days elapsed and remaining, only if you fill them in here. Days elapsed are counted from the day work started on site, and days remaining to the handover date.</p>
+        <p class="ad-hint full">The client sees the start dates, with the days elapsed and remaining, only if you fill them in here. Days elapsed are counted from the day work started on site, and days remaining to the handover date. If handover moves, keep the first date and fill in the revised one: the client sees both, with the difference in days.</p>
         <p class="ad-hint full">The email and WhatsApp number are used by “Notify client”. For two email addresses, put a comma between them.</p>
         <h3>Client login</h3>
         ${loginSection()}
