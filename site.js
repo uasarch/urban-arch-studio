@@ -455,7 +455,7 @@
     updLabel(); updSay(''); drawUpdPics(); updBefore = updText(); updBox.showModal(); updForm.scrollTop = 0;
   }
   const updLabel = t => { $('updSave').textContent = t || (upd ? 'Save changes' : 'Post to client'); };
-  const updBusy = on => { posting = on; ['updSave', 'updDel', 'updFile'].forEach(id => { $(id).disabled = on; }); if (!on) updLabel(); };
+  const updBusy = on => { posting = on; ['updSave', 'updDel', 'updFile', 'updGoogle'].forEach(id => { $(id).disabled = on; }); if (!on) updLabel(); };
   // the client's login can open its project's folder, so photos that no update uses don't stay there
   const clearPhotos = (list, photos) => { const used = new Set(updPhotos(list)), gone = photos.filter(x => !used.has(x)); return gone.length ? DB.removeFiles({ photos: gone }) : null; };
   function closeUpd() {
@@ -478,6 +478,20 @@
     updReading = updReading.then(async () => {
       for (const f of files) { try { mine.push(await shrink(f)); } catch (x) { updSay(`${f.name} isn't a photo the browser can read.`); } }
       if (mine === updPics) drawUpdPics();
+    });
+  });
+  const GP = window.UASGooglePhotos;
+  $('updGoogle').hidden = !(GP && GP.on);
+  $('updGoogle').addEventListener('click', async () => {
+    const mine = updPics;
+    updSay('');
+    const { files, note } = await GP.pick();
+    let bad = 0;
+    updReading = updReading.then(async () => {
+      for (const f of files) { try { mine.push(await shrink(f)); } catch (x) { bad++; } }
+      if (mine !== updPics) return;
+      drawUpdPics();
+      if (bad || note) updSay([bad ? `${bad} of the photos could not be read.` : '', note].filter(Boolean).join(' '));
     });
   });
   // writes the list, then shows it as it is on the server, with what other phones posted

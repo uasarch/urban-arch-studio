@@ -325,6 +325,14 @@
       try { const j = await error.context.json(); msg = (j && j.error) || ''; } catch (e) { /* no answer from the function */ }
       return msg ? { problem: msg } : { off: true };
     },
+    // one photo picked in Google Photos, as a file (runs on the server, see supabase/google-photo.ts)
+    async googlePhoto(url, pass) {
+      const { data, error } = await client('staff').functions.invoke('google-photo', { body: { url, pass } });
+      if (!error) return new Blob([data], { type: 'image/jpeg' });
+      let msg = '';
+      try { const j = await error.context.json(); msg = (j && j.error) || ''; } catch (e) { /* no answer from the function */ }
+      throw new Error(msg || 'The server did not answer. Check the connection and try again.');
+    },
     // upload one photo (a data: URL from the admin page); returns what to store in the update
     async uploadPhoto(projectId, dataUrl) {
       const path = `${projectId}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.jpg`;

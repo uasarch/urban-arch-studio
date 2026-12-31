@@ -2709,6 +2709,7 @@ ${cur.project.type === 'architecture' ? `
 
   /* ---------- Site updates ---------- */
   let draftPhotos = [];
+  const GP = window.UASGooglePhotos;
   function tabUpdates() {
     const stages = cur.stages.map(s => s.name).filter(Boolean);
     const list = [...cur.updates].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -2722,6 +2723,7 @@ ${cur.project.type === 'architecture' ? `
           <label class="pt-field full"><span>What happened</span><textarea name="note" required placeholder="e.g. Living room tiles laid; kitchen platform fixed tomorrow."></textarea></label>
           <div class="full">
             <label class="ad-btn ghost small ad-file"><i class="fa-solid fa-camera"></i> Add photos<input type="file" id="updPhotos" accept="image/*" multiple></label>
+            ${GP && GP.on ? '<button class="ad-btn ghost small" id="updGoogle" type="button"><i class="fa-solid fa-images"></i> Choose from Google Photos</button>' : ''}
             <div class="ad-thumbs" id="draftThumbs" style="margin-top:10px"></div>
           </div>
           <div class="full"><button class="ad-btn" type="submit"><i class="fa-solid fa-paper-plane"></i> Post update</button></div>
@@ -3195,6 +3197,14 @@ ${cur.project.type === 'architecture' ? `
     }
     e.target.value = '';
     drawDraft();
+  });
+  $('edPanel').addEventListener('click', async e => {
+    if (!e.target.closest('#updGoogle')) return;
+    const { files, note } = await GP.pick();
+    let bad = 0;
+    for (const f of files) { try { draftPhotos.push(await shrink(f)); } catch (err) { bad++; } }
+    drawDraft();
+    if (bad || note) toast([bad ? `${bad} of the photos could not be read.` : '', note].filter(Boolean).join(' '));
   });
   $('edPanel').addEventListener('submit', async e => {
     if (e.target.id !== 'updForm') return;

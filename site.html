@@ -138,6 +138,7 @@
       <div>
         <div class="ad-thumbs" id="updPics"></div>
         <label class="ad-btn ghost small ad-file"><i class="fa-solid fa-camera"></i> Add photos<input type="file" id="updFile" accept="image/*" multiple></label>
+        <button class="ad-btn ghost small" id="updGoogle" type="button" hidden><i class="fa-solid fa-images"></i> Choose from Google Photos</button>
       </div>
       <label class="ad-buy-f"><span>What happened</span><textarea class="ad-in" name="note" rows="4" placeholder="e.g. Living room tiles laid. Kitchen platform next."></textarea></label>
       <label class="ad-buy-f"><span>Stage</span><select class="ad-in" name="stage"></select></label>
@@ -153,10 +154,11 @@
   <div class="ad-toast" id="toast" role="status" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-  <script src="portal-db.js?v=21"></script>
+  <script src="portal-db.js?v=22"></script>
+  <script src="google-photos.js?v=1"></script>
   <script src="script.js?v=40"></script>
   <script src="snag-pdf.js?v=1"></script>
   <script src="back.js?v=1"></script>
-  <script src="site.js?v=5"></script>
+  <script src="site.js?v=6"></script>
 </body>
 </html>
